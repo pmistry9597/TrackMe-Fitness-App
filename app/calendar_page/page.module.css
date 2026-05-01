@@ -1,8 +1,8 @@
 .page {
-  --background: #fafafa;
+  --background: #ff0000;
   --foreground: #fff;
 
-  --text-primary: #000;
+  --text-primary: #f00;
   --text-secondary: #666;
 
   --button-primary-hover: #383838;
@@ -16,6 +16,23 @@
   justify-content: center;
   font-family: var(--font-geist-sans);
   background-color: var(--background);
+}
+
+.calendarWrap {
+  margin-top: 50px;
+  background-color: #fff;
+  height: 100%;
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: #383838 5px 10px 10px 10px;
+  color: black;
+  font-family: var(--yourmoms-house);
+  /* flex-shrink: 1;
+  flex-grow: 1; */
+}
+
+.milf {
+  font-family: var(--yourmoms-house);
 }
 
 .main {

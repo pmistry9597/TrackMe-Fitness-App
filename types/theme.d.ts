@@ -1,0 +1,25 @@
+import '@mui/material/styles';
+import '@mui/material/CircularProgress'
+
+// Custom colors for the theme for the 3 different workout types
+
+declare module '@mui/material/styles' {
+  interface Palette {
+    running: Palette['primary'];
+    lifting: Palette['primary'];
+    bjj: Palette['primary'];
+  }
+  interface PaletteOptions {
+    running?: PaletteOptions['primary'];
+    lifting?: PaletteOptions['primary'];
+    bjj?: PaletteOptions['primary'];
+  }
+}
+
+declare module '@mui/material/CircularProgress' {
+    interface CircularProgressPropsColorOverrides {
+        running: true;
+        lifting: true;
+        bjj: true;
+    }
+}

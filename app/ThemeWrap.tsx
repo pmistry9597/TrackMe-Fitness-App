@@ -1,0 +1,32 @@
+"use client"
+import { createTheme, CssBaseline, ThemeProvider } from "@mui/material";
+import { ReactNode } from "react";
+
+const theme = createTheme({
+    palette: {
+        mode: "dark",
+        running: { main: "#c84670" },
+        bjj: { main: "#c7de4c" },
+        lifting: { main: "#93a8e1" },
+
+    },
+    components: {
+        MuiCard: {
+            styleOverrides: {
+                root: {
+                    borderRadius: "10px",
+                }
+            }
+        }
+    }
+});
+
+export default function ThemeWrap({ children }: { children: ReactNode }) {
+    console.log("Background colors: ", theme.palette.background.default, theme.palette.background.paper)
+    return (
+        <ThemeProvider theme={theme}>
+            <CssBaseline />
+            {children}
+        </ThemeProvider>
+    )
+}
