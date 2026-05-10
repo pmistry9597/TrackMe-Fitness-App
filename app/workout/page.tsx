@@ -1,17 +1,50 @@
 "use client"
-import { Box, Card, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableRow, Typography, useTheme } from "@mui/material";
+import { Box, Card, Paper, Stack, Typography, useTheme } from "@mui/material";
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import '@fontsource/orbitron/400.css';
 import '@fontsource/orbitron/700.css';
-import LiftInfo from "./lift-info";
+import LiftDisplay from "./lift-display";
+import { invoke } from '@tauri-apps/api/core';
+import { useEffect, useState } from "react";
+
+interface LiftSet {
+    reps: number,
+    weightLb?: number,
+}
+
+interface LiftInfo {
+    name: string,
+    sets: | {weighted?: LiftSet[]; unWeighted?: LiftSet[]},
+    active: boolean,
+}
 
 export default function Home() {
     const theme = useTheme();
     const workoutColor = theme.palette.lifting.main;
     const secondaryBgColor = '#f500d7';
 
+    const [retrieveLiftInfos, setRetrieveLiftInfos] = useState(false);
+    function liftUpdated() {
+        setRetrieveLiftInfos(retrieveLiftInfos => !retrieveLiftInfos)
+    }
+    const [liftInfos, setLiftInfos] = useState<LiftInfo[]>();
+
+    // pulling workouts from rust core
+    useEffect(() => {
+        async function load() {
+            let data: LiftInfo[] = await invoke('get_all_lift_infos')
+                .catch((err) => console.log(`Error from rust core: ${err}`)) as LiftInfo[];
+            setLiftInfos(data);
+        }
+        load();
+    }, [retrieveLiftInfos]);
+    console.log("Lift infos retrieved:", liftInfos)
+
     return <main>
-        <Box sx={{background: `linear-gradient(225deg, ${workoutColor} 60%, ${secondaryBgColor})`, width: '100%', height: "100%", zIndex: 100, padding: "20px", position: 'fixed', left: 0, right: 0, display: "flex", flexDirection: "column", alignItems: "center"}}>
+        <Box sx={{background: `linear-gradient(225deg, ${workoutColor} 60%, ${secondaryBgColor})`, 
+                width: '100%', height: "100%", zIndex: 100, 
+                padding: "20px", position: 'fixed', left: 0, right: 0, 
+                display: "flex", flexDirection: "column", alignItems: "center"}}>
             <Paper sx={{width: "100%", padding: "20px", borderRadius: "100px"}}>
                 <Stack direction="row" justifyContent="center" alignItems="center">
                     <Box><FitnessCenterIcon sx={{scale: 1.5}} /></Box>
@@ -24,10 +57,9 @@ export default function Home() {
             </Paper>
 
             <Stack direction="column" spacing="5px" height="100%" margin={3} width="100%">
-                <LiftInfo name="Pull up" liftSets={[{reps: 8}, {reps: 6}]} />
-                <LiftInfo name="Seated cable row" liftSets={[{reps: 10, weightLb: 135}, {reps: 9, weightLb: 100}]} />
-                <Box height="10px" />
-                <LiftInfo name="RDL" liftSets={[{reps: 10, weightLb: 75}, {reps: 9, weightLb: 60}]} active />
+                {/* mapLiftInfoToLiftDisplayInfo */}
+                {/* {liftInfos?.map((info, i) => <LiftDisplay key={`lift_display_component_${info.name}_liftset_${i}`} name={info.name} liftSets={info.sets} />)} */}
+                {liftInfos?.map((info, i) => mapLiftInfoToLiftDisplayInfo(info, i, liftUpdated))}
             </Stack>
 
             <Box sx={{mb: "100px", width: "100%"}}>
@@ -47,4 +79,18 @@ export default function Home() {
             </Box>
         </Box>
     </main>
+}
+
+function mapLiftInfoToLiftDisplayInfo(info: LiftInfo, i: number, liftUpdated: () => void) {
+    const weighted = "weighted" in info.sets;
+    const sets = (weighted ? info.sets.weighted : info.sets.unWeighted) as LiftSet[];
+    
+
+    return <LiftDisplay key={`lift_display_component_${info.name}_liftset_${i}`} 
+                name={info.name} 
+                liftSets={sets} 
+                weighted={weighted} 
+                active={info.active} 
+                liftUpdatedCallback={liftUpdated} />
+        {/* {info.active ? <Box key={`lift_display_spacer_component_${info.name}_liftset_${i}`} height="10px" /> : <></>} */}      
 }

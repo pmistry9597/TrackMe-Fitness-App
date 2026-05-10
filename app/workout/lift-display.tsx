@@ -2,6 +2,7 @@ import { Box, Card, Collapse, Paper, Stack, SxProps, Table, TableBody, TableCell
 import AddCircleIcon from '@mui/icons-material/AddCircle';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { useMemo, useState } from "react";
+import { invoke } from '@tauri-apps/api/core';
 
 export interface LiftSet {
     reps: number,
@@ -11,29 +12,29 @@ export interface LiftSet {
 export interface LiftInfoProps {
     name: string,
     liftSets: LiftSet[],
+    weighted: boolean,
     active?: boolean,
+    liftUpdatedCallback: () => void,
 }
 
-export default function LiftInfo(props: LiftInfoProps) {
+export default function LiftDisplay(props: LiftInfoProps) {
     const theme = useTheme();
     const defaultBgColor = theme.palette.background.default;
     const [newSetOpened, setNewSetOpen] = useState(false);
 
     const isActive = "active" in props && props.active;
     const activeCardSx = useMemo(() => isActive ? {background: `linear-gradient(45deg, ${defaultBgColor}, rgba(0,0,0,0.3))`, border: "4px solid white"} : {}, [isActive]);
-    const setsHasWeight = useMemo(() => {
-        let hasWeight = false;
-        for (const liftSet of props.liftSets) {
-            if ("weightLb" in liftSet) {
-                hasWeight = true;
-                break;
-            }
-        }
-        return hasWeight;
-    }, [props.liftSets]);
+
+    const [repsInput, setRepsInput] = useState("");
+    const [weightLbInput, setWeightLbInput] = useState("");
+    function resetFields() {
+        setWeightLbInput("");
+        setRepsInput("");
+        setNewSetOpen(false);
+    }
 
     return <Card sx={{...activeCardSx, pt: 2, pl: 3, pr: 3, pb: 6, borderRadius: "20px", width: "100%"}}>
-                    <Box display="grid" gridTemplateColumns={setsHasWeight ? "1fr 1fr" : "3fr 2fr"}>
+                    <Box display="grid" gridTemplateColumns={props.weighted ? "1fr 1fr" : "3fr 2fr"}>
                     <Box flexGrow={3}><Typography variant="subtitle1">{props.name}</Typography></Box>
                     <Box sx={{}} flexGrow={1}>
                     <Box>
@@ -44,7 +45,7 @@ export default function LiftInfo(props: LiftInfoProps) {
                                     <TableRow key={`lift_info_component_${props.name}_liftset_${i}`}>
                                         <TableCell align="center">{liftSet.reps}</TableCell>
                                         {
-                                            setsHasWeight ? <>
+                                            props.weighted ? <>
                                                 <TableCell padding="none" align="center">x</TableCell>
                                                 <TableCell align="center">{liftSet.weightLb}lb</TableCell>
                                             </> : <></>
@@ -70,15 +71,15 @@ export default function LiftInfo(props: LiftInfoProps) {
                                             <TableRow>
                                                 <TableCell padding="normal" align="center">
                                                     <Stack direction="row" alignItems="center">
-                                                    <TextField sx={{minWidth: "30px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.subtitle2, textAlign: "center" })}}} id="standard-basic" variant="standard" />
+                                                    <TextField value={repsInput} onChange={(event) => setRepsInput(event.target.value)} sx={{minWidth: "30px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.subtitle2, textAlign: "center" })}}} id="standard-basic" variant="standard" />
                                                     </Stack>
                                                 </TableCell>
-                                                {setsHasWeight ?
+                                                {props.weighted ?
                                                     <>
                                                         <TableCell padding="none" align="center">x</TableCell>
                                                         <TableCell align="center">
                                                             <Stack direction="row" alignItems="center">
-                                                                <TextField sx={{minWidth: "30px"}} slotProps={{htmlInput: {sx: { ...theme.typography.subtitle2, textAlign: "center" }}}} id="standard-basic" variant="standard" />
+                                                                <TextField value={weightLbInput} onChange={(event) => setWeightLbInput(event.target.value)} sx={{minWidth: "30px"}} slotProps={{htmlInput: {sx: { ...theme.typography.subtitle2, textAlign: "center" }}}} id="standard-basic" variant="standard" />
                                                                 <Typography variant="subtitle2">lb</Typography>
                                                             </Stack>
                                                         </TableCell>
@@ -88,7 +89,13 @@ export default function LiftInfo(props: LiftInfoProps) {
                                             </TableBody>
                                             </Table>
                                             </TableContainer>
-                                            <Box><CheckCircleIcon /></Box>
+                                            <Box><CheckCircleIcon onClick={() => invoke("add_set", 
+                                                {
+                                                    liftName: "RDL", 
+                                                    liftSets: { weighted: [{reps: Number(repsInput), weightLb: Number(weightLbInput)}] }
+                                                })
+                                                .then(() => {props.liftUpdatedCallback(); resetFields()})
+                                                .catch((err) => console.log("Error from add_set:", err))} /></Box>
                                         </Box>
                                     </Collapse>
                                 </Box>
