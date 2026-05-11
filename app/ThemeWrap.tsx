@@ -8,7 +8,7 @@ const theme = createTheme({
         running: { main: "#c84670" },
         bjj: { main: "#c7de4c" },
         lifting: { main: "#93a8e1" },
-
+        appSecondary: { main: "#f500d7" },
     },
     components: {
         MuiCard: {

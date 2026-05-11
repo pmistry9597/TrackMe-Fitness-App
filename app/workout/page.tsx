@@ -21,7 +21,7 @@ interface LiftInfo {
 export default function Home() {
     const theme = useTheme();
     const workoutColor = theme.palette.lifting.main;
-    const secondaryBgColor = '#f500d7';
+    const secondaryBgColor = theme.palette.appSecondary.main;
 
     const [retrieveLiftInfos, setRetrieveLiftInfos] = useState(false);
     function liftUpdated() {

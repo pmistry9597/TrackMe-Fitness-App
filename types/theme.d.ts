@@ -8,11 +8,13 @@ declare module '@mui/material/styles' {
     running: Palette['primary'];
     lifting: Palette['primary'];
     bjj: Palette['primary'];
+    appSecondary: Palette['primary'];
   }
   interface PaletteOptions {
     running?: PaletteOptions['primary'];
     lifting?: PaletteOptions['primary'];
     bjj?: PaletteOptions['primary'];
+    appSecondary?: PaletteOptions['primary'];
   }
 }
 

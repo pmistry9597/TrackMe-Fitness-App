@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use crate::commands::{LiftInfo, LiftInfoBuilder, LiftSetUnWeightedBuilder, LiftSetWeightedBuilder, LiftSets};
 
 pub struct AppData {
-    lift_infos: HashMap<String, LiftInfo>,
+    lift_infos: HashMap<String, LiftInfo>, // Most likely key will be changed to a unique identifier e.g. UUID
     order: Vec<String>,
 }
 
@@ -72,5 +72,24 @@ impl AppData {
             .ok_or("Couldn't find lift_name")?
             .add_sets(lift_sets)
             .map_err(|_| "Mismatching lift type (weighted or unweighted)".into())
+    }
+
+    pub fn update_set(&mut self, name: &str, lift_sets: LiftSets) -> Result<(), String> {
+        let lift = self.lift_infos.get_mut(name)
+            .ok_or("Could not find corresponding lift in records")?;
+        lift.update_sets(lift_sets)
+        // lift.lift
+        // use std::collections::HashSet;
+        // let tupled = new_lift_infos.iter()
+        //     .map(|info| (info.name.clone(), info.clone()) );
+        // let names: HashSet<String> = new_lift_infos.iter()
+        //     .map(|info| info.name.clone())
+        //     .collect();
+        // self.lift_infos = tupled.collect();
+        // let ordering = std::mem::take(&mut self.order);
+        // self.order = ordering.into_iter()
+        //     .filter(|name| names.contains(name))
+        //     .collect();
+        // Ok(())
     }
 }

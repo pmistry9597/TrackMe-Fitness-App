@@ -44,6 +44,21 @@ impl LiftInfo {
             _ => Err(())
         }
     }
+
+    pub fn update_sets(&mut self, updated_sets: LiftSets) -> Result<(), String> {
+        use LiftSets::*;
+        match (&mut self.sets, updated_sets) {
+            (Weighted(ref mut set_vec), Weighted(updated_set_vec)) => {
+                *set_vec = updated_set_vec;
+                Ok(())
+            },
+            (UnWeighted(ref mut set_vec), UnWeighted(updated_set_vec)) => {
+                *set_vec = updated_set_vec;
+                Ok(())
+            },
+            _ => Err("Weighted lift set type does not match".into())
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -79,4 +94,10 @@ pub async fn add_set(lift_name: String, lift_sets: LiftSets, data: State<'_, Mut
     // let result = data.add_set(&lift_name, lift_sets);
     // data.print_contents();
     // result
+}
+
+#[tauri::command]
+pub async fn update_set(name: &str, lift_sets: LiftSets, data: State<'_, Mutex<AppData>>) -> Result <(), String> {
+    let mut data = data.lock().unwrap();
+    data.update_set(name, lift_sets)
 }

@@ -1,7 +1,10 @@
-import { Box, Card, Collapse, Paper, Stack, SxProps, Table, TableBody, TableCell, TableContainer, TableRow, TextField, Theme, Typography, useTheme } from "@mui/material";
+import { Box, Card, Collapse, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableRow, TextField, Typography, useTheme } from "@mui/material";
 import AddCircleIcon from '@mui/icons-material/AddCircle';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import { useMemo, useState } from "react";
+import CheckIcon from '@mui/icons-material/Check';
+import CloseIcon from '@mui/icons-material/Close';
+import EditIcon from '@mui/icons-material/Edit';
+import { useEffect, useMemo, useState } from "react";
 import { invoke } from '@tauri-apps/api/core';
 
 export interface LiftSet {
@@ -9,7 +12,7 @@ export interface LiftSet {
     weightLb?: number,
 }
 
-export interface LiftInfoProps {
+export interface LiftDisplayProps {
     name: string,
     liftSets: LiftSet[],
     weighted: boolean,
@@ -17,8 +20,9 @@ export interface LiftInfoProps {
     liftUpdatedCallback: () => void,
 }
 
-export default function LiftDisplay(props: LiftInfoProps) {
+export default function LiftDisplay(props: LiftDisplayProps) {
     const theme = useTheme();
+    const appSecondary = theme.palette.appSecondary.main;
     const defaultBgColor = theme.palette.background.default;
     const [newSetOpened, setNewSetOpen] = useState(false);
 
@@ -33,9 +37,46 @@ export default function LiftDisplay(props: LiftInfoProps) {
         setNewSetOpen(false);
     }
 
+    const [editActive, setEditActive] = useState(false);
+    const [liftSetsEditInput, setLiftSetsEditInput] = useState<LiftSet[]>([]);
+    useEffect(() => {
+        setLiftSetsEditInput(structuredClone(props.liftSets))
+    }, [editActive, props.liftSets]);
+    // const liftSetsEditInput = useMemo(() => structuredClone(props.liftSets), [editActive]);
+
     return <Card sx={{...activeCardSx, pt: 2, pl: 3, pr: 3, pb: 6, borderRadius: "20px", width: "100%"}}>
                     <Box display="grid" gridTemplateColumns={props.weighted ? "1fr 1fr" : "3fr 2fr"}>
-                    <Box flexGrow={3}><Typography variant="subtitle1">{props.name}</Typography></Box>
+                    <Box flexGrow={3} position="relative" height="100%" display="flex" justifyContent="space-between" flexDirection="column">
+                        <Box><Typography variant="subtitle1">{props.name}</Typography></Box>
+                        <Box height="1em" />
+                        <Box display="flex" flexDirection="row" alignItems="center">
+                            <Box onClick={() => setEditActive((prev) => !prev)} 
+                                            alignSelf="flex-start" 
+                                            sx={{p: "5px", borderRadius: '100px', 
+                                                // border: `3px solid ${editActive ? customSecondary : 'rgba(1,1,1,0)'}`
+                                                boxShadow: editActive ? `0 0 3px 3px ${appSecondary}` : '',
+                                                // position: "absolute", bottom: 0,
+                                            }}
+                                            display="flex" alignItems="center" justifyContent="center">
+                                {editActive ? <CloseIcon /> : <EditIcon />}            
+                                
+                            </Box>
+                            <Box sx={{ml: 2, p: "5px", display: editActive ? "inherit" : "none"}}>
+                                <CheckIcon 
+                                    onClick={() => {
+                                        invoke("update_set", {
+                                            name: props.name,
+                                            liftSets: props.weighted ? { "weighted" : liftSetsEditInput } : { "unWeighted" : liftSetsEditInput },
+                                        })
+                                        .then(() => {
+                                            props.liftUpdatedCallback();
+                                            setEditActive(false);})  
+                                        .catch(err => console.log(`Error from update_set: ${err}`))
+                                    }}
+                                    />
+                            </Box>
+                        </Box>
+                    </Box>
                     <Box sx={{}} flexGrow={1}>
                     <Box>
                         <TableContainer component={Paper} sx={{}}>
@@ -43,11 +84,34 @@ export default function LiftDisplay(props: LiftInfoProps) {
                             <TableBody>
                                 {props.liftSets.map((liftSet, i) =>
                                     <TableRow key={`lift_info_component_${props.name}_liftset_${i}`}>
-                                        <TableCell align="center">{liftSet.reps}</TableCell>
+                                        <TableCell align="center" sx={{ display: "flex", flexDirection: "row", justifyContent: "center"}}>
+                                            {editActive ? 
+                                                <TextField value={liftSetsEditInput[i].reps} 
+                                                            onChange={(event) => setLiftSetsEditInput((prev) => {
+                                                                const curr = structuredClone(prev); 
+                                                                curr[i].reps = Number(event.target.value); 
+                                                                return curr;})} 
+                                                            sx={{minWidth: "20px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.caption, textAlign: "center", p: "2px" })}}} 
+                                                            id="standard-basic" variant="standard" />
+                                                : <Typography variant="caption" sx={{p: "1px"}}>{liftSet.reps}</Typography>
+                                            }
+                                        </TableCell>
                                         {
                                             props.weighted ? <>
-                                                <TableCell padding="none" align="center">x</TableCell>
-                                                <TableCell align="center">{liftSet.weightLb}lb</TableCell>
+                                                <TableCell padding="none" align="center"><Typography variant="body1" sx={{pb: 0}}>x</Typography></TableCell>
+                                                <TableCell align="center" sx={{ textWrap: "nowrap", display: "flex", alignItems: "center", justifyContent: "center"}}>
+                                                    {editActive ? 
+                                                        <TextField value={liftSetsEditInput[i].weightLb} 
+                                                            onChange={(event) => setLiftSetsEditInput((prev) => {
+                                                                const curr = structuredClone(prev); 
+                                                                curr[i].weightLb = Number(event.target.value); 
+                                                                return curr;})} 
+                                                            sx={{minWidth: "20px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.caption, textAlign: "center", p: "2px" })}}} 
+                                                            id="standard-basic" variant="standard" />
+                                                        : <Typography variant="caption" sx={{p: "1px"}}>{liftSet.weightLb}</Typography>
+                                                    }
+                                                    <Typography variant="caption">lb</Typography>
+                                                </TableCell>
                                             </> : <></>
                                         }
                                     </TableRow>
@@ -71,7 +135,7 @@ export default function LiftDisplay(props: LiftInfoProps) {
                                             <TableRow>
                                                 <TableCell padding="normal" align="center">
                                                     <Stack direction="row" alignItems="center">
-                                                    <TextField value={repsInput} onChange={(event) => setRepsInput(event.target.value)} sx={{minWidth: "30px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.subtitle2, textAlign: "center" })}}} id="standard-basic" variant="standard" />
+                                                    <TextField value={repsInput} onChange={(event) => setRepsInput(event.target.value)} sx={{minWidth: "20px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.subtitle2, textAlign: "center" })}}} id="standard-basic" variant="standard" />
                                                     </Stack>
                                                 </TableCell>
                                                 {props.weighted ?
@@ -79,7 +143,7 @@ export default function LiftDisplay(props: LiftInfoProps) {
                                                         <TableCell padding="none" align="center">x</TableCell>
                                                         <TableCell align="center">
                                                             <Stack direction="row" alignItems="center">
-                                                                <TextField value={weightLbInput} onChange={(event) => setWeightLbInput(event.target.value)} sx={{minWidth: "30px"}} slotProps={{htmlInput: {sx: { ...theme.typography.subtitle2, textAlign: "center" }}}} id="standard-basic" variant="standard" />
+                                                                <TextField value={weightLbInput} onChange={(event) => setWeightLbInput(event.target.value)} sx={{minWidth: "20px"}} slotProps={{htmlInput: {sx: { ...theme.typography.subtitle2, textAlign: "center" }}}} id="standard-basic" variant="standard" />
                                                                 <Typography variant="subtitle2">lb</Typography>
                                                             </Stack>
                                                         </TableCell>
