@@ -1,9 +1,12 @@
+"use client"
 import { Box, Card, Collapse, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableRow, TextField, Typography, useTheme } from "@mui/material";
 import AddCircleIcon from '@mui/icons-material/AddCircle';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 import EditIcon from '@mui/icons-material/Edit';
+import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from '@tauri-apps/api/core';
 
@@ -45,9 +48,9 @@ export default function LiftDisplay(props: LiftDisplayProps) {
     // const liftSetsEditInput = useMemo(() => structuredClone(props.liftSets), [editActive]);
 
     return <Card sx={{...activeCardSx, pt: 2, pl: 3, pr: 3, pb: 6, borderRadius: "20px", width: "100%"}}>
-                    <Box display="grid" gridTemplateColumns={props.weighted ? "1fr 1fr" : "3fr 2fr"}>
+                    <Box display="grid" gridTemplateColumns={editActive ? "3fr 5fr" : "4fr 5fr"}>
                     <Box flexGrow={3} position="relative" height="100%" display="flex" justifyContent="space-between" flexDirection="column">
-                        <Box><Typography variant="subtitle1">{props.name}</Typography></Box>
+                        <Box sx={{mr: 2}}><Typography variant="subtitle1">{props.name}</Typography></Box>
                         <Box height="1em" />
                         <Box display="flex" flexDirection="row" alignItems="center">
                             <Box onClick={() => setEditActive((prev) => !prev)} 
@@ -77,12 +80,12 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                             </Box>
                         </Box>
                     </Box>
-                    <Box sx={{}} flexGrow={1}>
+                    <Box sx={{}} >
                     <Box>
                         <TableContainer component={Paper} sx={{}}>
                         <Table size="small" sx={{border: "none", "& *" : {borderBottom: "None"}}}>
                             <TableBody>
-                                {props.liftSets.map((liftSet, i) =>
+                                {(editActive ? liftSetsEditInput : props.liftSets).map((liftSet, i) =>
                                     <TableRow key={`lift_info_component_${props.name}_liftset_${i}`}>
                                         <TableCell align="center" sx={{ display: "flex", flexDirection: "row", justifyContent: "center"}}>
                                             {editActive ? 
@@ -91,14 +94,16 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                                                                 const curr = structuredClone(prev); 
                                                                 curr[i].reps = Number(event.target.value); 
                                                                 return curr;})} 
-                                                            sx={{minWidth: "20px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.caption, textAlign: "center", p: "2px" })}}} 
+                                                            sx={{minWidth: "20px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.body1, textAlign: "center", p: "2px" })}}} 
                                                             id="standard-basic" variant="standard" />
-                                                : <Typography variant="caption" sx={{p: "1px"}}>{liftSet.reps}</Typography>
+                                                : <Typography variant="body1" sx={{p: "1px"}}>{liftSet.reps}</Typography>
                                             }
                                         </TableCell>
                                         {
                                             props.weighted ? <>
-                                                <TableCell padding="none" align="center"><Typography variant="body1" sx={{pb: 0}}>x</Typography></TableCell>
+                                                <TableCell padding="none" align="center" sx={{pb: 0}}>
+                                                    <Typography variant="body1">x</Typography>
+                                                </TableCell>
                                                 <TableCell align="center" sx={{ textWrap: "nowrap", display: "flex", alignItems: "center", justifyContent: "center"}}>
                                                     {editActive ? 
                                                         <TextField value={liftSetsEditInput[i].weightLb} 
@@ -106,12 +111,44 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                                                                 const curr = structuredClone(prev); 
                                                                 curr[i].weightLb = Number(event.target.value); 
                                                                 return curr;})} 
-                                                            sx={{minWidth: "20px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.caption, textAlign: "center", p: "2px" })}}} 
+                                                            sx={{minWidth: "20px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.body1, textAlign: "center", p: "2px" })}}} 
                                                             id="standard-basic" variant="standard" />
-                                                        : <Typography variant="caption" sx={{p: "1px"}}>{liftSet.weightLb}</Typography>
+                                                        : <Typography variant="body1" sx={{p: "1px"}}>{liftSet.weightLb}</Typography>
                                                     }
-                                                    <Typography variant="caption">lb</Typography>
+                                                    <Typography variant="body1">lb</Typography>
                                                 </TableCell>
+                                            </> : <></>
+                                        }
+                                        {editActive ?   <>
+                                            <TableCell align="center" padding="none" sx={{textWrap: "nowrap"}}>
+                                                
+                                                {i > 0 ? // can only move up if not beginning element
+                                                    <ArrowDropUpIcon onClick={() => setLiftSetsEditInput((prev) => {
+                                                        const curr = structuredClone(prev); 
+                                                        [curr[i-1], curr[i]] = [curr[i], curr[i-1]];
+                                                        return curr;
+                                                    })} /> 
+                                                    : <ArrowDropUpIcon sx={{visibility: "hidden"}} />
+                                                }
+                                            {/* </TableCell>
+                                            <TableCell align="center" padding="none" sx={{textWrap: "nowrap"}}> */}
+                                                {i < (liftSetsEditInput.length - 1) ? // can only move down if not last
+                                                    <ArrowDropDownIcon onClick={() => setLiftSetsEditInput((prev) => {
+                                                        const curr = structuredClone(prev); 
+                                                        [curr[i+1], curr[i]] = [curr[i], curr[i+1]];
+                                                        return curr;
+                                                    })} /> 
+                                                    : <ArrowDropDownIcon sx={{visibility: "hidden"}} />
+                                                }
+                                                
+                                            </TableCell>
+                                            <TableCell align="center" padding="none" sx={{textWrap: "nowrap"}}>
+                                                <CloseIcon onClick={() => setLiftSetsEditInput((prev) => {
+                                                        const curr = structuredClone(prev);
+                                                        curr.splice(i, 1);
+                                                        return curr;
+                                                    })} />
+                                            </TableCell>
                                             </> : <></>
                                         }
                                     </TableRow>
@@ -135,7 +172,7 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                                             <TableRow>
                                                 <TableCell padding="normal" align="center">
                                                     <Stack direction="row" alignItems="center">
-                                                    <TextField value={repsInput} onChange={(event) => setRepsInput(event.target.value)} sx={{minWidth: "20px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.subtitle2, textAlign: "center" })}}} id="standard-basic" variant="standard" />
+                                                    <TextField value={repsInput} onChange={(event) => setRepsInput(event.target.value)} sx={{minWidth: "28px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.body1, textAlign: "center" })}}} id="standard-basic" variant="standard" />
                                                     </Stack>
                                                 </TableCell>
                                                 {props.weighted ?
@@ -143,7 +180,7 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                                                         <TableCell padding="none" align="center">x</TableCell>
                                                         <TableCell align="center">
                                                             <Stack direction="row" alignItems="center">
-                                                                <TextField value={weightLbInput} onChange={(event) => setWeightLbInput(event.target.value)} sx={{minWidth: "20px"}} slotProps={{htmlInput: {sx: { ...theme.typography.subtitle2, textAlign: "center" }}}} id="standard-basic" variant="standard" />
+                                                                <TextField value={weightLbInput} onChange={(event) => setWeightLbInput(event.target.value)} sx={{minWidth: "28px"}} slotProps={{htmlInput: {sx: { ...theme.typography.body1, textAlign: "center" }}}} id="standard-basic" variant="standard" />
                                                                 <Typography variant="subtitle2">lb</Typography>
                                                             </Stack>
                                                         </TableCell>
