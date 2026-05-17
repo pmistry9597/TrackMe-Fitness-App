@@ -1,6 +1,7 @@
 "use client"
-import { Box, Card, Paper, Stack, Typography, useTheme } from "@mui/material";
+import { Backdrop, Box, Card, Fab, Paper, Stack, Typography, useTheme } from "@mui/material";
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
+import AddIcon from '@mui/icons-material/Add';
 import '@fontsource/orbitron/400.css';
 import '@fontsource/orbitron/700.css';
 import LiftDisplay from "./lift-display";
@@ -29,6 +30,8 @@ export default function Home() {
     }
     const [liftInfos, setLiftInfos] = useState<LiftInfo[]>();
 
+    const [backdropOpen, setBackDropOpen] = useState(false);
+
     // pulling workouts from rust core
     useEffect(() => {
         async function load() {
@@ -38,7 +41,7 @@ export default function Home() {
         }
         load();
     }, [retrieveLiftInfos]);
-    console.log("Lift infos retrieved:", liftInfos)
+    // console.log("Lift infos retrieved:", liftInfos)
 
     return <main>
         <Box sx={{background: `linear-gradient(225deg, ${workoutColor} 60%, ${secondaryBgColor})`, 
@@ -50,7 +53,7 @@ export default function Home() {
                     <Box><FitnessCenterIcon sx={{scale: 1.5}} /></Box>
                     <Box sx={{pl: 2}}>
                     <Typography align="center" color="textPrimary" variant="h6">
-                    Current Lifting
+                        Current Lifting
                     </Typography>
                     </Box>
                 </Stack>
@@ -61,6 +64,20 @@ export default function Home() {
                 {/* {liftInfos?.map((info, i) => <LiftDisplay key={`lift_display_component_${info.name}_liftset_${i}`} name={info.name} liftSets={info.sets} />)} */}
                 {liftInfos?.map((info, i) => mapLiftInfoToLiftDisplayInfo(info, i, liftUpdated))}
             </Stack>
+
+            <Box display="flex" flexDirection="row" justifyContent="end" width="100%"
+                    mb={3}>
+                <Fab color="primary" aria-label="add"
+                        onClick={() => setBackDropOpen(true)} >
+                    <AddIcon />
+                </Fab>
+                <Backdrop sx={(theme) => ({ color: '#fff', zIndex: theme.zIndex.drawer + 1 })}
+                        open={backdropOpen}
+                        onClick={() => setBackDropOpen(false)}
+                    >
+                        Oops you weren't supposed to see this
+                </Backdrop>
+            </Box>
 
             <Box sx={{mb: "100px", width: "100%"}}>
                 <Card sx={{width: "100%", p: 4, display: "flex", flexDirection: "column"}}>

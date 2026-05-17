@@ -87,6 +87,16 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                             <TableBody>
                                 {(editActive ? liftSetsEditInput : props.liftSets).map((liftSet, i) =>
                                     <TableRow key={`lift_info_component_${props.name}_liftset_${i}`}>
+                                        {editActive ?
+                                            <TableCell align="center" padding="normal" sx={{textWrap: "nowrap"}}>
+                                                <CloseIcon onClick={() => setLiftSetsEditInput((prev) => {
+                                                        const curr = structuredClone(prev);
+                                                        curr.splice(i, 1);
+                                                        return curr;
+                                                    })} />
+                                            </TableCell>
+                                            : <></> 
+                                        }
                                         <TableCell align="center" sx={{ display: "flex", flexDirection: "row", justifyContent: "center"}}>
                                             {editActive ? 
                                                 <TextField value={liftSetsEditInput[i].reps} 
@@ -94,7 +104,7 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                                                                 const curr = structuredClone(prev); 
                                                                 curr[i].reps = Number(event.target.value); 
                                                                 return curr;})} 
-                                                            sx={{minWidth: "20px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.body1, textAlign: "center", p: "2px" })}}} 
+                                                            sx={{minWidth: "30px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.body1, textAlign: "center", p: "2px" })}}} 
                                                             id="standard-basic" variant="standard" />
                                                 : <Typography variant="body1" sx={{p: "1px"}}>{liftSet.reps}</Typography>
                                             }
@@ -111,7 +121,7 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                                                                 const curr = structuredClone(prev); 
                                                                 curr[i].weightLb = Number(event.target.value); 
                                                                 return curr;})} 
-                                                            sx={{minWidth: "20px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.body1, textAlign: "center", p: "2px" })}}} 
+                                                            sx={{minWidth: "30px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.body1, textAlign: "center", p: "2px" })}}} 
                                                             id="standard-basic" variant="standard" />
                                                         : <Typography variant="body1" sx={{p: "1px"}}>{liftSet.weightLb}</Typography>
                                                     }
@@ -142,13 +152,13 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                                                 }
                                                 
                                             </TableCell>
-                                            <TableCell align="center" padding="none" sx={{textWrap: "nowrap"}}>
+                                            {/* <TableCell align="center" padding="none" sx={{textWrap: "nowrap"}}>
                                                 <CloseIcon onClick={() => setLiftSetsEditInput((prev) => {
                                                         const curr = structuredClone(prev);
                                                         curr.splice(i, 1);
                                                         return curr;
                                                     })} />
-                                            </TableCell>
+                                            </TableCell> */}
                                             </> : <></>
                                         }
                                     </TableRow>
@@ -160,19 +170,23 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                     {isActive ?
                         <Box display="flex" flexDirection="row" justifyContent="flex-end" position="relative" flexShrink="0" pb="20px">
                             <Box position="absolute" right={0} display="flex" flexDirection="row">
-                                <Box margin="0px" width="fit-content" display="flex" justifyContent="center" alignItems="center" sx={ newSetOpened ? {transition: "transform 0.3s", transform: "rotate(0.125turn)"} : {transition: "transform 0.3s", transform: "rotate(0turn)"}}>
+                                <Box margin="0px" mr={1} width="fit-content" display="flex" justifyContent="center" alignItems="center" 
+                                        sx={ newSetOpened ? {transition: "transform 0.3s", transform: "rotate(0.125turn)"} 
+                                            : {transition: "transform 0.3s", transform: "rotate(0turn)"}}>
                                     <AddCircleIcon onClick={() => setNewSetOpen(!newSetOpened)} />
                                 </Box>
                                 <Box pt={1} pb={1}>
                                     <Collapse orientation="horizontal" in={newSetOpened} collapsedSize="0px">
-                                        <Box sx={{ml: 1, whiteSpace: "nowrap"}} display="flex" flexDirection="row" alignItems="center">
+                                        <Box sx={{whiteSpace: "nowrap"}} display="flex" flexDirection="row" alignItems="center">
                                             <TableContainer component={Paper} sx={{margin: 0, borderRadius: "100px"}}>
                                             <Table size="small" sx={{border: "none", "& *" : {borderBottom: "None"}}}>
                                             <TableBody>
                                             <TableRow>
                                                 <TableCell padding="normal" align="center">
                                                     <Stack direction="row" alignItems="center">
-                                                    <TextField value={repsInput} onChange={(event) => setRepsInput(event.target.value)} sx={{minWidth: "28px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.body1, textAlign: "center" })}}} id="standard-basic" variant="standard" />
+                                                    <TextField value={repsInput} onChange={(event) => setRepsInput(event.target.value)} 
+                                                            sx={{width: "28px"}} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.body1, textAlign: "center" })}}} 
+                                                            id="standard-basic" variant="standard" />
                                                     </Stack>
                                                 </TableCell>
                                                 {props.weighted ?
@@ -180,7 +194,9 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                                                         <TableCell padding="none" align="center">x</TableCell>
                                                         <TableCell align="center">
                                                             <Stack direction="row" alignItems="center">
-                                                                <TextField value={weightLbInput} onChange={(event) => setWeightLbInput(event.target.value)} sx={{minWidth: "28px"}} slotProps={{htmlInput: {sx: { ...theme.typography.body1, textAlign: "center" }}}} id="standard-basic" variant="standard" />
+                                                                <TextField value={weightLbInput} onChange={(event) => setWeightLbInput(event.target.value)} 
+                                                                        sx={{width: "28px"}} slotProps={{htmlInput: {sx: { ...theme.typography.body1, textAlign: "center" }}}} 
+                                                                        id="standard-basic" variant="standard" />
                                                                 <Typography variant="subtitle2">lb</Typography>
                                                             </Stack>
                                                         </TableCell>
@@ -190,13 +206,15 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                                             </TableBody>
                                             </Table>
                                             </TableContainer>
-                                            <Box><CheckCircleIcon onClick={() => invoke("add_set", 
-                                                {
-                                                    liftName: "RDL", 
-                                                    liftSets: { weighted: [{reps: Number(repsInput), weightLb: Number(weightLbInput)}] }
-                                                })
-                                                .then(() => {props.liftUpdatedCallback(); resetFields()})
-                                                .catch((err) => console.log("Error from add_set:", err))} /></Box>
+                                            <Box ml={1}>
+                                                <CheckCircleIcon onClick={() => invoke("add_set", 
+                                                        {
+                                                            liftName: "RDL", 
+                                                            liftSets: { weighted: [{reps: Number(repsInput), weightLb: Number(weightLbInput)}] }
+                                                        })
+                                                        .then(() => {props.liftUpdatedCallback(); resetFields()})
+                                                        .catch((err) => console.log("Error from add_set:", err))} />
+                                            </Box>
                                         </Box>
                                     </Collapse>
                                 </Box>

@@ -22,7 +22,7 @@ const theme = createTheme({
 });
 
 export default function ThemeWrap({ children }: { children: ReactNode }) {
-    console.log("Background colors: ", theme.palette.background.default, theme.palette.background.paper)
+    // console.log("Background colors: ", theme.palette.background.default, theme.palette.background.paper)
     return (
         <ThemeProvider theme={theme}>
             <CssBaseline />
