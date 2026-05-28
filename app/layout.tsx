@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Qahiri } from "next/font/google";
 import "./globals.css";
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v13-appRouter";
-import BottomNav from "./bottom-nav";
+import BottomNav from "./nav/bottom-nav";
 import ThemeWrap from "./ThemeWrap";
 
 import '@fontsource/roboto/300.css';
