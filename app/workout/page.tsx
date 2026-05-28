@@ -7,6 +7,8 @@ import '@fontsource/orbitron/700.css';
 import LiftDisplay from "./lift-display";
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useState } from "react";
+import { SelectWorkout } from "./select_workout";
+import { UUID } from "crypto";
 
 interface LiftSet {
     reps: number,
@@ -14,6 +16,7 @@ interface LiftSet {
 }
 
 interface LiftInfo {
+    exerciseId: UUID,
     name: string,
     sets: | {weighted?: LiftSet[]; unWeighted?: LiftSet[]},
     active: boolean,
@@ -43,10 +46,10 @@ export default function Home() {
     }, [retrieveLiftInfos]);
     // console.log("Lift infos retrieved:", liftInfos)
 
-    return <main>
-        <Box sx={{background: `linear-gradient(225deg, ${workoutColor} 60%, ${secondaryBgColor})`, 
+    // return <main>
+    return <Box sx={{background: `linear-gradient(225deg, ${workoutColor} 60%, ${secondaryBgColor})`, 
                 width: '100%', height: "100%", zIndex: 100, 
-                padding: "20px", position: 'fixed', left: 0, right: 0, 
+                padding: "20px", 
                 display: "flex", flexDirection: "column", alignItems: "center"}}>
             <Paper sx={{width: "100%", padding: "20px", borderRadius: "100px"}}>
                 <Stack direction="row" justifyContent="center" alignItems="center">
@@ -73,9 +76,12 @@ export default function Home() {
                 </Fab>
                 <Backdrop sx={(theme) => ({ color: '#fff', zIndex: theme.zIndex.drawer + 1 })}
                         open={backdropOpen}
-                        onClick={() => setBackDropOpen(false)}
+                        // onClick={() => setBackDropOpen(false)}
                     >
-                        Oops you weren't supposed to see this
+                        <SelectWorkout 
+                                closeBackdropCallback={() => setBackDropOpen(false)} 
+                                liftUpdatedCallback={liftUpdated}
+                                />
                 </Backdrop>
             </Box>
 
@@ -95,7 +101,7 @@ export default function Home() {
                 </Card>
             </Box>
         </Box>
-    </main>
+    {/* </main> */}
 }
 
 function mapLiftInfoToLiftDisplayInfo(info: LiftInfo, i: number, liftUpdated: () => void) {
@@ -104,6 +110,7 @@ function mapLiftInfoToLiftDisplayInfo(info: LiftInfo, i: number, liftUpdated: ()
     
 
     return <LiftDisplay key={`lift_display_component_${info.name}_liftset_${i}`} 
+                exerciseId={info.exerciseId}
                 name={info.name} 
                 liftSets={sets} 
                 weighted={weighted} 

@@ -1,18 +1,11 @@
 use std::sync::Mutex;
+use uuid::Uuid;
 
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
 use crate::app_data::AppData;
-
-#[tauri::command]
-pub async fn my_first_command(frontend_message: &str) -> Result<String, String> {
-    println!("The first time I've used Rust from JS!!! :)))");
-    Ok(format!("Response from the rust core! Here's your message: {}", frontend_message))
-    // Err("First error from Rust :((( Boo!".into())
-
-}
 
 // #[derive(Serialize)]
 // #[serde(rename_all = "camelCase")]
@@ -24,9 +17,24 @@ pub async fn my_first_command(frontend_message: &str) -> Result<String, String> 
 #[derive(Debug, Serialize, Clone, Builder)]
 #[serde(rename_all = "camelCase")]
 pub struct LiftInfo {
+    pub exercise_id: Uuid,
     name: String,
     sets: LiftSets,
     active: bool,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Builder)]
+#[serde(rename_all = "camelCase")]
+pub struct LiftInfoInput {
+    name: String,
+    sets: LiftSets,
+    active: bool,
+}
+
+impl LiftInfoInput {
+    pub fn build(self, exercise_id: Uuid) -> LiftInfo {
+        LiftInfo { exercise_id, name: self.name, sets: self.sets, active: self.active }
+    }
 }
 
 impl LiftInfo {
@@ -88,16 +96,23 @@ pub async fn get_all_lift_infos(data: State<'_, Mutex<AppData>>) -> Result<Vec<L
 }
 
 #[tauri::command]
-pub async fn add_set(lift_name: String, lift_sets: LiftSets, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
+pub async fn add_set(exercise_id: Uuid, lift_sets: LiftSets, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
     let mut data = data.lock().unwrap();
-    data.add_set(&lift_name, lift_sets)
+    data.add_set(&exercise_id, lift_sets)
     // let result = data.add_set(&lift_name, lift_sets);
     // data.print_contents();
     // result
 }
 
 #[tauri::command]
-pub async fn update_set(name: &str, lift_sets: LiftSets, data: State<'_, Mutex<AppData>>) -> Result <(), String> {
+pub async fn update_set(exercise_id: Uuid, lift_sets: LiftSets, data: State<'_, Mutex<AppData>>) -> Result <(), String> {
     let mut data = data.lock().unwrap();
-    data.update_set(name, lift_sets)
+    data.update_set(&exercise_id, lift_sets)
+}
+
+#[tauri::command]
+pub async fn add_lift(input: LiftInfoInput, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
+    let mut data = data.lock().unwrap();
+    data.add_lift(input.build(Uuid::now_v7()));
+    Ok(())
 }

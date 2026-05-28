@@ -22,10 +22,10 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-                my_first_command, 
                 get_all_lift_infos, 
                 add_set,
                 update_set,
+                add_lift,
             ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
