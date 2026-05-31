@@ -67,33 +67,6 @@ export function SelectWorkout(props: SelectWorkoutProps) {
                 </Slide>
             </Box>
         </Box>
-            
-            {/* <Collapse in={lowerOpen} timeout="auto" unmountOnExit>
-                <List sx={{pl: 4}}>
-                    <ListItem>
-                        <ListItemButton
-                            onClick={() => {
-                                const liftInfoInput: LiftInfoInput = {
-                                    name: "Front squat",
-                                    sets: { weighted: [] },
-                                    active: true,
-                                };
-                                invoke("add_lift", {
-                                    input: liftInfoInput
-                                })
-                                .then(() => {
-                                    props.liftUpdatedCallback();
-                                    props.closeBackdropCallback();
-                                })
-                                .catch(err => console.log(`Error from add_lift: ${err}`));
-                            }}
-                            >
-                            <ListItemText primary="Front squat" />
-                        </ListItemButton>
-                    </ListItem>
-                </List>
-            </Collapse>
-             */}
         <Box display="flex" flexDirection="row" justifyContent="space-between" mt={5}>
             <Fab onClick={goBackward} sx={{visibility: (hierarchyHistory.length > 1) ? "visible" : "hidden"}}>
                 <ArrowBackIcon />

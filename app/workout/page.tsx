@@ -23,7 +23,7 @@ export default function Home() {
 
     const [backdropOpen, setBackDropOpen] = useState(false);
 
-    // pulling workouts from rust core
+    // Pulling workouts from rust core
     useEffect(() => {
         async function load() {
             let data: LiftInfo[] = await invoke('get_all_lift_infos')
@@ -32,9 +32,7 @@ export default function Home() {
         }
         load();
     }, [retrieveLiftInfos]);
-    // console.log("Lift infos retrieved:", liftInfos)
 
-    // return <main>
     return <Box sx={{background: `linear-gradient(225deg, ${workoutColor} 60%, ${secondaryBgColor})`, 
                 width: '100%', height: "100%", zIndex: 100, 
                 padding: "20px", 
@@ -51,8 +49,6 @@ export default function Home() {
             </Paper>
 
             <Stack direction="column" spacing="5px" height="100%" margin={3} width="100%">
-                {/* mapLiftInfoToLiftDisplayInfo */}
-                {/* {liftInfos?.map((info, i) => <LiftDisplay key={`lift_display_component_${info.name}_liftset_${i}`} name={info.name} liftSets={info.sets} />)} */}
                 {liftInfos?.map((info, i) => mapLiftInfoToLiftDisplayInfo(info, i, liftUpdated))}
             </Stack>
 
@@ -89,7 +85,6 @@ export default function Home() {
                 </Card>
             </Box>
         </Box>
-    {/* </main> */}
 }
 
 function mapLiftInfoToLiftDisplayInfo(info: LiftInfo, i: number, liftUpdated: () => void) {
@@ -103,6 +98,5 @@ function mapLiftInfoToLiftDisplayInfo(info: LiftInfo, i: number, liftUpdated: ()
                 liftSets={sets} 
                 weighted={weighted} 
                 active={info.active} 
-                liftUpdatedCallback={liftUpdated} />
-        {/* {info.active ? <Box key={`lift_display_spacer_component_${info.name}_liftset_${i}`} height="10px" /> : <></>} */}      
+                liftUpdatedCallback={liftUpdated} />   
 }
