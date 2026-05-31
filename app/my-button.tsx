@@ -1,10 +1,10 @@
 "use client"
 import { CSSProperties, useMemo, useState } from 'react';
 
-export interface MyButtonProps {
+export type MyButtonProps = {
     selected: boolean,
     onSelect: () => void,
-}
+};
 
 export default function MyButton(props: MyButtonProps) {
     // const [clicked, setClick] = useState(false);

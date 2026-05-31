@@ -7,11 +7,6 @@ import SegmentedDial from "./dash/segmented-dial";
 import WeekActivityChart from "./dash/week-activity-chart";
 import ExerciseCircular from "./dash/exercise-circular";
 
-// declare module '@mui/material/CircularProgress' {
-//   interface CircularProgressPropsColorOverrides {
-//     ochre: true;
-//   }
-// }
 
 export default function Home() {
     return <main>

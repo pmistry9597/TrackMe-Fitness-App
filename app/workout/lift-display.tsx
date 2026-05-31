@@ -11,19 +11,19 @@ import { useEffect, useMemo, useState } from "react";
 import { invoke } from '@tauri-apps/api/core';
 import { UUID } from "crypto";
 
-export interface LiftSet {
+export type LiftSet = {
     reps: number,
     weightLb?: number,
-}
+};
 
-export interface LiftDisplayProps {
+export type LiftDisplayProps = {
     exerciseId: UUID,
     name: string,
     liftSets: LiftSet[],
     weighted: boolean,
     active?: boolean,
     liftUpdatedCallback: () => void,
-}
+};
 
 export default function LiftDisplay(props: LiftDisplayProps) {
     const theme = useTheme();

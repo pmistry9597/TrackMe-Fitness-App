@@ -10,17 +10,17 @@ import { useEffect, useState } from "react";
 import { SelectWorkout } from "./select_workout";
 import { UUID } from "crypto";
 
-interface LiftSet {
+type LiftSet = {
     reps: number,
     weightLb?: number,
-}
+};
 
-interface LiftInfo {
+type LiftInfo = {
     exerciseId: UUID,
     name: string,
     sets: | {weighted?: LiftSet[]; unWeighted?: LiftSet[]},
     active: boolean,
-}
+};
 
 export default function Home() {
     const theme = useTheme();

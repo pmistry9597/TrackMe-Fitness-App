@@ -5,21 +5,21 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { invoke } from '@tauri-apps/api/core';
 import { useState } from "react";
 
-export interface SelectWorkoutProps {
+export type SelectWorkoutProps = {
     closeBackdropCallback: () => void,
     liftUpdatedCallback: () => void,
-}
+};
 
-interface LiftSet {
+type LiftSet = {
     reps: number,
     weightLb?: number,
-}
+};
 
-interface LiftInfoInput {
+type LiftInfoInput = {
     name: string,
     sets: {weighted?: LiftSet[] ; unWeighted?: LiftSet[]},
     active: boolean,
-}
+};
 
 export function SelectWorkout(props: SelectWorkoutProps) {
     const categories = ["Upper body", "Lower body"];

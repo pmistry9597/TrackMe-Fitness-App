@@ -2,13 +2,13 @@ import { Box, CircularProgress, CircularProgressProps, Typography } from "@mui/m
 import { CSSProperties } from "@mui/material/styles";
 import { ReactNode } from "react";
 
-export interface ExerciseCircularProps {
+export type ExerciseCircularProps = {
     label: string,
     color: CircularProgressProps['color'],
     value: number,
     icon: ReactNode,
     style: CSSProperties,
-}
+};
 
 export default function ExerciseCircular(props: ExerciseCircularProps) {
     return <Box sx={{flexDirection: "column", alignItems: "center", justifyContent: "center"}}>

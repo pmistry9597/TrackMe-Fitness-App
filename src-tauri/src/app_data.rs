@@ -15,7 +15,7 @@ impl AppData {
         let lift_infos = vec![
             (LiftInfoBuilder::default()
                                 .exercise_id(Uuid::now_v7())
-                                .name("Pull up".into())
+                                .name("Pull ups".into())
                                 .active(false)
                                 .sets(LiftSets::UnWeighted([
                                     LiftSetUnWeightedBuilder::default()
