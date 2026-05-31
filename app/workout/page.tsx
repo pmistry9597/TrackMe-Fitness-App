@@ -8,19 +8,7 @@ import LiftDisplay from "./lift-display";
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useState } from "react";
 import { SelectWorkout } from "./select_workout";
-import { UUID } from "crypto";
-
-type LiftSet = {
-    reps: number,
-    weightLb?: number,
-};
-
-type LiftInfo = {
-    exerciseId: UUID,
-    name: string,
-    sets: | {weighted?: LiftSet[]; unWeighted?: LiftSet[]},
-    active: boolean,
-};
+import { LiftInfo, LiftSet } from "@/types/core_types";
 
 export default function Home() {
     const theme = useTheme();

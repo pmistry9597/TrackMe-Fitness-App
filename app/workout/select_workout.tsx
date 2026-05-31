@@ -1,4 +1,4 @@
-import { Box, Collapse, Fab, List, ListItem, ListItemButton, ListItemText, Paper, Slide, Typography } from "@mui/material";
+import { Box, Fab, List, ListItem, ListItemButton, ListItemText, Paper, Slide, Typography } from "@mui/material";
 import CloseIcon from '@mui/icons-material/Close';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -8,17 +8,6 @@ import { useState } from "react";
 export type SelectWorkoutProps = {
     closeBackdropCallback: () => void,
     liftUpdatedCallback: () => void,
-};
-
-type LiftSet = {
-    reps: number,
-    weightLb?: number,
-};
-
-type LiftInfoInput = {
-    name: string,
-    sets: {weighted?: LiftSet[] ; unWeighted?: LiftSet[]},
-    active: boolean,
 };
 
 export function SelectWorkout(props: SelectWorkoutProps) {

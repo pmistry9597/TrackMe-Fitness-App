@@ -10,11 +10,7 @@ import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from '@tauri-apps/api/core';
 import { UUID } from "crypto";
-
-export type LiftSet = {
-    reps: number,
-    weightLb?: number,
-};
+import { LiftSet } from "@/types/core_types";
 
 export type LiftDisplayProps = {
     exerciseId: UUID,
