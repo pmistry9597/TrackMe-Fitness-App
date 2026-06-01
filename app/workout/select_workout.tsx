@@ -3,7 +3,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { invoke } from '@tauri-apps/api/core';
 import { SlidingMenu } from "./sliding_menu";
 import { useEffect, useState } from "react";
-import { MenuItem } from "@/types/core_types";
+import { LiftInfoInput, MenuItem } from "@/types/core_types";
 
 export type SelectWorkoutProps = {
     closeBackdropCallback: () => void,
@@ -11,12 +11,12 @@ export type SelectWorkoutProps = {
 };
 
 export function SelectWorkout(props: SelectWorkoutProps) {
-    function RenderMenu(props: {menuKey: string, goForward: (nextMenuKey: string) => void}) {    
+    function RenderMenu(mprops: {menuKey: string, goForward: (nextMenuKey: string) => void}) {    
         const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
         useEffect(() => {
             async function load() {
                 const menuItemsResponse = await invoke("pull_menu_from_key", {
-                        menuKey: props.menuKey
+                        menuKey: mprops.menuKey
                     })
                     .catch(err => console.log(`Error from core: ${err}`)
                 ) as MenuItem[];
@@ -31,13 +31,24 @@ export function SelectWorkout(props: SelectWorkoutProps) {
                         const isAction = !!item.action;
                         const name = isAction ? item.action.liftName : item.newMenu.menuKey;
 
-                        return <ListItem key={`select_workout_menu_${props.menuKey}_category_${name}`}>
+                        return <ListItem key={`select_workout_menu_${mprops.menuKey}_category_${name}`}>
                             <ListItemButton onClick={() => {
                                 if (isAction) {
                                     // TODO: when entry is actually an action (add lift)
+                                    const infoInput: LiftInfoInput = {
+                                        name,
+                                        sets: { weighted: [] },
+                                        active: true,
+                                    };
+                                    invoke("add_lift", { input: infoInput })
+                                        .then(() => {
+                                            props.liftUpdatedCallback();
+                                            props.closeBackdropCallback();
+                                        })
+                                        .catch(err => console.log("Error from rust core:", err));
                                 } else {
                                     const nextMenuKey = item.newMenu.menuKey;
-                                    props.goForward(nextMenuKey);
+                                    mprops.goForward(nextMenuKey);
                                 }
                             }}>
                                 <ListItemText primary={name} />

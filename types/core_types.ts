@@ -16,3 +16,9 @@ export type LiftInfo = {
     sets: | {weighted?: LiftSet[]; unWeighted?: LiftSet[]},
     active: boolean,
 };
+
+export type LiftInfoInput = {
+    name: string,
+    sets: | {weighted?: LiftSet[]; unWeighted?: LiftSet[]},
+    active: boolean,
+};

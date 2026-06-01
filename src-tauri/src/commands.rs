@@ -50,29 +50,39 @@ pub async fn add_lift(input: LiftInfoInput, data: State<'_, Mutex<AppData>>) -> 
 
 #[tauri::command]
 pub async fn pull_menu_from_key(menu_key: String) -> Result<Vec<MenuItem>, String> {
+    use MenuItem::*;
     let menu_map: HashMap<String, Vec<MenuItem>> = HashMap::from([
         ("categories".into(), vec![
-            MenuItem::NewMenu { menu_key: "Jun ho".into() }, 
-            MenuItem::Action { lift_name: "jun wow".into() }, 
-            MenuItem::NewMenu { menu_key: "David".into() },
-        ]),
-        ("Jun ho".into(), vec![
-            MenuItem::NewMenu { menu_key: "Jun we".into() }, 
-            MenuItem::Action { lift_name: "Jun wow".into() }, 
-            MenuItem::Action { lift_name: "David".into() },
-        ]),
-        ("Jun we".into(), vec![
-            MenuItem::Action { lift_name: "Wow".into() }, 
-            MenuItem::Action { lift_name: "jun wow".into() }, 
-            MenuItem::Action { lift_name: "david".into() },
+            NewMenu { menu_key: "Upper body".into() }, 
+            NewMenu { menu_key: "Lower body".into() },
+            NewMenu { menu_key: "Core".into() },
         ]),
 
-        ("David".into(), vec![
-            MenuItem::Action { lift_name: "Ur not even real".into() },
-            MenuItem::Action { lift_name: "Korea".into() },
-            MenuItem::Action { lift_name: "Japan".into() },
-            MenuItem::Action { lift_name: "Uzbekistan".into() },
-            MenuItem::Action { lift_name: "Iroquois Confederation".into() },
+        ("Upper body".into(), vec![
+            NewMenu { menu_key: "Lats".into() }, 
+            NewMenu { menu_key: "Chest".into() },
+        ]),
+
+        ("Lower body".into(), vec![
+            Action { lift_name: "RDL".into() }, 
+            Action { lift_name: "Front Squat".into() },
+            Action { lift_name: "Loaded Calf Raises".into() },
+        ]),
+
+        ("Lats".into(), vec![
+            Action { lift_name: "Pull Ups".into() }, 
+            Action { lift_name: "Lat Pulldown".into() },
+            Action { lift_name: "Seated cable row".into() },
+        ]),
+        ("Chest".into(), vec![
+            Action { lift_name: "Incline DB Press".into() }, 
+            Action { lift_name: "Dips".into() }, 
+            Action { lift_name: "Pectoral Flies".into() }, 
+        ]),
+        ("Core".into(), vec![
+            Action { lift_name: "Hanging Leg Raises".into() }, 
+            Action { lift_name: "Pull Ups".into() }, 
+            Action { lift_name: "L-Sit Pull Ups".into() }, 
         ]),
     ]);
     let menu_response = 

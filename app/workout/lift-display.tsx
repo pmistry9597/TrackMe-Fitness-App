@@ -28,7 +28,9 @@ export default function LiftDisplay(props: LiftDisplayProps) {
     const [newSetOpened, setNewSetOpen] = useState(false);
 
     const isActive = "active" in props && props.active;
-    const activeCardSx = useMemo(() => isActive ? {background: `linear-gradient(45deg, ${defaultBgColor}, rgba(0,0,0,0.3))`, border: "4px solid white"} : {}, [isActive]);
+    // TODO: Decide when to use card transparency.
+    // const activeCardSx = useMemo(() => isActive ? {background: `linear-gradient(45deg, ${defaultBgColor}, rgba(0,0,0,0.3))`, border: "4px solid white"} : {}, [isActive]);
+    const activeCardSx = {};
 
     const [repsInput, setRepsInput] = useState("");
     const [weightLbInput, setWeightLbInput] = useState("");
@@ -165,7 +167,8 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                         </Table>
                         </TableContainer>
                     </Box>
-                    {isActive ?
+                    {/* {isActive ?  */}
+                    {true ? // TODO: when to disable editing or not, will likely do this when we have live workout tracking vs. simply adding a workout
                         <Box display="flex" flexDirection="row" justifyContent="flex-end" position="relative" flexShrink="0" pb="20px">
                             <Box position="absolute" right={0} display="flex" flexDirection="row">
                                 <Box margin="0px" mr={1} width="fit-content" display="flex" justifyContent="center" alignItems="center" 

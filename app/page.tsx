@@ -63,8 +63,6 @@ export default function Home() {
                                 <Box><Typography variant="h5" fontWeight={500}>4</Typography><Typography variant="subtitle2">exercise days</Typography></Box>
                                 <Box sx={{height: "10%"}} />
                                 <Box><Typography variant="h5" fontWeight={500}>3</Typography><Typography variant="subtitle2">resting days</Typography></Box>
-                                {/* <Box sx={{height: "10%"}} />
-                                <Box><Typography variant="h5" fontWeight={500}>5</Typography><Typography variant="subtitle2">total sessions</Typography></Box> */}
                             </Box>
                             <Box sx={{p: 0, flexGrow: 3}}>
                                 <WeekActivityChart />

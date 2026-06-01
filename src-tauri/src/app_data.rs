@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use uuid::Uuid;
 
-use crate::structs::{ExerciseId, LiftInfo, LiftInfoBuilder, LiftSetUnWeightedBuilder, LiftSetWeightedBuilder, LiftSets};
+use crate::structs::{ExerciseId, LiftInfo, LiftInfoBuilder, LiftSetWeightedBuilder, LiftSets};
 
 pub struct AppData {
     lift_infos: HashMap<ExerciseId, LiftInfo>, // Most likely key will be changed to a unique identifier e.g. UUID
@@ -11,20 +11,20 @@ pub struct AppData {
 impl AppData {
     pub fn dummy() -> Self {
         let lift_infos = vec![
-            (LiftInfoBuilder::default()
-                                .exercise_id(Uuid::now_v7())
-                                .name("Pull ups".into())
-                                .active(false)
-                                .sets(LiftSets::UnWeighted([
-                                    LiftSetUnWeightedBuilder::default()
-                                        .reps(9)
-                                        .build().expect("Couldn't build unweighted liftset??"),
-                                    LiftSetUnWeightedBuilder::default()
-                                        .reps(6)
-                                        .build().expect("Couldn't build unweighted liftset??"),
-                                ].into()))
-                                .build().expect("couldn't build liftinfo??")
-            ),
+            // (LiftInfoBuilder::default()
+            //                     .exercise_id(Uuid::now_v7())
+            //                     .name("Pull ups".into())
+            //                     .active(false)
+            //                     .sets(LiftSets::UnWeighted([
+            //                         LiftSetUnWeightedBuilder::default()
+            //                             .reps(9)
+            //                             .build().expect("Couldn't build unweighted liftset??"),
+            //                         LiftSetUnWeightedBuilder::default()
+            //                             .reps(6)
+            //                             .build().expect("Couldn't build unweighted liftset??"),
+            //                     ].into()))
+            //                     .build().expect("couldn't build liftinfo??")
+            // ),
             (LiftInfoBuilder::default()
                                 .exercise_id(Uuid::now_v7())
                                 .name("Seated cable row".into())
@@ -41,22 +41,22 @@ impl AppData {
                                 ].into()))
                                 .build().expect("couldn't build liftinfo??")
             ),
-            (LiftInfoBuilder::default()
-                                .exercise_id(Uuid::now_v7())
-                                .name("RDL".into())
-                                .active(true)
-                                .sets(LiftSets::Weighted([
-                                    LiftSetWeightedBuilder::default()
-                                        .reps(10)
-                                        .weight_lb(75)
-                                        .build().expect("Couldn't build unweighted liftset??"),
-                                    LiftSetWeightedBuilder::default()
-                                        .reps(9)
-                                        .weight_lb(60)
-                                        .build().expect("Couldn't build unweighted liftset??"),
-                                ].into()))
-                                .build().expect("couldn't build liftinfo??")
-            ),
+            // (LiftInfoBuilder::default()
+            //                     .exercise_id(Uuid::now_v7())
+            //                     .name("RDL".into())
+            //                     .active(true)
+            //                     .sets(LiftSets::Weighted([
+            //                         LiftSetWeightedBuilder::default()
+            //                             .reps(10)
+            //                             .weight_lb(75)
+            //                             .build().expect("Couldn't build unweighted liftset??"),
+            //                         LiftSetWeightedBuilder::default()
+            //                             .reps(9)
+            //                             .weight_lb(60)
+            //                             .build().expect("Couldn't build unweighted liftset??"),
+            //                     ].into()))
+            //                     .build().expect("couldn't build liftinfo??")
+            // ),
         ];
         let order: Vec<_> = lift_infos.iter()
                 .map(|info| info.exercise_id)
