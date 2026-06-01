@@ -1,4 +1,4 @@
-import { List, ListItem, ListItemButton, ListItemText } from "@mui/material";
+import { List, ListItem, ListItemButton, ListItemText, Typography } from "@mui/material";
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { invoke } from '@tauri-apps/api/core';
 import { SlidingMenu } from "./sliding_menu";
@@ -44,10 +44,15 @@ export function SelectWorkout(props: SelectWorkoutProps) {
                             </ListItemButton>
                         </ListItem>)
                     }
-                </List> 
+                </List>
     }
 
     return <SlidingMenu 
+                header={
+                    <Typography variant="h5">
+                        What's next for you?
+                    </Typography>
+                }
                 renderMenuOnKey={renderMenu}
                 defaultMenuKey="categories"
                 closeCallback={props.closeBackdropCallback}

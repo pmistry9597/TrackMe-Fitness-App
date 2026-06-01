@@ -1,11 +1,12 @@
-import { Box, Fab, Slide, Typography } from "@mui/material";
-import React, { useEffect, useState } from "react";
+import { Box, Fab, Slide } from "@mui/material";
+import React, { useState } from "react";
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CloseIcon from '@mui/icons-material/Close';
 
 export type SlidingMenuProps = {
     renderMenuOnKey: (menuKey: string, goForward: (nextMenuKey: string) => void) => React.JSX.Element,
     defaultMenuKey: string,
+    header: React.ReactNode,
     closeCallback: () => void,
 };
 
@@ -56,9 +57,7 @@ export function SlidingMenu(props: SlidingMenuProps) {
 
     return <Box sx={{width: "80%"}} display="flex" flexDirection="column">
         <Box sx={{pl: 3, pb: 1}}>
-            <Typography variant="h5">
-                What's next for you?
-            </Typography>
+            {props.header}
         </Box>
         <Box position="relative" width="100%" minHeight="15em" sx={{overflowY: "auto"}}>
             {menusRendered.map(menuKey => renderMenu(menuKey))}
