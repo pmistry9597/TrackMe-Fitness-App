@@ -1,3 +1,4 @@
+"use client"
 import { Box, Fab, Slide } from "@mui/material";
 import React, { useState } from "react";
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -17,14 +18,15 @@ export function SlidingMenu(props: SlidingMenuProps) {
     const [forward, setForward] = useState(true);
 
     // Keep previous menu item (and associated component) alive until animation ends, meaning this list has max two items at a time.
-    const [menusRendered, setMenusRendered] = useState<string[]>(hierarchyHistory);
+    const [menusRendered, setMenusRendered] = useState<Set<string>>(new Set(hierarchyHistory));
     function addNewMenuRendered(menuKey: string) {
-        setMenusRendered(prev => prev.concat(menuKey));
+        setMenusRendered(prev => new Set([...prev, menuKey]));
     }
-    function shiftMenuRendered() {
+    function removeMenuRendered(menuKey: string) {
         setMenusRendered(prev => {
             const newMenusRendered = structuredClone(prev);
-            newMenusRendered.shift();
+            // newMenusRendered.shift();
+            newMenusRendered.delete(menuKey);
             return newMenusRendered;
         });
     }
@@ -44,13 +46,16 @@ export function SlidingMenu(props: SlidingMenuProps) {
     // Direction for Slide component, changes whether we're going forward or backward
     function slideDirection(query: string) { return (isCurrent(query) === forward)? "left" : "right"; }
 
-    function renderMenu(menuKey: string) {
-            return <Box position="absolute" width="100%" key={`sliding_menu_${menuKey}`}>
-                <Slide direction={slideDirection(menuKey)} 
-                    in={isCurrent(menuKey)}
-                    onExited={shiftMenuRendered}
+    function RenderMenu(mprops: {menuKey: string, key: string}) {
+            return <Box position="absolute" width="100%" >
+                <Slide direction={slideDirection(mprops.menuKey)} 
+                    in={isCurrent(mprops.menuKey)}
+                    onExited={() => removeMenuRendered(mprops.menuKey)}
                     mountOnEnter unmountOnExit>
-                        {props.renderMenuOnKey(menuKey, goForward)}
+                        <Box>
+                            {props.renderMenuOnKey(mprops.menuKey, goForward)}
+                        </Box>
+                        {/* <Box /> */}
                 </Slide>
             </Box>
         }
@@ -60,7 +65,7 @@ export function SlidingMenu(props: SlidingMenuProps) {
             {props.header}
         </Box>
         <Box position="relative" width="100%" minHeight="15em" sx={{overflowY: "auto"}}>
-            {menusRendered.map(menuKey => renderMenu(menuKey))}
+            {[...menusRendered].map(menuKey => <RenderMenu menuKey={menuKey} key={`sliding_menu_${menuKey}`} />)}
         </Box>
         <Box display="flex" flexDirection="row" justifyContent="space-between" mt={5}>
             <Fab onClick={goBackward} sx={{visibility: (hierarchyHistory.length > 1) ? "visible" : "hidden"}}>

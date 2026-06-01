@@ -1,5 +1,10 @@
 import { UUID } from "crypto";
 
+export type MenuItem = {
+    newMenu: { menuKey: string },
+    action: { liftName: string },
+};
+
 export type LiftSet = {
     reps: number,
     weightLb?: number,

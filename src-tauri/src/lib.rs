@@ -26,7 +26,9 @@ pub fn run() {
                 get_all_lift_infos, 
                 add_set,
                 update_set,
+
                 add_lift,
+                pull_menu_from_key,
             ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

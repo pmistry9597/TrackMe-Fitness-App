@@ -4,6 +4,16 @@ use uuid::Uuid;
 
 pub type ExerciseId = Uuid;
 
+// Each menu item has data which the UI uses to either: fetch another menu or execute an action.
+#[derive(Debug, Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub enum MenuItem {
+    #[serde(rename_all = "camelCase")]
+    NewMenu{ menu_key: String },
+    #[serde(rename_all = "camelCase")]
+    Action{ lift_name: String }, // Like leaf in a menu hierarchy, menu selection is done here and an action is executed.
+}
+
 #[derive(Debug, Serialize, Clone, Builder)]
 #[serde(rename_all = "camelCase")]
 pub struct LiftInfo {
