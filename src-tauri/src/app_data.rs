@@ -92,19 +92,6 @@ impl AppData {
         let lift = self.lift_infos.get_mut(exercise_id)
             .ok_or("Could not find corresponding lift in records")?;
         lift.update_sets(lift_sets)
-        // lift.lift
-        // use std::collections::HashSet;
-        // let tupled = new_lift_infos.iter()
-        //     .map(|info| (info.name.clone(), info.clone()) );
-        // let names: HashSet<String> = new_lift_infos.iter()
-        //     .map(|info| info.name.clone())
-        //     .collect();
-        // self.lift_infos = tupled.collect();
-        // let ordering = std::mem::take(&mut self.order);
-        // self.order = ordering.into_iter()
-        //     .filter(|name| names.contains(name))
-        //     .collect();
-        // Ok(())
     }
 
     pub fn add_lift(&mut self, info: LiftInfo) {

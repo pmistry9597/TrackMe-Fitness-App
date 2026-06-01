@@ -7,13 +7,6 @@ use tauri::State;
 
 use crate::app_data::AppData;
 
-// #[derive(Serialize)]
-// #[serde(rename_all = "camelCase")]
-// pub struct LiftSet {
-//     reps: i32,
-//     weight_lb: Option<i32>,
-// }
-
 #[derive(Debug, Serialize, Clone, Builder)]
 #[serde(rename_all = "camelCase")]
 pub struct LiftInfo {
