@@ -55,7 +55,6 @@ export function SlidingMenu(props: SlidingMenuProps) {
                         <Box>
                             {props.renderMenuOnKey(mprops.menuKey, goForward)}
                         </Box>
-                        {/* <Box /> */}
                 </Slide>
             </Box>
         }
