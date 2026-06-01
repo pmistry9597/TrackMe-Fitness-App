@@ -1,5 +1,6 @@
 mod commands;
 mod app_data;
+mod structs;
 
 use std::sync::Mutex;
 
