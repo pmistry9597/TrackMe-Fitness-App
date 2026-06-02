@@ -3,7 +3,8 @@ use std::sync::Mutex;
 use uuid::Uuid;
 use tauri::State;
 
-use crate::structs::{LiftInfo, LiftInfoInput, LiftSets, MenuItem};
+use crate::ui_structs::{LiftInfo, LiftInfoInput, MenuItem};
+use crate::lift_sets::LiftSets;
 
 use crate::app_data::AppData;
 
@@ -32,7 +33,14 @@ pub async fn update_set(exercise_id: Uuid, lift_sets: LiftSets, data: State<'_, 
 #[tauri::command]
 pub async fn add_lift(input: LiftInfoInput, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
     let mut data = data.lock().unwrap();
-    data.add_lift(input.build(Uuid::now_v7()));
+    // data.add_lift(input.build(Uuid::now_v7()));
+
+    let LiftInfoInput { lift_type_id } = input;
+    let lift_type = data.get_lift_type_from_id(&lift_type_id).ok_or("Could not find lift_type with given id")?;
+    let lift_instance = lift_type.make_instance(Uuid::now_v7());
+    data.add_lift(lift_instance);
+
+    println!("Add lift: we got a uuid: {}", lift_type_id);
     Ok(())
 }
 
@@ -48,10 +56,34 @@ pub async fn add_lift(input: LiftInfoInput, data: State<'_, Mutex<AppData>>) -> 
 //     }
 // }
 
+#[derive(Clone)]
+enum MakeMyLifeEasier {
+    NewMenu { menu_key: String },
+    Action { lift_name: String },
+    // NewAction { lift_name: String };
+}
+impl MakeMyLifeEasier {
+    fn convert(self, app_data: &AppData) -> MenuItem {
+        use MakeMyLifeEasier::*;
+        match self {
+            NewMenu { menu_key } => 
+                    MenuItem::NewMenu { name: menu_key.clone().into(), menu_key: menu_key.into() },
+            Action { lift_name } => {
+                match app_data.get_lift_type_from_name(&lift_name) {
+                    Some(lift_type) => MenuItem::Action { lift_name: lift_name.clone().into(), lift_type_id: lift_type.lift_type_id },
+                    None => MenuItem::Action { lift_name: lift_name.clone().into(), lift_type_id: Uuid::nil() },
+                }
+            }
+        }
+    }
+}
+
 #[tauri::command]
-pub async fn pull_menu_from_key(menu_key: String) -> Result<Vec<MenuItem>, String> {
-    use MenuItem::*;
-    let menu_map: HashMap<String, Vec<MenuItem>> = HashMap::from([
+pub async fn pull_menu_from_key(menu_key: String, data: State<'_, Mutex<AppData>>) -> Result<Vec<MenuItem>, String> {
+    let data = data.lock().unwrap();
+
+    use MakeMyLifeEasier::*;
+    let menu_map: HashMap<String, Vec<MakeMyLifeEasier>> = HashMap::from([
         ("categories".into(), vec![
             NewMenu { menu_key: "Upper body".into() }, 
             NewMenu { menu_key: "Lower body".into() },
@@ -88,7 +120,9 @@ pub async fn pull_menu_from_key(menu_key: String) -> Result<Vec<MenuItem>, Strin
     let menu_response = 
         menu_map
             .get(&menu_key)
-            .ok_or("Could not find the menu key given") ?;
+            // .remove(&menu_key)
+            .ok_or("Could not find the menu key given") ?
+            .clone();
     
-    Ok(menu_response.clone())
+    Ok(menu_response.into_iter().map(|v|v.convert(&data)).collect())
 }

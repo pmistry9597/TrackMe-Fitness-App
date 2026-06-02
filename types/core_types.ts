@@ -1,8 +1,8 @@
 import { UUID } from "crypto";
 
 export type MenuItem = {
-    newMenu: { menuKey: string },
-    action: { liftName: string },
+    newMenu: { menuKey: string, name: string, },
+    action: { liftName: string, liftTypeId: UUID },
 };
 
 export type LiftSet = {
@@ -18,7 +18,8 @@ export type LiftInfo = {
 };
 
 export type LiftInfoInput = {
-    name: string,
-    sets: | {weighted?: LiftSet[]; unWeighted?: LiftSet[]},
-    active: boolean,
+    // name: string,
+    // sets: | {weighted?: LiftSet[]; unWeighted?: LiftSet[]},
+    // active: boolean,
+    liftTypeId: UUID,
 };

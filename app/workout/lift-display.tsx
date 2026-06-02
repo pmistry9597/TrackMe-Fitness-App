@@ -208,14 +208,20 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                                             </Table>
                                             </TableContainer>
                                             <Box ml={1}>
-                                                <CheckCircleIcon onClick={() => invoke("add_set", 
-                                                        {
-                                                            // liftName: "RDL", 
-                                                            exerciseId: props.exerciseId,
-                                                            liftSets: { weighted: [{reps: Number(repsInput), weightLb: Number(weightLbInput)}] }
-                                                        })
-                                                        .then(() => {props.liftUpdatedCallback(); resetFields()})
-                                                        .catch((err) => console.log("Error from add_set:", err))} />
+                                                <CheckCircleIcon onClick={() => {
+                                                        const liftSets = props.weighted ? 
+                                                            { weighted: [{reps: Number(repsInput), weightLb: Number(weightLbInput)}] } :
+                                                            { unWeighted:  [{reps: Number(repsInput)}] };
+                                                        invoke("add_set", 
+                                                            {
+                                                                // liftName: "RDL", 
+                                                                exerciseId: props.exerciseId,
+                                                                // liftSets: { weighted: [{reps: Number(repsInput), weightLb: Number(weightLbInput)}] }
+                                                                liftSets
+                                                            })
+                                                            .then(() => {props.liftUpdatedCallback(); resetFields()})
+                                                            .catch((err) => console.log("Error from add_set:", err))}
+                                                        } />
                                             </Box>
                                         </Box>
                                     </Collapse>

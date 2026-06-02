@@ -32,7 +32,7 @@ function RenderMenu(props: {menuKey: string, goForward: (nextMenuKey: string) =>
                 })
                 .catch(err => console.log(`Error from core: ${err}`)
             ) as MenuItem[];
-            console.log("menus:", menuItemsResponse)
+            // console.log("menus:", menuItemsResponse)
             setMenuItems(menuItemsResponse);
         }
         load();
@@ -46,11 +46,12 @@ function RenderMenu(props: {menuKey: string, goForward: (nextMenuKey: string) =>
                     return <ListItem key={`select_workout_menu_${props.menuKey}_category_${name}`}>
                         <ListItemButton onClick={() => {
                             if (isAction) {
-                                // TODO: when entry is actually an action (add lift)
+                                console.log("Action struct:", item)
                                 const infoInput: LiftInfoInput = {
-                                    name,
-                                    sets: { weighted: [] },
-                                    active: true,
+                                    // name,
+                                    // sets: { weighted: [] },
+                                    // active: true,
+                                    liftTypeId: item.action.liftTypeId,
                                 };
                                 invoke("add_lift", { input: infoInput })
                                     .then(() => {

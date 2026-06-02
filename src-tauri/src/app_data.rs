@@ -1,15 +1,34 @@
 use std::collections::HashMap;
 use uuid::Uuid;
 
-use crate::structs::{ExerciseId, LiftInfo, LiftInfoBuilder, LiftSetWeightedBuilder, LiftSets};
+use crate::structs::{LiftIsWeighted, LiftType};
+use crate::ui_structs::{ExerciseId, LiftInfo, LiftInfoBuilder};
+use crate::lift_sets::{LiftSetWeightedBuilder, LiftSets};
 
 pub struct AppData {
     lift_infos: HashMap<ExerciseId, LiftInfo>, // Most likely key will be changed to a unique identifier e.g. UUID
     order: Vec<ExerciseId>,
+
+    lift_types: HashMap<Uuid, LiftType>, // Woohoo took a long time to get to storing data in a sophisticated way.
+    lift_type_from_name: HashMap<String, Uuid>,
 }
 
 impl AppData {
     pub fn dummy() -> Self {
+        let lift_types: HashMap<Uuid, LiftType> = {
+            let types = vec![
+                LiftType { lift_type_id: Uuid::now_v7(), name: "Pull Ups".into(), is_weighted: LiftIsWeighted::UnWeighted },
+            ];
+            types.into_iter()
+                    .map(|t| (t.lift_type_id, t))
+                    .collect()
+        };
+        let lift_type_from_name: HashMap<String, Uuid> = 
+            lift_types.iter()
+                    .map(|(uuid, lift_type)| (lift_type.name.clone(), uuid.clone()))
+                    .collect();
+        
+
         let lift_infos = vec![
             // (LiftInfoBuilder::default()
             //                     .exercise_id(Uuid::now_v7())
@@ -67,7 +86,16 @@ impl AppData {
                 .zip(lift_infos.into_iter())
                 .collect();
         
-        Self { lift_infos, order }
+        Self { lift_infos, order, lift_types, lift_type_from_name }
+    }
+
+    pub fn get_lift_type_from_name(&self, name: &str) -> Option<&LiftType> {
+        let uuid = self.lift_type_from_name.get(name) ?;
+        self.lift_types.get(uuid)
+    }
+    pub fn get_lift_type_from_id(&self, uuid: &Uuid) -> Option<&LiftType> {
+        // let uuid = self.lift_type_from_name.get(name) ?;
+        self.lift_types.get(uuid)
     }
 
     // pub fn print_contents(&self) {

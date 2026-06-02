@@ -1,6 +1,8 @@
 mod commands;
 mod app_data;
 mod structs;
+mod ui_structs;
+mod lift_sets;
 
 use std::sync::Mutex;
 
