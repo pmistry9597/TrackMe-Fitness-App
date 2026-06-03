@@ -1,9 +1,7 @@
 use std::collections::HashMap;
 use uuid::Uuid;
 
-use crate::structs::{LiftIsWeighted, LiftType};
-use crate::ui_structs::{ExerciseId, LiftInfo, LiftInfoBuilder};
-use crate::lift_sets::{LiftSetWeightedBuilder, LiftSets};
+use crate::data::{LiftIsWeighted, LiftType, ExerciseId, LiftInfo, LiftInfoBuilder, LiftSetWeightedBuilder, LiftSets};
 
 pub struct AppData {
     lift_infos: HashMap<ExerciseId, LiftInfo>, // Most likely key will be changed to a unique identifier e.g. UUID

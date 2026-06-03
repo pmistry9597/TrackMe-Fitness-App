@@ -2,7 +2,7 @@ use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::{lift_sets::LiftSets, structs::LiftTypeId};
+use crate::data::{LiftSets, LiftTypeId};
 
 pub type ExerciseId = Uuid;
 

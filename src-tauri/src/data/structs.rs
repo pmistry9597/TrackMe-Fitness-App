@@ -1,6 +1,6 @@
 use uuid::Uuid;
 
-use crate::{lift_sets::LiftSets, ui_structs::{LiftInfo, LiftInfoBuilder}};
+use crate::data::{LiftInfo, LiftInfoBuilder, LiftSets};
 
 pub type LiftTypeId = Uuid;
 
