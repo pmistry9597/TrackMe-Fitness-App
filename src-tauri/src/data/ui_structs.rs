@@ -18,7 +18,7 @@ pub enum MenuItem {
 
 #[derive(Debug, Serialize, Clone, Builder)]
 #[serde(rename_all = "camelCase")]
-pub struct LiftInfo {
+pub struct LiftUIInfo {
     pub exercise_id: Uuid,
     name: String,
     sets: LiftSets,
@@ -27,7 +27,7 @@ pub struct LiftInfo {
 
 #[derive(Debug, Serialize, Deserialize, Clone, Builder)]
 #[serde(rename_all = "camelCase")]
-pub struct LiftInfoInput { pub lift_type_id: LiftTypeId } // It begins....
+pub struct LiftUIInfoInput { pub lift_type_id: LiftTypeId } // It begins....
 
 // impl LiftInfoInput {
 //     pub fn build(self, exercise_id: Uuid) -> LiftInfo {
@@ -35,7 +35,7 @@ pub struct LiftInfoInput { pub lift_type_id: LiftTypeId } // It begins....
 //     }
 // }
 
-impl LiftInfo {
+impl LiftUIInfo {
     pub fn add_sets(&mut self, new_sets: LiftSets) -> Result<(), ()> {
         use LiftSets::*;
         match (&mut self.sets, new_sets) {

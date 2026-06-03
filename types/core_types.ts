@@ -10,14 +10,14 @@ export type LiftSet = {
     weightLb?: number,
 };
 
-export type LiftInfo = {
+export type LiftUIInfo = {
     exerciseId: UUID,
     name: string,
     sets: | {weighted?: LiftSet[]; unWeighted?: LiftSet[]},
     active: boolean,
 };
 
-export type LiftInfoInput = {
+export type LiftUIInfoInput = {
     // name: string,
     // sets: | {weighted?: LiftSet[]; unWeighted?: LiftSet[]},
     // active: boolean,

@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 use uuid::Uuid;
 
-use crate::data::{LiftIsWeighted, LiftType, ExerciseId, LiftInfo, LiftInfoBuilder, LiftSetWeightedBuilder, LiftSets};
+use crate::data::{LiftIsWeighted, LiftType, ExerciseId, LiftUIInfo, LiftUIInfoBuilder, LiftSetWeightedBuilder, LiftSets};
 
 pub struct AppData {
-    lift_infos: HashMap<ExerciseId, LiftInfo>, // Most likely key will be changed to a unique identifier e.g. UUID
+    lift_infos: HashMap<ExerciseId, LiftUIInfo>, // Most likely key will be changed to a unique identifier e.g. UUID
     order: Vec<ExerciseId>,
 
     lift_types: HashMap<Uuid, LiftType>, // Woohoo took a long time to get to storing data in a sophisticated way.
@@ -42,7 +42,7 @@ impl AppData {
             //                     ].into()))
             //                     .build().expect("couldn't build liftinfo??")
             // ),
-            (LiftInfoBuilder::default()
+            (LiftUIInfoBuilder::default()
                                 .exercise_id(Uuid::now_v7())
                                 .name("Seated cable row".into())
                                 .active(false)
@@ -56,7 +56,7 @@ impl AppData {
                                         .weight_lb(100)
                                         .build().expect("Couldn't build unweighted liftset??"),
                                 ].into()))
-                                .build().expect("couldn't build liftinfo??")
+                                .build().expect("couldn't build LiftUIInfo??")
             ),
             // (LiftInfoBuilder::default()
             //                     .exercise_id(Uuid::now_v7())
@@ -100,7 +100,7 @@ impl AppData {
     //     println!("{:?}", self.lift_infos);
     // }
 
-    pub fn get_all_lift_infos(&self) -> Vec<LiftInfo> {
+    pub fn get_all_lift_infos(&self) -> Vec<LiftUIInfo> {
         // self.lift_infos.values().cloned().collect()
         self.order.iter().map(|key| self.lift_infos[key].clone()).collect()
     }
@@ -118,7 +118,7 @@ impl AppData {
         lift.update_sets(lift_sets)
     }
 
-    pub fn add_lift(&mut self, info: LiftInfo) {
+    pub fn add_lift(&mut self, info: LiftUIInfo) {
         self.order.push(info.exercise_id);
         self.lift_infos.insert(info.exercise_id, info);
     }

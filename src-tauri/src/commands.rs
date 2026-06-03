@@ -3,14 +3,14 @@ use std::sync::Mutex;
 use uuid::Uuid;
 use tauri::State;
 
-use crate::data::{LiftInfo, LiftInfoInput, MenuItem, LiftSets};
+use crate::data::{LiftUIInfo, LiftUIInfoInput, MenuItem, LiftSets};
 
 use crate::app_data::AppData;
 
 // --------------------- Modifying existing workout commands:
 
 #[tauri::command]
-pub async fn get_all_lift_infos(data: State<'_, Mutex<AppData>>) -> Result<Vec<LiftInfo>, ()> {
+pub async fn get_all_lift_infos(data: State<'_, Mutex<AppData>>) -> Result<Vec<LiftUIInfo>, ()> {
     let data = data.lock().unwrap();
     Ok(data.get_all_lift_infos())
 }
@@ -30,11 +30,11 @@ pub async fn update_set(exercise_id: Uuid, lift_sets: LiftSets, data: State<'_, 
 // --------------------- Adding lifts:
 
 #[tauri::command]
-pub async fn add_lift(input: LiftInfoInput, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
+pub async fn add_lift(input: LiftUIInfoInput, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
     let mut data = data.lock().unwrap();
     // data.add_lift(input.build(Uuid::now_v7()));
 
-    let LiftInfoInput { lift_type_id } = input;
+    let LiftUIInfoInput { lift_type_id } = input;
     let lift_type = data.get_lift_type_from_id(&lift_type_id).ok_or("Could not find lift_type with given id")?;
     let lift_instance = lift_type.make_instance(Uuid::now_v7());
     data.add_lift(lift_instance);

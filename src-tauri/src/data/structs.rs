@@ -1,6 +1,6 @@
 use uuid::Uuid;
 
-use crate::data::{LiftInfo, LiftInfoBuilder, LiftSets};
+use crate::data::{LiftUIInfo, LiftUIInfoBuilder, LiftSets};
 
 pub type LiftTypeId = Uuid;
 
@@ -16,13 +16,13 @@ pub enum LiftIsWeighted {
 }
 
 impl LiftType {
-    // Building to LiftInfo will likely change to a non UI form that doesn't store the name
-    pub fn make_instance(&self, new_uuid: Uuid) -> LiftInfo {
+    // Building to LiftUIInfo will likely change to a non UI form that doesn't store the name
+    pub fn make_instance(&self, new_uuid: Uuid) -> LiftUIInfo {
         let lift_sets: LiftSets = match self.is_weighted {
             LiftIsWeighted::Weighted => LiftSets::Weighted(vec![]),
             LiftIsWeighted::UnWeighted => LiftSets::UnWeighted(vec![]),
         };
-        LiftInfoBuilder::default()
+        LiftUIInfoBuilder::default()
             .name(self.name.clone())
             .sets(lift_sets)
             .exercise_id(new_uuid)

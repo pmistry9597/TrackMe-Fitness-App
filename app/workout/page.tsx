@@ -8,7 +8,7 @@ import LiftDisplay from "./lift-display";
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useState } from "react";
 import { SelectWorkout } from "./select_workout";
-import { LiftInfo, LiftSet } from "@/types/core_types";
+import { LiftUIInfo, LiftSet } from "@/types/core_types";
 
 export default function Home() {
     const theme = useTheme();
@@ -19,15 +19,15 @@ export default function Home() {
     function liftUpdated() {
         setRetrieveLiftInfos(retrieveLiftInfos => !retrieveLiftInfos)
     }
-    const [liftInfos, setLiftInfos] = useState<LiftInfo[]>();
+    const [liftInfos, setLiftInfos] = useState<LiftUIInfo[]>();
 
     const [backdropOpen, setBackDropOpen] = useState(false);
 
     // Pulling workouts from rust core
     useEffect(() => {
         async function load() {
-            let data: LiftInfo[] = await invoke('get_all_lift_infos')
-                .catch((err) => console.log(`Error from rust core: ${err}`)) as LiftInfo[];
+            let data: LiftUIInfo[] = await invoke('get_all_lift_infos')
+                .catch((err) => console.log(`Error from rust core: ${err}`)) as LiftUIInfo[];
             setLiftInfos(data);
         }
         load();
@@ -88,7 +88,7 @@ export default function Home() {
         </Box>
 }
 
-function mapLiftInfoToLiftDisplayInfo(info: LiftInfo, i: number, liftUpdated: () => void) {
+function mapLiftInfoToLiftDisplayInfo(info: LiftUIInfo, i: number, liftUpdated: () => void) {
     const weighted = "weighted" in info.sets;
     const sets = (weighted ? info.sets.weighted : info.sets.unWeighted) as LiftSet[];
     

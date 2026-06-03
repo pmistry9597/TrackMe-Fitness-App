@@ -3,7 +3,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { invoke } from '@tauri-apps/api/core';
 import { SlidingMenu } from "./sliding_menu";
 import { useEffect, useState } from "react";
-import { LiftInfoInput, MenuItem } from "@/types/core_types";
+import { LiftUIInfoInput, MenuItem } from "@/types/core_types";
 
 export type SelectWorkoutProps = {
     closeBackdropCallback: () => void,
@@ -47,7 +47,7 @@ function RenderMenu(props: {menuKey: string, goForward: (nextMenuKey: string) =>
                         <ListItemButton onClick={() => {
                             if (isAction) {
                                 console.log("Action struct:", item)
-                                const infoInput: LiftInfoInput = {
+                                const infoInput: LiftUIInfoInput = {
                                     // name,
                                     // sets: { weighted: [] },
                                     // active: true,
