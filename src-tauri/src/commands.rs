@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use uuid::Uuid;
 use tauri::State;
 
-use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftTypeId, LiftUIInfo, LiftUIInfoInput, MenuItem};
+use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftTypeId, LiftUIInfo, LiftUIInfoInput, MenuItem, ResolveOnId};
 
 use crate::app_data::AppData;
 
@@ -35,7 +35,7 @@ pub async fn add_lift(input: LiftUIInfoInput, data: State<'_, Mutex<AppData>>) -
     // data.add_lift(input.build(Uuid::now_v7()));
 
     let LiftUIInfoInput { lift_type_id } = input;
-    let lift_type = data.get_lift_type_from_id(&lift_type_id).ok_or("Could not find lift_type with given id")?;
+    let lift_type = lift_type_id.resolve(&data.data_store).ok_or("Could not find lift_type with given id")?;
     let lift_instance = LiftInfo::from_lift_type(ExerciseId(Uuid::now_v7()), &lift_type);
     data.add_lift(lift_instance);
 
@@ -68,7 +68,7 @@ impl MakeMyLifeEasier {
             NewMenu { menu_key } => 
                     MenuItem::NewMenu { name: menu_key.clone().into(), menu_key: menu_key.into() },
             Action { lift_name } => {
-                match app_data.get_lift_type_from_name(&lift_name) {
+                match app_data.data_store.get_lift_type_from_name(&lift_name) {
                     Some(lift_type) => MenuItem::Action { lift_name: lift_name.clone().into(), lift_type_id: lift_type.lift_type_id },
                     None => MenuItem::Action { lift_name: lift_name.clone().into(), lift_type_id: LiftTypeId(Uuid::nil()) },
                 }

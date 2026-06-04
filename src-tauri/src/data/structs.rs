@@ -7,17 +7,20 @@ pub struct ExerciseId(pub Uuid);
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
 pub struct LiftTypeId(pub Uuid);
 
+#[derive(Clone)]
 pub struct LiftType {
     pub lift_type_id: LiftTypeId,
     pub name: String,
     pub is_weighted: LiftIsWeighted,
 }
 
+#[derive(Clone)]
 pub enum LiftIsWeighted {
     Weighted,
     UnWeighted,
 }
 
+#[derive(Clone)]
 pub struct LiftInfo {
     pub exercise_id: ExerciseId,
     pub lift_type_id: LiftTypeId,
