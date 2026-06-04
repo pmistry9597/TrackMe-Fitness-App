@@ -1,8 +1,10 @@
 use std::collections::HashMap;
 use uuid::Uuid;
 
-use crate::data::{ExerciseId, LiftInfo, LiftIsWeighted, LiftSets, LiftType, LiftUIInfo, LiftUIInfoBuilder};
+use crate::data::{ExerciseId, LiftInfo, LiftIsWeighted, LiftSets, LiftType, LiftTypeId, LiftUIInfo, LiftUIInfoBuilder};
 
+// We will most likely turn this into a specific DataStore or LiftStore struct
+// which will be a member of an AppData struct
 pub struct AppData {
     // Replace lift_ui_infos with this.
     lift_infos: HashMap<ExerciseId, LiftInfo>,
@@ -10,21 +12,26 @@ pub struct AppData {
     // lift_ui_infos: HashMap<ExerciseId, LiftUIInfo>, // Most likely key will be changed to a unique identifier e.g. UUID
     order: Vec<ExerciseId>,
 
-    lift_types: HashMap<Uuid, LiftType>, // Woohoo took a long time to get to storing data in a sophisticated way.
-    lift_type_from_name: HashMap<String, Uuid>,
+    lift_types: HashMap<LiftTypeId, LiftType>, // Woohoo took a long time to get to storing data in a sophisticated way.
+    lift_type_from_name: HashMap<String, LiftTypeId>,
 }
 
 impl AppData {
     pub fn dummy() -> Self {
-        let lift_types: HashMap<Uuid, LiftType> = {
+        let lift_types: HashMap<LiftTypeId, LiftType> = {
             let types = vec![
-                LiftType { lift_type_id: Uuid::now_v7(), name: "Pull Ups".into(), is_weighted: LiftIsWeighted::UnWeighted },
+                LiftType { 
+                    lift_type_id: LiftTypeId(Uuid::now_v7()), name: "Pull Ups".into(), 
+                    is_weighted: LiftIsWeighted::UnWeighted },
+                LiftType { 
+                    lift_type_id: LiftTypeId(Uuid::now_v7()), name: "Dips".into(), 
+                    is_weighted: LiftIsWeighted::Weighted },
             ];
             types.into_iter()
                     .map(|t| (t.lift_type_id, t))
                     .collect()
         };
-        let lift_type_from_name: HashMap<String, Uuid> = 
+        let lift_type_from_name: HashMap<String, LiftTypeId> = 
             lift_types.iter()
                     .map(|(uuid, lift_type)| (lift_type.name.clone(), uuid.clone()))
                     .collect();
@@ -59,7 +66,7 @@ impl AppData {
         let uuid = self.lift_type_from_name.get(name) ?;
         self.lift_types.get(uuid)
     }
-    pub fn get_lift_type_from_id(&self, uuid: &Uuid) -> Option<&LiftType> {
+    pub fn get_lift_type_from_id(&self, uuid: &LiftTypeId) -> Option<&LiftType> {
         // let uuid = self.lift_type_from_name.get(name) ?;
         self.lift_types.get(uuid)
     }
@@ -77,7 +84,7 @@ impl AppData {
             .collect()
     }
 
-    pub fn add_set(&mut self, exercise_id: &Uuid, lift_sets: LiftSets) -> Result<(), String> {
+    pub fn add_set(&mut self, exercise_id: &ExerciseId, lift_sets: LiftSets) -> Result<(), String> {
         self.lift_infos.get_mut(exercise_id)
             .ok_or("Couldn't find lift_name") ?
             // .add_sets(lift_sets)
@@ -85,7 +92,7 @@ impl AppData {
             .map_err(|_| "Mismatching lift type (weighted or unweighted)".into())
     }
 
-    pub fn update_set(&mut self, exercise_id: &Uuid, lift_sets: LiftSets) -> Result<(), String> {
+    pub fn update_set(&mut self, exercise_id: &ExerciseId, lift_sets: LiftSets) -> Result<(), String> {
          self.lift_infos.get_mut(exercise_id)
             .ok_or("Could not find corresponding lift in records") ?
             .sets.update(lift_sets)

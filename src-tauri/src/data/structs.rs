@@ -1,9 +1,11 @@
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::data::{LiftSets};
-
-pub type ExerciseId = Uuid;
-pub type LiftTypeId = Uuid;
+#[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
+pub struct ExerciseId(pub Uuid);
+#[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
+pub struct LiftTypeId(pub Uuid);
 
 pub struct LiftType {
     pub lift_type_id: LiftTypeId,

@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use uuid::Uuid;
 use tauri::State;
 
-use crate::data::{LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem};
+use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftTypeId, LiftUIInfo, LiftUIInfoInput, MenuItem};
 
 use crate::app_data::AppData;
 
@@ -16,13 +16,13 @@ pub async fn get_all_lift_infos(data: State<'_, Mutex<AppData>>) -> Result<Vec<L
 }
 
 #[tauri::command]
-pub async fn add_set(exercise_id: Uuid, lift_sets: LiftSets, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
+pub async fn add_set(exercise_id: ExerciseId, lift_sets: LiftSets, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
     let mut data = data.lock().unwrap();
     data.add_set(&exercise_id, lift_sets)
 }
 
 #[tauri::command]
-pub async fn update_set(exercise_id: Uuid, lift_sets: LiftSets, data: State<'_, Mutex<AppData>>) -> Result <(), String> {
+pub async fn update_set(exercise_id: ExerciseId, lift_sets: LiftSets, data: State<'_, Mutex<AppData>>) -> Result <(), String> {
     let mut data = data.lock().unwrap();
     data.update_set(&exercise_id, lift_sets)
 }
@@ -36,10 +36,10 @@ pub async fn add_lift(input: LiftUIInfoInput, data: State<'_, Mutex<AppData>>) -
 
     let LiftUIInfoInput { lift_type_id } = input;
     let lift_type = data.get_lift_type_from_id(&lift_type_id).ok_or("Could not find lift_type with given id")?;
-    let lift_instance = LiftInfo::from_lift_type(Uuid::now_v7(), &lift_type);
+    let lift_instance = LiftInfo::from_lift_type(ExerciseId(Uuid::now_v7()), &lift_type);
     data.add_lift(lift_instance);
 
-    println!("Add lift: we got a uuid: {}", lift_type_id);
+    println!("Add lift: we got a uuid: {:?}", lift_type_id);
     Ok(())
 }
 
@@ -70,7 +70,7 @@ impl MakeMyLifeEasier {
             Action { lift_name } => {
                 match app_data.get_lift_type_from_name(&lift_name) {
                     Some(lift_type) => MenuItem::Action { lift_name: lift_name.clone().into(), lift_type_id: lift_type.lift_type_id },
-                    None => MenuItem::Action { lift_name: lift_name.clone().into(), lift_type_id: Uuid::nil() },
+                    None => MenuItem::Action { lift_name: lift_name.clone().into(), lift_type_id: LiftTypeId(Uuid::nil()) },
                 }
             }
         }

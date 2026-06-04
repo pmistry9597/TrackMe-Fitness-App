@@ -1,8 +1,7 @@
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
 
-use crate::data::{LiftSets, LiftTypeId};
+use crate::data::{ExerciseId, LiftSets, LiftTypeId};
 
 // Each menu item has data which the UI uses to either: fetch another menu or execute an action.
 #[derive(Debug, Serialize, Clone)]
@@ -17,7 +16,7 @@ pub enum MenuItem {
 #[derive(Debug, Serialize, Clone, Builder)]
 #[serde(rename_all = "camelCase")]
 pub struct LiftUIInfo {
-    pub exercise_id: Uuid,
+    exercise_id: ExerciseId,
     name: String,
     sets: LiftSets,
     active: bool,
