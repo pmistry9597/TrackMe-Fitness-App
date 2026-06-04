@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use uuid::Uuid;
 use tauri::State;
 
-use crate::data::{LiftUIInfo, LiftUIInfoInput, MenuItem, LiftSets};
+use crate::data::{LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem};
 
 use crate::app_data::AppData;
 
@@ -12,7 +12,7 @@ use crate::app_data::AppData;
 #[tauri::command]
 pub async fn get_all_lift_infos(data: State<'_, Mutex<AppData>>) -> Result<Vec<LiftUIInfo>, ()> {
     let data = data.lock().unwrap();
-    Ok(data.get_all_lift_infos())
+    Ok(data.generate_all_lift_ui_infos())
 }
 
 #[tauri::command]
@@ -36,7 +36,7 @@ pub async fn add_lift(input: LiftUIInfoInput, data: State<'_, Mutex<AppData>>) -
 
     let LiftUIInfoInput { lift_type_id } = input;
     let lift_type = data.get_lift_type_from_id(&lift_type_id).ok_or("Could not find lift_type with given id")?;
-    let lift_instance = lift_type.make_instance(Uuid::now_v7());
+    let lift_instance = LiftInfo::from_lift_type(Uuid::now_v7(), &lift_type);
     data.add_lift(lift_instance);
 
     println!("Add lift: we got a uuid: {}", lift_type_id);

@@ -1,10 +1,13 @@
 use std::collections::HashMap;
 use uuid::Uuid;
 
-use crate::data::{LiftIsWeighted, LiftType, ExerciseId, LiftUIInfo, LiftUIInfoBuilder, LiftSetWeightedBuilder, LiftSets};
+use crate::data::{ExerciseId, LiftInfo, LiftIsWeighted, LiftSets, LiftType, LiftUIInfo, LiftUIInfoBuilder};
 
 pub struct AppData {
-    lift_infos: HashMap<ExerciseId, LiftUIInfo>, // Most likely key will be changed to a unique identifier e.g. UUID
+    // Replace lift_ui_infos with this.
+    lift_infos: HashMap<ExerciseId, LiftInfo>,
+
+    // lift_ui_infos: HashMap<ExerciseId, LiftUIInfo>, // Most likely key will be changed to a unique identifier e.g. UUID
     order: Vec<ExerciseId>,
 
     lift_types: HashMap<Uuid, LiftType>, // Woohoo took a long time to get to storing data in a sophisticated way.
@@ -26,65 +29,30 @@ impl AppData {
                     .map(|(uuid, lift_type)| (lift_type.name.clone(), uuid.clone()))
                     .collect();
         
+        Self { 
+            order: vec![], 
+            lift_types, 
+            lift_type_from_name, 
+            lift_infos: HashMap::new() 
+        }
+    }
 
-        let lift_infos = vec![
-            // (LiftInfoBuilder::default()
-            //                     .exercise_id(Uuid::now_v7())
-            //                     .name("Pull ups".into())
-            //                     .active(false)
-            //                     .sets(LiftSets::UnWeighted([
-            //                         LiftSetUnWeightedBuilder::default()
-            //                             .reps(9)
-            //                             .build().expect("Couldn't build unweighted liftset??"),
-            //                         LiftSetUnWeightedBuilder::default()
-            //                             .reps(6)
-            //                             .build().expect("Couldn't build unweighted liftset??"),
-            //                     ].into()))
-            //                     .build().expect("couldn't build liftinfo??")
-            // ),
-            (LiftUIInfoBuilder::default()
-                                .exercise_id(Uuid::now_v7())
-                                .name("Seated cable row".into())
-                                .active(false)
-                                .sets(LiftSets::Weighted([
-                                    LiftSetWeightedBuilder::default()
-                                        .reps(10)
-                                        .weight_lb(135)
-                                        .build().expect("Couldn't build unweighted liftset??"),
-                                    LiftSetWeightedBuilder::default()
-                                        .reps(8)
-                                        .weight_lb(100)
-                                        .build().expect("Couldn't build unweighted liftset??"),
-                                ].into()))
-                                .build().expect("couldn't build LiftUIInfo??")
-            ),
-            // (LiftInfoBuilder::default()
-            //                     .exercise_id(Uuid::now_v7())
-            //                     .name("RDL".into())
-            //                     .active(true)
-            //                     .sets(LiftSets::Weighted([
-            //                         LiftSetWeightedBuilder::default()
-            //                             .reps(10)
-            //                             .weight_lb(75)
-            //                             .build().expect("Couldn't build unweighted liftset??"),
-            //                         LiftSetWeightedBuilder::default()
-            //                             .reps(9)
-            //                             .weight_lb(60)
-            //                             .build().expect("Couldn't build unweighted liftset??"),
-            //                     ].into()))
-            //                     .build().expect("couldn't build liftinfo??")
-            // ),
-        ];
-        let order: Vec<_> = lift_infos.iter()
-                .map(|info| info.exercise_id)
-                .collect();
+    pub fn generate_lift_ui_info(&self, exercise_id: &ExerciseId) -> Result<LiftUIInfo, String> {
+        let lift_info = self.lift_infos.get(exercise_id)
+                .ok_or("Could not find lift info with given id") ?;
 
-        let lift_infos = order.clone()
-                .into_iter()
-                .zip(lift_infos.into_iter())
-                .collect();
-        
-        Self { lift_infos, order, lift_types, lift_type_from_name }
+        let lift_type = self.lift_types.get(&lift_info.lift_type_id)
+                .ok_or("Could not find lift type from lift type id during generation") ?;
+        // let lift_type =
+
+        Ok(
+            LiftUIInfoBuilder::default()
+                .name(lift_type.name.clone())
+                .sets(lift_info.sets.clone())
+                .exercise_id(exercise_id.clone())
+                .active(false)
+                .build().unwrap()
+        )
     }
 
     pub fn get_lift_type_from_name(&self, name: &str) -> Option<&LiftType> {
@@ -100,26 +68,33 @@ impl AppData {
     //     println!("{:?}", self.lift_infos);
     // }
 
-    pub fn get_all_lift_infos(&self) -> Vec<LiftUIInfo> {
-        // self.lift_infos.values().cloned().collect()
-        self.order.iter().map(|key| self.lift_infos[key].clone()).collect()
+    pub fn generate_all_lift_ui_infos(&self) -> Vec<LiftUIInfo> {
+        self.order.iter()
+            .map(|exercise_id| 
+                self.generate_lift_ui_info(exercise_id)
+                    .expect("Couldnt generate lift ui info during get all??")
+            )
+            .collect()
     }
 
     pub fn add_set(&mut self, exercise_id: &Uuid, lift_sets: LiftSets) -> Result<(), String> {
         self.lift_infos.get_mut(exercise_id)
-            .ok_or("Couldn't find lift_name")?
-            .add_sets(lift_sets)
+            .ok_or("Couldn't find lift_name") ?
+            // .add_sets(lift_sets)
+            .sets.add(lift_sets)
             .map_err(|_| "Mismatching lift type (weighted or unweighted)".into())
     }
 
     pub fn update_set(&mut self, exercise_id: &Uuid, lift_sets: LiftSets) -> Result<(), String> {
-        let lift = self.lift_infos.get_mut(exercise_id)
-            .ok_or("Could not find corresponding lift in records")?;
-        lift.update_sets(lift_sets)
+         self.lift_infos.get_mut(exercise_id)
+            .ok_or("Could not find corresponding lift in records") ?
+            .sets.update(lift_sets)
+            .map_err(|_| "Weighted lift set type does not match".into())
     }
 
-    pub fn add_lift(&mut self, info: LiftUIInfo) {
+    pub fn add_lift(&mut self, info: LiftInfo) {
         self.order.push(info.exercise_id);
+        // self.lift_ui_infos.insert(info.exercise_id, info);
         self.lift_infos.insert(info.exercise_id, info);
     }
 }
