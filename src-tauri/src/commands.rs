@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use uuid::Uuid;
 use tauri::State;
 
-use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftTypeId, LiftUIInfo, LiftUIInfoInput, MenuItem, ResolveOnId};
+use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftTypeId, LiftUIInfo, LiftUIInfoInput, MenuItem, ResolveIdOnSource};
 
 use crate::app_data::AppData;
 

@@ -9,4 +9,4 @@ pub use structs::*;
 pub use ui_structs::*;
 pub use lift_sets::*;
 pub use data_store::*;
-pub use resolve_on_id::ResolveOnId;
+pub use resolve_on_id::*;

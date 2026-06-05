@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use uuid::Uuid;
 
-use crate::data::{DataStore, DataStoreBuilder, ExerciseId, LiftInfo, LiftIsWeighted, LiftSets, LiftType, LiftTypeId, LiftUIInfo, ResolveOnId};
+use crate::data::{AddIdOnSource, DataStore, DataStoreBuilder, ExerciseId, LiftInfo, LiftIsWeighted, LiftSets, LiftType, LiftTypeId, LiftUIInfo, ResolveIdOnSource};
 
 // We will most likely turn this into a specific DataStore or LiftStore struct
 // which will be a member of an AppData struct

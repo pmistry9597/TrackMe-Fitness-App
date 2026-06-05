@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use derive_builder::Builder;
 
-use crate::data::{ExerciseId, LiftInfo, LiftType, LiftTypeId, resolve_on_id::ResolveOnId};
+use crate::data::{AddIdOnSource, ExerciseId, LiftInfo, LiftType, LiftTypeId, ResolveIdOnSource};
 
 #[derive(Clone, Builder)]
 pub struct DataStore {
@@ -26,7 +26,7 @@ impl DataStore {
     pub fn get_order_mut(&mut self) -> &mut Vec<ExerciseId> { &mut self.order }
 }
 
-impl ResolveOnId for ExerciseId {
+impl ResolveIdOnSource for ExerciseId {
     type DataType = LiftInfo;
     type Source = DataStore;
 
@@ -36,12 +36,17 @@ impl ResolveOnId for ExerciseId {
     fn resolve_mut<'a>(&self, source: &'a mut Self::Source) -> Option<&'a mut Self::DataType> {
         source.lift_infos.get_mut(self)
     }
+}
+impl AddIdOnSource for ExerciseId {
+    type DataType = LiftInfo;
+    type Source = DataStore;
+
     fn add_to_source(&self, data: Self::DataType, source: &mut Self::Source) {
         source.lift_infos.insert(self.clone(), data);
     }
 }
 
-impl ResolveOnId for LiftTypeId {
+impl ResolveIdOnSource for LiftTypeId {
     type DataType = LiftType;
     type Source = DataStore;
 
@@ -50,8 +55,5 @@ impl ResolveOnId for LiftTypeId {
     }
     fn resolve_mut<'a>(&self, source: &'a mut Self::Source) -> Option<&'a mut Self::DataType> {
         source.lift_types.get_mut(self)
-    }
-    fn add_to_source(&self, data: Self::DataType, source: &mut Self::Source) {
-        source.lift_types.insert(*self, data);
     }
 }

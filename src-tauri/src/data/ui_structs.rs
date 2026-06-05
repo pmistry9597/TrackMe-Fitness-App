@@ -1,7 +1,7 @@
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 
-use crate::data::{DataStore, ExerciseId, LiftInfo, LiftSets, LiftTypeId, ResolveOnId};
+use crate::data::{DataStore, ExerciseId, LiftInfo, LiftSets, LiftTypeId, ResolveIdOnSource};
 
 // Each menu item has data which the UI uses to either: fetch another menu or execute an action.
 #[derive(Debug, Serialize, Clone)]
