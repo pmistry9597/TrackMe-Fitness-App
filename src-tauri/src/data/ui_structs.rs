@@ -1,14 +1,16 @@
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 
-use crate::data::{DataStore, ExerciseId, LiftInfo, LiftSets, LiftTypeId, ResolveIdOnSource};
+use crate::data::{DataStore, ExerciseId, LiftCategoryId, LiftInfo, LiftSets, LiftTypeId, ResolveIdOnSource};
+
+pub type MenuKey = LiftCategoryId;
 
 // Each menu item has data which the UI uses to either: fetch another menu or execute an action.
 #[derive(Debug, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub enum MenuItem {
     #[serde(rename_all = "camelCase")]
-    NewMenu{ name: String, menu_key: String },
+    NewMenu{ name: String, menu_key: MenuKey },
     #[serde(rename_all = "camelCase")]
     Action{ lift_name: String, lift_type_id: LiftTypeId }, // Like leaf in a menu hierarchy, menu selection is done here and an action is executed.
 }

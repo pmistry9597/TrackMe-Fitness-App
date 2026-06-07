@@ -1,33 +1,39 @@
 use std::collections::HashMap;
 use uuid::Uuid;
 
-use crate::data::{AddIdOnSource, DataStore, DataStoreBuilder, ExerciseId, LiftInfo, LiftIsWeighted, LiftSets, LiftType, LiftTypeId, LiftUIInfo, ResolveIdOnSource};
+use crate::data::{AddIdOnSource, CategoryMember, DataStore, DataStoreBuilder, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSets, LiftType, LiftTypeId, LiftUIInfo, ResolveIdOnSource};
 
-// We will most likely turn this into a specific DataStore or LiftStore struct
-// which will be a member of an AppData struct
 pub struct AppData {
-    // Replace lift_ui_infos with this.
-    // lift_infos: HashMap<ExerciseId, LiftInfo>,
-
-    // // lift_ui_infos: HashMap<ExerciseId, LiftUIInfo>, // Most likely key will be changed to a unique identifier e.g. UUID
-    // order: Vec<ExerciseId>,
-
-    // lift_types: HashMap<LiftTypeId, LiftType>, // Woohoo took a long time to get to storing data in a sophisticated way.
-    // lift_type_from_name: HashMap<String, LiftTypeId>,
-
     pub data_store: DataStore,
 }
 
 impl AppData {
     pub fn dummy() -> Self {
+        let lats_id = LiftCategoryId(Uuid::now_v7());
+        let chest_id = LiftCategoryId(Uuid::now_v7());
+        let upper_body_id = LiftCategoryId(Uuid::now_v7());
+
+        // Create lift types.
+        let pull_up_id = LiftTypeId(Uuid::now_v7());
+        let dips_id = LiftTypeId(Uuid::now_v7());
+        let incline_id = LiftTypeId(Uuid::now_v7());
         let lift_types: HashMap<LiftTypeId, LiftType> = {
             let types = vec![
                 LiftType { 
-                    lift_type_id: LiftTypeId(Uuid::now_v7()), name: "Pull Ups".into(), 
-                    is_weighted: LiftIsWeighted::UnWeighted },
+                    lift_type_id: pull_up_id, name: "Pull Ups".into(), 
+                    is_weighted: LiftIsWeighted::UnWeighted,
+                    categories: vec![lats_id],
+                },
                 LiftType { 
-                    lift_type_id: LiftTypeId(Uuid::now_v7()), name: "Dips".into(), 
-                    is_weighted: LiftIsWeighted::Weighted },
+                    lift_type_id: dips_id, name: "Dips".into(), 
+                    is_weighted: LiftIsWeighted::Weighted,
+                    categories: vec![chest_id],
+                },
+                LiftType {
+                    lift_type_id: incline_id, name: "Incline DB Press".into(),
+                    is_weighted: LiftIsWeighted::Weighted,
+                    categories: vec![chest_id],
+                },
             ];
             types.into_iter()
                     .map(|t| (t.lift_type_id, t))
@@ -38,11 +44,93 @@ impl AppData {
                     .map(|(uuid, lift_type)| (lift_type.name.clone(), uuid.clone()))
                     .collect();
         
+        // Create categories.
+        let mut lift_categories: HashMap<LiftCategoryId, LiftCategory> = {
+            // categories.into_iter()
+            //         .map(|c| (c.category_id, c))
+            //         .collect()
+            let categories = vec![
+                LiftCategory {
+                    category_id: lats_id,
+                    name: "Lats".into(),
+                    member_ofs: vec![upper_body_id],
+                    members: vec![],
+                },
+                LiftCategory {
+                    category_id: chest_id,
+                    name: "Chest".into(),
+                    member_ofs: vec![upper_body_id],
+                    members: vec![],
+                },
+                LiftCategory {
+                    category_id: upper_body_id,
+                    name: "Upper Body".into(),
+                    member_ofs: vec![],
+                    members: vec![],
+                },
+            ];
+            categories.into_iter()
+                    .map(|c| (c.category_id, c))
+                    .collect()
+        };
+        // Establish category hierarchy tree.
+        lift_categories.insert(LiftCategoryId(Uuid::nil()), 
+            LiftCategory {
+                    category_id: LiftCategoryId(Uuid::nil()),
+                    name: "root category".into(),
+                    member_ofs: vec![],
+                    members: vec![],
+                });
+        let hierarchy = {
+            let mut _map = HashMap::<LiftCategoryId, Vec<LiftCategoryId>>
+                    ::from([
+                        (LiftCategoryId(Uuid::nil()), vec![]),
+                    ]);
+            lift_categories.iter()
+                .for_each(|(id, cat)| {
+                    match cat.member_ofs.len() {
+                        0 => {
+                                let LiftCategoryId(inner_id) = id;
+                                if *inner_id != Uuid::nil() {
+                                    _map.get_mut(&LiftCategoryId(Uuid::nil())).unwrap()
+                                    .push(id.clone())
+                                }
+                            },
+
+                        _ => cat.member_ofs.iter().for_each(|of_id| {
+                            if !_map.contains_key(of_id) {
+                                _map.insert(*of_id, vec![]);
+                            }
+                            _map.get_mut(of_id).unwrap()
+                                .push(id.clone());
+                        }),
+                    };
+                });
+            _map
+        };
+        // println!("All lift categories: {:?}\n\n Len: {:?} \n\n", lift_categories, lift_categories.len());
+        for (cat_id, members) in hierarchy {
+            use CategoryMember::{AnotherCategory};
+            // println!("Category id tried: {:?}, category: {:?}", cat_id, members);
+            lift_categories.get_mut(&cat_id).unwrap()
+                .members.extend(members.into_iter()
+                    .map(|m_id| AnotherCategory(m_id)));
+        }
+        for (lift_type_id, lift_type) in lift_types.iter() {
+            use CategoryMember::Leaf;
+            for cat_id in lift_type.categories.iter() {
+                lift_categories.get_mut(cat_id).unwrap()
+                    .members.push(Leaf(*lift_type_id));
+            }
+        }
+        // End of establish hierarchy tree.
+        
         let data_store = DataStoreBuilder::default()
                 .order(vec![])
                 .lift_infos(HashMap::new())
                 .lift_types(lift_types)
                 .lift_type_from_name(lift_type_from_name)
+                .lift_categories(lift_categories)
                 .build().expect("Couldn't build data store??");
 
         Self { data_store }

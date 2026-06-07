@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use derive_builder::Builder;
 
-use crate::data::{AddIdOnSource, ExerciseId, LiftInfo, LiftType, LiftTypeId, ResolveIdOnSource};
+use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, ResolveIdOnSource};
 
 #[derive(Clone, Builder)]
 pub struct DataStore {
@@ -14,6 +14,8 @@ pub struct DataStore {
 
     lift_types: HashMap<LiftTypeId, LiftType>, // Woohoo took a long time to get to storing data in a sophisticated way.
     lift_type_from_name: HashMap<String, LiftTypeId>,
+
+    lift_categories: HashMap<LiftCategoryId, LiftCategory>,
 }
 
 impl DataStore {
@@ -24,6 +26,18 @@ impl DataStore {
 
     pub fn get_order(&self) -> &Vec<ExerciseId> { &self.order }
     pub fn get_order_mut(&mut self) -> &mut Vec<ExerciseId> { &mut self.order }
+}
+
+impl ResolveIdOnSource for LiftCategoryId {
+    type DataType = LiftCategory;
+    type Source = DataStore;
+
+    fn resolve<'a>(&self, source: &'a Self::Source) -> Option<&'a Self::DataType> {
+        source.lift_categories.get(self)
+    }
+    fn resolve_mut<'a>(&self, source: &'a mut Self::Source) -> Option<&'a mut Self::DataType> {
+        source.lift_categories.get_mut(self)
+    }
 }
 
 impl ResolveIdOnSource for ExerciseId {

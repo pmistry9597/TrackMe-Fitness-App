@@ -1,9 +1,9 @@
-use std::collections::HashMap;
 use std::sync::Mutex;
 use uuid::Uuid;
 use tauri::State;
 
-use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftTypeId, LiftUIInfo, LiftUIInfoInput, MenuItem, ResolveIdOnSource};
+use crate::data::CategoryMember::{AnotherCategory, Leaf};
+use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource};
 
 use crate::app_data::AppData;
 
@@ -43,85 +43,72 @@ pub async fn add_lift(input: LiftUIInfoInput, data: State<'_, Mutex<AppData>>) -
     Ok(())
 }
 
-// impl MenuItem {
-//     fn build_new_menu<'r, T>(menu_keys: &'r Vec<T>) -> Self 
-//     where
-//         // String : From<&'r T>
-//         &'r T : Into<String>
-//     {
-//         let menu_keys = menu_keys.iter()
-//                 .map(|key| key.into()).collect();
-//         Self::NewMenu { menu_keys }
-//     }
-// }
-
-#[derive(Clone)]
-enum MakeMyLifeEasier {
-    NewMenu { menu_key: String },
-    Action { lift_name: String },
-    // NewAction { lift_name: String };
-}
-impl MakeMyLifeEasier {
-    fn convert(self, app_data: &AppData) -> MenuItem {
-        use MakeMyLifeEasier::*;
-        match self {
-            NewMenu { menu_key } => 
-                    MenuItem::NewMenu { name: menu_key.clone().into(), menu_key: menu_key.into() },
-            Action { lift_name } => {
-                match app_data.data_store.get_lift_type_from_name(&lift_name) {
-                    Some(lift_type) => MenuItem::Action { lift_name: lift_name.clone().into(), lift_type_id: lift_type.lift_type_id },
-                    None => MenuItem::Action { lift_name: lift_name.clone().into(), lift_type_id: LiftTypeId(Uuid::nil()) },
-                }
-            }
-        }
-    }
-}
-
 #[tauri::command]
-pub async fn pull_menu_from_key(menu_key: String, data: State<'_, Mutex<AppData>>) -> Result<Vec<MenuItem>, String> {
+pub async fn pull_menu_from_key(menu_key: MenuKey, data: State<'_, Mutex<AppData>>) -> Result<Vec<MenuItem>, String> {
     let data = data.lock().unwrap();
+    // use CategoryMember::*;
+    let items: Vec<_> = menu_key.resolve(&data.data_store).ok_or("Could not find given menu_key") ?
+            .members.iter()
+            .map(|member| {
+                    match member {
+                    AnotherCategory(cat_id) => 
+                            MenuItem::NewMenu { 
+                                name: cat_id.resolve(&data.data_store).unwrap().name.clone(), 
+                                menu_key: cat_id.clone(), 
+                            },
+                    Leaf(lift_type_id) => 
+                            MenuItem::Action {
+                                lift_name: lift_type_id.resolve(&data.data_store).unwrap().name.clone(),
+                                lift_type_id: lift_type_id.clone(),
+                            }
+                }
+                // MenuItem::NewMenu { name, menu_key }
+            })
+            .collect();
+    Ok(items)
+    // Err("Fuck".into())
 
-    use MakeMyLifeEasier::*;
-    let menu_map: HashMap<String, Vec<MakeMyLifeEasier>> = HashMap::from([
-        ("categories".into(), vec![
-            NewMenu { menu_key: "Upper body".into() }, 
-            NewMenu { menu_key: "Lower body".into() },
-            NewMenu { menu_key: "Core".into() },
-        ]),
+    // use MakeMyLifeEasier::*;
+    // let menu_map: HashMap<String, Vec<MakeMyLifeEasier>> = HashMap::from([
+    //     ("categories".into(), vec![
+    //         NewMenu { menu_key: "Upper body".into() }, 
+    //         NewMenu { menu_key: "Lower body".into() },
+    //         NewMenu { menu_key: "Core".into() },
+    //     ]),
 
-        ("Upper body".into(), vec![
-            NewMenu { menu_key: "Lats".into() }, 
-            NewMenu { menu_key: "Chest".into() },
-        ]),
+    //     ("Upper body".into(), vec![
+    //         NewMenu { menu_key: "Lats".into() }, 
+    //         NewMenu { menu_key: "Chest".into() },
+    //     ]),
 
-        ("Lower body".into(), vec![
-            Action { lift_name: "RDL".into() }, 
-            Action { lift_name: "Front Squat".into() },
-            Action { lift_name: "Loaded Calf Raises".into() },
-        ]),
+    //     ("Lower body".into(), vec![
+    //         Action { lift_name: "RDL".into() }, 
+    //         Action { lift_name: "Front Squat".into() },
+    //         Action { lift_name: "Loaded Calf Raises".into() },
+    //     ]),
 
-        ("Lats".into(), vec![
-            Action { lift_name: "Pull Ups".into() }, 
-            Action { lift_name: "Lat Pulldown".into() },
-            Action { lift_name: "Seated cable row".into() },
-        ]),
-        ("Chest".into(), vec![
-            Action { lift_name: "Incline DB Press".into() }, 
-            Action { lift_name: "Dips".into() }, 
-            Action { lift_name: "Pectoral Flies".into() }, 
-        ]),
-        ("Core".into(), vec![
-            Action { lift_name: "Hanging Leg Raises".into() }, 
-            Action { lift_name: "Pull Ups".into() }, 
-            Action { lift_name: "L-Sit Pull Ups".into() }, 
-        ]),
-    ]);
-    let menu_response = 
-        menu_map
-            .get(&menu_key)
-            // .remove(&menu_key)
-            .ok_or("Could not find the menu key given") ?
-            .clone();
+    //     ("Lats".into(), vec![
+    //         Action { lift_name: "Pull Ups".into() }, 
+    //         Action { lift_name: "Lat Pulldown".into() },
+    //         Action { lift_name: "Seated cable row".into() },
+    //     ]),
+    //     ("Chest".into(), vec![
+    //         Action { lift_name: "Incline DB Press".into() }, 
+    //         Action { lift_name: "Dips".into() }, 
+    //         Action { lift_name: "Pectoral Flies".into() }, 
+    //     ]),
+    //     ("Core".into(), vec![
+    //         Action { lift_name: "Hanging Leg Raises".into() }, 
+    //         Action { lift_name: "Pull Ups".into() }, 
+    //         Action { lift_name: "L-Sit Pull Ups".into() }, 
+    //     ]),
+    // ]);
+    // let menu_response = 
+    //     menu_map
+    //         .get(&menu_key)
+    //         // .remove(&menu_key)
+    //         .ok_or("Could not find the menu key given") ?
+    //         .clone();
     
-    Ok(menu_response.into_iter().map(|v|v.convert(&data)).collect())
+    // Ok(menu_response.into_iter().map(|v|v.convert(&data)).collect())
 }

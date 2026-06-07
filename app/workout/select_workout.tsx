@@ -3,7 +3,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { invoke } from '@tauri-apps/api/core';
 import { SlidingMenu } from "./sliding_menu";
 import { useEffect, useState } from "react";
-import { LiftUIInfoInput, MenuItem } from "@/types/core_types";
+import { LiftUIInfoInput, MenuItem, NIL_UUID } from "@/types/core_types";
 
 export type SelectWorkoutProps = {
     closeBackdropCallback: () => void,
@@ -18,12 +18,12 @@ export function SelectWorkout(props: SelectWorkoutProps) {
                     </Typography>
                 }
                 renderMenuOnKey={(menuKey, goForward) => <RenderMenu parentProps={props} menuKey={menuKey} goForward={goForward} />}
-                defaultMenuKey="categories"
+                defaultMenuKey={NIL_UUID}
                 closeCallback={props.closeBackdropCallback}
             />
 }
 
-function RenderMenu(props: {menuKey: string, goForward: (nextMenuKey: string) => void, parentProps: SelectWorkoutProps}) {    
+function RenderMenu(props: {menuKey: any, goForward: (nextMenuKey: any) => void, parentProps: SelectWorkoutProps}) {    
     const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
     useEffect(() => {
         async function load() {
@@ -41,7 +41,7 @@ function RenderMenu(props: {menuKey: string, goForward: (nextMenuKey: string) =>
     return  <List>
                 {menuItems.map((item: MenuItem) => {
                     const isAction = !!item.action;
-                    const name = isAction ? item.action.liftName : item.newMenu.menuKey;
+                    const name = isAction ? item.action.liftName : item.newMenu.name;
 
                     return <ListItem key={`select_workout_menu_${props.menuKey}_category_${name}`}>
                         <ListItemButton onClick={() => {

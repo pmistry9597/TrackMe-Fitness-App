@@ -1,5 +1,8 @@
 import { UUID } from "crypto";
 
+export const NIL_UUID: string = "00000000-0000-0000-0000-000000000000";
+export type MenuKey = UUID;
+
 export type MenuItem = {
     newMenu: { menuKey: string, name: string, },
     action: { liftName: string, liftTypeId: UUID },
