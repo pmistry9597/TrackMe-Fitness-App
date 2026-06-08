@@ -21,7 +21,7 @@ pub enum CategoryMember<L> {
 #[derive(Debug, Clone)]
 pub struct Category<L> {
     pub category_id: LiftCategoryId,
-    pub member_ofs: Vec<LiftCategoryId>,
+    // pub member_ofs: Vec<LiftCategoryId>,
     pub members: Vec<CategoryMember<L>>,
     pub name: String,
 }

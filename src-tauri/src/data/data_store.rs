@@ -13,17 +13,11 @@ pub struct DataStore {
     order: Vec<ExerciseId>,
 
     lift_types: HashMap<LiftTypeId, LiftType>, // Woohoo took a long time to get to storing data in a sophisticated way.
-    lift_type_from_name: HashMap<String, LiftTypeId>,
 
     lift_categories: HashMap<LiftCategoryId, LiftCategory>,
 }
 
 impl DataStore {
-    pub fn get_lift_type_from_name(&self, name: &str) -> Option<&LiftType> {
-        let uuid = self.lift_type_from_name.get(name) ?;
-        self.lift_types.get(uuid)
-    }
-
     pub fn get_order(&self) -> &Vec<ExerciseId> { &self.order }
     pub fn get_order_mut(&mut self) -> &mut Vec<ExerciseId> { &mut self.order }
 }
