@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use uuid::Uuid;
 
-use crate::data::{AddIdOnSource, CategoryMember, DataStore, DataStoreBuilder, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSets, LiftType, LiftTypeId, LiftUIInfo, ResolveIdOnSource};
+use crate::data::{AddIdOnSource, CategoryMember::{self, AnotherCategory}, DataStore, DataStoreBuilder, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSets, LiftType, LiftTypeId, LiftUIInfo, ResolveIdOnSource};
 
 pub struct AppData {
     pub data_store: DataStore,
@@ -13,16 +13,24 @@ impl AppData {
         let chest_id = LiftCategoryId(Uuid::now_v7());
         let upper_body_id = LiftCategoryId(Uuid::now_v7());
 
+        let core_id = LiftCategoryId(Uuid::now_v7());
+
+        let lower_body_id = LiftCategoryId(Uuid::now_v7());
+
         // Create lift types.
         let pull_up_id = LiftTypeId(Uuid::now_v7());
         let dips_id = LiftTypeId(Uuid::now_v7());
         let incline_id = LiftTypeId(Uuid::now_v7());
+        let hanging_id = LiftTypeId(Uuid::now_v7());
+        let rdl_id = LiftTypeId(Uuid::now_v7());
+        let calf_raises_id = LiftTypeId(Uuid::now_v7());
+
         let lift_types: HashMap<LiftTypeId, LiftType> = {
             let types = vec![
                 LiftType { 
                     lift_type_id: pull_up_id, name: "Pull Ups".into(), 
                     is_weighted: LiftIsWeighted::UnWeighted,
-                    categories: vec![lats_id],
+                    categories: vec![lats_id, core_id],
                 },
                 LiftType { 
                     lift_type_id: dips_id, name: "Dips".into(), 
@@ -33,6 +41,23 @@ impl AppData {
                     lift_type_id: incline_id, name: "Incline DB Press".into(),
                     is_weighted: LiftIsWeighted::Weighted,
                     categories: vec![chest_id],
+                },
+
+                LiftType {
+                    lift_type_id: hanging_id, name: "Hanging Leg Raises".into(),
+                    is_weighted: LiftIsWeighted::UnWeighted,
+                    categories: vec![core_id],
+                },
+
+                LiftType {
+                    lift_type_id: rdl_id, name: "RDL".into(),
+                    is_weighted: LiftIsWeighted::Weighted,
+                    categories: vec![lower_body_id],
+                },
+                LiftType {
+                    lift_type_id: calf_raises_id, name: "Loaded Calf Raises".into(),
+                    is_weighted: LiftIsWeighted::Weighted,
+                    categories: vec![lower_body_id],
                 },
             ];
             types.into_iter()
@@ -68,19 +93,37 @@ impl AppData {
                     member_ofs: vec![],
                     members: vec![],
                 },
+
+                LiftCategory {
+                    category_id: core_id,
+                    name: "Core".into(),
+                    member_ofs: vec![],
+                    members: vec![],
+                },
+                LiftCategory {
+                    category_id: lower_body_id,
+                    name: "Lower Body".into(),
+                    member_ofs: vec![],
+                    members: vec![],
+                },
+
+                // Top level category, all categories lead from this
+                LiftCategory {
+                    category_id: LiftCategoryId(Uuid::nil()),
+                    name: "root category".into(),
+                    member_ofs: vec![],
+                    members: vec![
+                        AnotherCategory(upper_body_id), 
+                        AnotherCategory(core_id),
+                        AnotherCategory(lower_body_id),
+                    ],
+                },
             ];
             categories.into_iter()
                     .map(|c| (c.category_id, c))
                     .collect()
         };
         // Establish category hierarchy tree.
-        lift_categories.insert(LiftCategoryId(Uuid::nil()), 
-            LiftCategory {
-                    category_id: LiftCategoryId(Uuid::nil()),
-                    name: "root category".into(),
-                    member_ofs: vec![],
-                    members: vec![],
-                });
         let hierarchy = {
             let mut _map = HashMap::<LiftCategoryId, Vec<LiftCategoryId>>
                     ::from([
@@ -112,9 +155,11 @@ impl AppData {
         for (cat_id, members) in hierarchy {
             use CategoryMember::{AnotherCategory};
             // println!("Category id tried: {:?}, category: {:?}", cat_id, members);
-            lift_categories.get_mut(&cat_id).unwrap()
+            if lift_categories[&cat_id].members.is_empty() {
+                lift_categories.get_mut(&cat_id).unwrap()
                 .members.extend(members.into_iter()
                     .map(|m_id| AnotherCategory(m_id)));
+            }
         }
         for (lift_type_id, lift_type) in lift_types.iter() {
             use CategoryMember::Leaf;

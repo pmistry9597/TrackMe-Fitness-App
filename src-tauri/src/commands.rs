@@ -66,49 +66,4 @@ pub async fn pull_menu_from_key(menu_key: MenuKey, data: State<'_, Mutex<AppData
             })
             .collect();
     Ok(items)
-    // Err("Fuck".into())
-
-    // use MakeMyLifeEasier::*;
-    // let menu_map: HashMap<String, Vec<MakeMyLifeEasier>> = HashMap::from([
-    //     ("categories".into(), vec![
-    //         NewMenu { menu_key: "Upper body".into() }, 
-    //         NewMenu { menu_key: "Lower body".into() },
-    //         NewMenu { menu_key: "Core".into() },
-    //     ]),
-
-    //     ("Upper body".into(), vec![
-    //         NewMenu { menu_key: "Lats".into() }, 
-    //         NewMenu { menu_key: "Chest".into() },
-    //     ]),
-
-    //     ("Lower body".into(), vec![
-    //         Action { lift_name: "RDL".into() }, 
-    //         Action { lift_name: "Front Squat".into() },
-    //         Action { lift_name: "Loaded Calf Raises".into() },
-    //     ]),
-
-    //     ("Lats".into(), vec![
-    //         Action { lift_name: "Pull Ups".into() }, 
-    //         Action { lift_name: "Lat Pulldown".into() },
-    //         Action { lift_name: "Seated cable row".into() },
-    //     ]),
-    //     ("Chest".into(), vec![
-    //         Action { lift_name: "Incline DB Press".into() }, 
-    //         Action { lift_name: "Dips".into() }, 
-    //         Action { lift_name: "Pectoral Flies".into() }, 
-    //     ]),
-    //     ("Core".into(), vec![
-    //         Action { lift_name: "Hanging Leg Raises".into() }, 
-    //         Action { lift_name: "Pull Ups".into() }, 
-    //         Action { lift_name: "L-Sit Pull Ups".into() }, 
-    //     ]),
-    // ]);
-    // let menu_response = 
-    //     menu_map
-    //         .get(&menu_key)
-    //         // .remove(&menu_key)
-    //         .ok_or("Could not find the menu key given") ?
-    //         .clone();
-    
-    // Ok(menu_response.into_iter().map(|v|v.convert(&data)).collect())
 }
