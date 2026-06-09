@@ -7,7 +7,7 @@ use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftI
 #[derive(Clone, Builder, Debug)]
 pub struct DataStore {
     // Replace lift_ui_infos with this.
-    pub lift_infos: HashMap<ExerciseId, LiftInfo>,
+    lift_infos: HashMap<ExerciseId, LiftInfo>,
 
     // lift_ui_infos: HashMap<ExerciseId, LiftUIInfo>, // Most likely key will be changed to a unique identifier e.g. UUID
     order: Vec<ExerciseId>,
