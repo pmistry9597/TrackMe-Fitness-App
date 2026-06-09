@@ -3,7 +3,7 @@ use uuid::Uuid;
 use tauri::State;
 
 use crate::data::CategoryMember::{AnotherCategory, Leaf};
-use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource};
+use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, RemoveIdOnSource, ResolveIdOnSource};
 
 use crate::app_data::AppData;
 
@@ -27,7 +27,7 @@ pub async fn update_set(exercise_id: ExerciseId, lift_sets: LiftSets, data: Stat
     data.update_set(&exercise_id, lift_sets)
 }
 
-// --------------------- Adding lifts:
+// --------------------- lifts:
 
 #[tauri::command]
 pub async fn add_lift(input: LiftUIInfoInput, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
@@ -39,9 +39,17 @@ pub async fn add_lift(input: LiftUIInfoInput, data: State<'_, Mutex<AppData>>) -
     let lift_instance = LiftInfo::from_lift_type(ExerciseId(Uuid::now_v7()), &lift_type);
     data.add_lift(lift_instance);
 
-    println!("Add lift: we got a uuid: {:?}", lift_type_id);
+    // println!("Add lift: we got a uuid: {:?}", lift_type_id);
     Ok(())
 }
+
+#[tauri::command]
+pub async fn remove_lift(exercise_id: ExerciseId, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
+    let mut data = data.lock().unwrap();
+
+    exercise_id.remove_from_source(&mut data.data_store).or(Err("Could not remove the given exercise_id".into()))
+}
+
 
 #[tauri::command]
 pub async fn pull_menu_from_key(menu_key: MenuKey, data: State<'_, Mutex<AppData>>) -> Result<Vec<MenuItem>, String> {

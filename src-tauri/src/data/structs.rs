@@ -29,7 +29,7 @@ pub struct Category<L> {
 pub type LiftCategory = Category<LiftTypeId>;
 // End of Categories section
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct LiftType {
     pub lift_type_id: LiftTypeId,
     pub name: String,
@@ -37,13 +37,13 @@ pub struct LiftType {
     pub categories: Vec<LiftCategoryId>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum LiftIsWeighted {
     Weighted,
     UnWeighted,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct LiftInfo {
     pub exercise_id: ExerciseId,
     pub lift_type_id: LiftTypeId,

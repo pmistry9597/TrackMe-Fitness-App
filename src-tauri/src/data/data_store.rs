@@ -2,12 +2,12 @@ use std::collections::HashMap;
 
 use derive_builder::Builder;
 
-use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, ResolveIdOnSource};
+use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource};
 
-#[derive(Clone, Builder)]
+#[derive(Clone, Builder, Debug)]
 pub struct DataStore {
     // Replace lift_ui_infos with this.
-    lift_infos: HashMap<ExerciseId, LiftInfo>,
+    pub lift_infos: HashMap<ExerciseId, LiftInfo>,
 
     // lift_ui_infos: HashMap<ExerciseId, LiftUIInfo>, // Most likely key will be changed to a unique identifier e.g. UUID
     order: Vec<ExerciseId>,
@@ -51,6 +51,16 @@ impl AddIdOnSource for ExerciseId {
 
     fn add_to_source(&self, data: Self::DataType, source: &mut Self::Source) {
         source.lift_infos.insert(self.clone(), data);
+    }
+}
+impl RemoveIdOnSource for ExerciseId {
+    type DataType = LiftInfo;
+    type Source = DataStore;
+
+    fn remove_from_source(&self, source: &mut Self::Source) -> Result<(), ()> {
+        source.lift_infos.remove(self).map(|_| ()).ok_or(())?;
+        source.order.retain(|v| v != self);
+        Ok(())
     }
 }
 

@@ -1,10 +1,11 @@
 "use client"
-import { Box, Card, Collapse, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableRow, TextField, Typography, useTheme } from "@mui/material";
+import { Backdrop, Box, Card, Collapse, Fab, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableRow, TextField, Typography, useTheme } from "@mui/material";
 import AddCircleIcon from '@mui/icons-material/AddCircle';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
 import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import { useEffect, useMemo, useState } from "react";
@@ -47,10 +48,14 @@ export default function LiftDisplay(props: LiftDisplayProps) {
     }, [editActive, props.liftSets]);
     // const liftSetsEditInput = useMemo(() => structuredClone(props.liftSets), [editActive]);
 
+    const [toDelete, setToDelete] = useState(false);
+
     return <Card sx={{...activeCardSx, pt: 2, pl: 3, pr: 3, pb: 6, borderRadius: "20px", width: "100%"}}>
                     <Box display="grid" gridTemplateColumns={editActive ? "3fr 5fr" : "4fr 5fr"}>
-                    <Box flexGrow={3} position="relative" height="100%" display="flex" justifyContent="space-between" flexDirection="column">
-                        <Box sx={{mr: 2}}><Typography variant="subtitle1">{props.name}</Typography></Box>
+                    <Box gridColumn="span 2">
+                        <Typography variant="subtitle1">{props.name}</Typography>
+                    </Box>
+                    <Box flexGrow={3} position="relative" height="100%" display="flex" flexDirection="column">
                         <Box height="1em" />
                         <Box display="flex" flexDirection="row" alignItems="center">
                             <Box onClick={() => setEditActive((prev) => !prev)} 
@@ -64,22 +69,59 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                                 {editActive ? <CloseIcon /> : <EditIcon />}            
                                 
                             </Box>
-                            <Box sx={{ml: 2, p: "5px", display: editActive ? "inherit" : "none"}}>
-                                <CheckIcon 
-                                    onClick={() => {
-                                        invoke("update_set", {
-                                            exerciseId: props.exerciseId,
-                                            liftSets: props.weighted ? { "weighted" : liftSetsEditInput } : { "unWeighted" : liftSetsEditInput },
-                                        })
-                                        .then(() => {
-                                            props.liftUpdatedCallback();
-                                            setEditActive(false);})  
-                                        .catch(err => console.log(`Error from update_set: ${err}`))
-                                    }}
-                                    />
+                            <Box display={editActive ? "flex" : "none"} justifyContent="center" flexDirection="row">
+                                <Box p="5px" ml={2}>
+                                {/* display: editActive ? "inherit" : "none"}}> */}
+                                    <CheckIcon 
+                                        onClick={() => {
+                                            invoke("update_set", {
+                                                exerciseId: props.exerciseId,
+                                                liftSets: props.weighted ? { "weighted" : liftSetsEditInput } : { "unWeighted" : liftSetsEditInput },
+                                            })
+                                            .then(() => {
+                                                props.liftUpdatedCallback();
+                                                setEditActive(false);})  
+                                            .catch(err => console.log(`Error from update_set: ${err}`))
+                                        }}
+                                        />
+                                </Box>
+                                <Box ml={1} p="5px">
+                                    <DeleteIcon 
+                                        onClick={() => {
+                                            setToDelete(true);
+                                        }}
+                                        />
+                                </Box>
                             </Box>
+                            <Backdrop open={toDelete} 
+                                    sx={(theme) => ({ color: '#fff', zIndex: theme.zIndex.drawer + 1 })}>
+                                <Box>
+                                        <Box><Typography variant="h4">Delete set?</Typography></Box>
+                                        <Box display="flex" flexDirection="row" justifyContent="space-between" mt={5}>
+                                            <Fab onClick={() => {
+                                                invoke("remove_lift", {
+                                                    exerciseId: props.exerciseId,
+                                                })
+                                                .then(() => {
+                                                    setToDelete(false);
+                                                    props.liftUpdatedCallback();
+                                                })  
+                                                .catch(err => console.log(`Error from remove_lift: ${err}`))
+                                            }}
+                                            >
+                                                <DeleteIcon />
+                                            </Fab>
+                                            <Fab onClick={() => setToDelete(false)}>
+                                                <CloseIcon />
+                                            </Fab>
+                                        </Box>
+                                </Box>
+                            </Backdrop>
                         </Box>
+
+
                     </Box>
+
                     <Box sx={{}} >
                     <Box>
                         <TableContainer component={Paper} sx={{}}>
@@ -167,6 +209,7 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                         </Table>
                         </TableContainer>
                     </Box>
+                    
                     {/* {isActive ?  */}
                     {true ? // TODO: when to disable editing or not, will likely do this when we have live workout tracking vs. simply adding a workout
                         <Box display="flex" flexDirection="row" justifyContent="flex-end" position="relative" flexShrink="0" pb="20px">

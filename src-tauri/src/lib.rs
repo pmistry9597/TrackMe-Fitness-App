@@ -28,6 +28,8 @@ pub fn run() {
                 update_set,
 
                 add_lift,
+                remove_lift,
+                
                 pull_menu_from_key,
             ])
         .run(tauri::generate_context!())
