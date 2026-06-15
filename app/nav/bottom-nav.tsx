@@ -25,7 +25,7 @@ export default function BottomNav() {
                     label="Calendar"
                     value="calendar"
                     icon={<NavIcon label="Calendar" icon={<EventIcon sx={{scale: 1.0}} />} />}
-                    onClick={() => router.push('/calendar_page')}
+                    onClick={() => router.push('/calendar')}
                 />
                 <BottomNavigationAction
                     label="Settings"
