@@ -2,15 +2,16 @@ use std::collections::HashMap;
 
 use derive_builder::Builder;
 
-use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource};
+use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionInfo};
 
 #[derive(Clone, Builder, Debug)]
 pub struct DataStore {
-    // Replace lift_ui_infos with this.
-    lift_infos: HashMap<ExerciseId, LiftInfo>,
+    session_infos: HashMap<SessionId, SessionInfo>,
 
-    // lift_ui_infos: HashMap<ExerciseId, LiftUIInfo>, // Most likely key will be changed to a unique identifier e.g. UUID
+    lift_infos: HashMap<ExerciseId, LiftInfo>,
     order: Vec<ExerciseId>,
+
+    // Data that does not change throughout app usage:
 
     lift_types: HashMap<LiftTypeId, LiftType>, // Woohoo took a long time to get to storing data in a sophisticated way.
 
@@ -20,6 +21,21 @@ pub struct DataStore {
 impl DataStore {
     pub fn get_order(&self) -> &Vec<ExerciseId> { &self.order }
     pub fn get_order_mut(&mut self) -> &mut Vec<ExerciseId> { &mut self.order }
+
+    // TODO: remove this and replace with TimeInterval or DateTimeAcessor to retriev SessionInfos
+    pub fn get_all_session_ids(&self) -> Vec<SessionId> { self.session_infos.keys().map(|k| k.clone()).collect() }
+}
+
+impl ResolveIdOnSource for SessionId {
+    type DataType = SessionInfo;
+    type Source = DataStore;
+
+    fn resolve<'a>(&self, source: &'a Self::Source) -> Option<&'a Self::DataType> {
+        source.session_infos.get(self)
+    }
+    fn resolve_mut<'a>(&self, source: &'a mut Self::Source) -> Option<&'a mut Self::DataType> {
+        source.session_infos.get_mut(self)
+    }
 }
 
 impl ResolveIdOnSource for LiftCategoryId {

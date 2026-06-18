@@ -24,6 +24,7 @@ log = "0.4"
 tauri = { version = "2.10.3", features = [] }
 tauri-plugin-log = "2"
 derive_builder = "0.20.2"
+chrono = { version = "0.4.45", features= ["serde"] }
 
 [dependencies.uuid]
 version = "1.23.1"

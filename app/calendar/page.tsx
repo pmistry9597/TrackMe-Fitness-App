@@ -1,11 +1,47 @@
 "use client"
 import { Box } from "@mui/material";
-import MaterialCalendar from "./calendar";
+import MaterialCalendar, { Event } from "./calendar";
+import { invoke } from '@tauri-apps/api/core';
+import { useEffect, useState } from "react";
+import { UUID } from "crypto";
+import { SessionUIInfo } from "@/types/core_types";
 
 export default function Home() {
+    const [sessionIds, setSessionIds] = useState<UUID[]>([]);
+    useEffect(() => {
+        async function load() {
+            let data: UUID[] = await invoke('get_all_session_ids')
+                .catch((err) => console.log(`Error from rust core: ${err}`)) as UUID[];
+            setSessionIds(data);
+        }
+        load();
+    }, []) 
+
+    // Kept separate from above as SessionIds will likely change based on current calendar view.
+    const [events, setEvents] = useState<Event[]>([]);
+    useEffect(() => {
+        async function loadOnId(sessionId: UUID) {
+            return await invoke('get_session_ui_info', { sessionId })
+                    .catch((err) => console.log(`Error from rust core: ${err}`)) as SessionUIInfo;
+        }
+        async function load() {
+            let data: Event[] = [];
+            for (const sessionId of sessionIds) {
+                let info = await loadOnId(sessionId);
+                data.push({
+                    title: "Lift",
+                    start: new Date(info.start),
+                    end: new Date(info.end),
+                });
+            }
+            setEvents(data);
+        }
+        load();
+    }, [sessionIds])
+
     return <Box sx={{width: '100%', height: "100vh", zIndex: 100, 
                 padding: "20px", 
                 display: "flex", flexDirection: "column", alignItems: "center"}}>
-        <MaterialCalendar events={[]} />
+        <MaterialCalendar events={events} />
     </Box>
 }

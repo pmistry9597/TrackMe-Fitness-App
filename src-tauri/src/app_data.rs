@@ -1,7 +1,8 @@
 use std::collections::HashMap;
+use chrono::DateTime;
 use uuid::Uuid;
 
-use crate::data::{AddIdOnSource, CategoryMember, DataStore, DataStoreBuilder, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSets, LiftType, LiftTypeId, LiftUIInfo, ResolveIdOnSource};
+use crate::data::{AddIdOnSource, CategoryMember, DataStore, DataStoreBuilder, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSetUnWeightedBuilder, LiftSets, LiftType, LiftTypeId, LiftUIInfo, ResolveIdOnSource, SessionId, SessionInfo};
 
 pub struct AppData {
     pub data_store: DataStore,
@@ -129,10 +130,43 @@ impl AppData {
                 }
             }
         }
+
+        let single_pull_up_info = LiftInfo {
+                        exercise_id: ExerciseId(Uuid::now_v7()),
+                        lift_type_id: pull_up_id,
+                        sets: LiftSets::UnWeighted(vec![
+                            LiftSetUnWeightedBuilder::default()
+                                .reps(3)
+                                .build().unwrap()
+                        ])
+                    };
+        let session_infos = vec![
+            SessionInfo {
+                session_id: SessionId(Uuid::now_v7()),
+                lift_info_ids: vec![
+                    single_pull_up_info.exercise_id
+                ],
+                start: DateTime::parse_from_rfc3339("2026-06-09T10:00:00Z").expect("Cannot parse start time?").into(),
+                end: DateTime::parse_from_rfc3339("2026-06-09T13:00:00Z").expect("Cannot parse start time?").into(),
+            },
+            SessionInfo {
+                session_id: SessionId(Uuid::now_v7()),
+                lift_info_ids: vec![],
+                start: DateTime::parse_from_rfc3339("2026-06-12T12:00:00Z").expect("Cannot parse start time?").into(),
+                end: DateTime::parse_from_rfc3339("2026-06-12T16:00:00Z").expect("Cannot parse start time?").into(),
+            },
+        ];
+        let lift_infos = HashMap::from([
+            (single_pull_up_info.exercise_id, single_pull_up_info)
+        ]);
+        let session_infos: HashMap<SessionId, SessionInfo> = session_infos.into_iter().map(
+            |info| (info.session_id, info)
+        ).collect();
         
         let data_store = DataStoreBuilder::default()
                 .order(vec![])
-                .lift_infos(HashMap::new())
+                .session_infos(session_infos)
+                .lift_infos(lift_infos)
                 .lift_types(lift_types)
                 .lift_categories(lift_categories)
                 .build().expect("Couldn't build data store??");

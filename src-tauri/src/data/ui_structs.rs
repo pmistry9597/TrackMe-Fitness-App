@@ -1,7 +1,8 @@
+use chrono::{DateTime, Utc};
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 
-use crate::data::{DataStore, ExerciseId, LiftCategoryId, LiftInfo, LiftSets, LiftTypeId, ResolveIdOnSource};
+use crate::data::{DataStore, ExerciseId, LiftCategoryId, LiftInfo, LiftSets, LiftTypeId, ResolveIdOnSource, SessionId, SessionInfo};
 
 pub type MenuKey = LiftCategoryId;
 
@@ -13,6 +14,26 @@ pub enum MenuItem {
     NewMenu{ name: String, menu_key: MenuKey },
     #[serde(rename_all = "camelCase")]
     Action{ lift_name: String, lift_type_id: LiftTypeId }, // Like leaf in a menu hierarchy, menu selection is done here and an action is executed.
+}
+
+#[derive(Debug, Serialize, Clone, Builder)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionUIInfo {
+    session_id: SessionId,
+    lift_info_ids: Vec<ExerciseId>,
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+}
+
+impl SessionUIInfo {
+    pub fn from_session_info(session_info: &SessionInfo) -> Self {
+        Self {
+            session_id: session_info.session_id.clone(),
+            lift_info_ids: session_info.lift_info_ids.clone(),
+            start: session_info.start,
+            end: session_info.end,
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Clone, Builder)]

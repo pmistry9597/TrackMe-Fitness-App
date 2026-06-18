@@ -30,6 +30,9 @@ pub fn run() {
                 add_lift,
                 remove_lift,
                 
+                get_all_session_ids,
+                get_session_ui_info,
+                
                 pull_menu_from_key,
             ])
         .run(tauri::generate_context!())

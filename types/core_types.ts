@@ -20,6 +20,13 @@ export type LiftUIInfo = {
     active: boolean,
 };
 
+export type SessionUIInfo = {
+    sessionId: UUID,
+    lift_info_ids: UUID[],
+    start: string,
+    end: string,
+};
+
 export type LiftUIInfoInput = {
     // name: string,
     // sets: | {weighted?: LiftSet[]; unWeighted?: LiftSet[]},

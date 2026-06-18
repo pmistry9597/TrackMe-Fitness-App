@@ -3,11 +3,11 @@ use uuid::Uuid;
 use tauri::State;
 
 use crate::data::CategoryMember::{AnotherCategory, Leaf};
-use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, RemoveIdOnSource, ResolveIdOnSource};
+use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionUIInfo};
 
 use crate::app_data::AppData;
 
-// --------------------- Modifying existing workout commands:
+// --------------------- Modifying existing lifts commands:
 
 #[tauri::command]
 pub async fn get_all_lift_infos(data: State<'_, Mutex<AppData>>) -> Result<Vec<LiftUIInfo>, ()> {
@@ -74,4 +74,19 @@ pub async fn pull_menu_from_key(menu_key: MenuKey, data: State<'_, Mutex<AppData
             })
             .collect();
     Ok(items)
+}
+
+// --------------------- Session info commands
+#[tauri::command]
+pub async fn get_all_session_ids(data: State<'_, Mutex<AppData>>) -> Result<Vec<SessionId>, String> {
+    let data = data.lock().unwrap();
+    Ok(data.data_store.get_all_session_ids())
+}
+
+#[tauri::command]
+pub async fn get_session_ui_info(session_id: SessionId, data: State<'_, Mutex<AppData>>) -> Result<SessionUIInfo, String> {
+    let data = data.lock().unwrap();
+    let session_id = session_id.resolve(&data.data_store)
+            .ok_or("Could not find corresponding session id") ?;
+    Ok(SessionUIInfo::from_session_info(session_id))
 }

@@ -1,12 +1,23 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+use chrono::{ DateTime, Utc };
 
 use crate::data::{LiftSets};
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
 pub struct ExerciseId(pub Uuid);
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
 pub struct LiftTypeId(pub Uuid);
+#[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
+pub struct SessionId(pub Uuid);
 
+#[derive(Clone, Debug)]
+pub struct SessionInfo {
+    pub session_id: SessionId,
+    pub lift_info_ids: Vec<ExerciseId>, // All lifts part of this session
+    // TODO: change below to use TimeInterval or whatever custom time range object we choose to use
+    pub start: DateTime<Utc>,
+    pub end: DateTime<Utc>,
+}
 
 // Categories section
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
