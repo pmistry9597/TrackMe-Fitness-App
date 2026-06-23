@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use chrono::DateTime;
 use uuid::Uuid;
 
-use crate::data::{AddIdOnSource, CategoryMember, DataStore, DataStoreBuilder, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSetUnWeightedBuilder, LiftSets, LiftType, LiftTypeId, LiftUIInfo, ResolveIdOnSource, SessionId, SessionInfo};
+use crate::data::{CategoryMember, DataStore, DataStoreBuilder, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSetUnWeightedBuilder, LiftSets, LiftType, LiftTypeId, LiftUIInfo, ResolveIdOnSource, SessionId, SessionInfo};
 
 pub struct AppData {
     pub data_store: DataStore,
@@ -172,9 +172,17 @@ impl AppData {
         let session_infos: HashMap<SessionId, SessionInfo> = session_infos.into_iter().map(
             |info| (info.session_id, info)
         ).collect();
+
+        let exercise_id_to_session = session_infos
+            .iter()
+            .flat_map(|(session_id, info)| 
+                info.lift_info_ids.iter()
+                .map(|exercise_id| (*exercise_id, *session_id))
+            )
+            .collect();
         
         let data_store = DataStoreBuilder::default()
-                // .order(vec![])
+                .exercise_id_to_session(exercise_id_to_session)
                 .default_session_id(default_session_id)
                 .session_infos(session_infos)
                 .lift_infos(lift_infos)
@@ -218,19 +226,5 @@ impl AppData {
             .ok_or("Could not find corresponding lift in records") ?
             .sets.update(lift_sets)
             .map_err(|_| "Weighted lift set type does not match".into())
-    }
-
-    pub fn add_lift(&mut self, info: LiftInfo, session_id: &SessionId) {
-        let exercise_id = info.exercise_id;
-
-        exercise_id.add_to_source(info, &mut self.data_store);
-        
-        // self.data_store.get_order_mut().push(exercise_id);
-        session_id.resolve_mut(&mut self.data_store).expect("Could not find session id?")
-            .lift_info_ids.push(exercise_id);
-
-        // self.lift_ui_infos.insert(info.exercise_id, info);
-        // ExerciseId::add(&mut self.data_store, info);
-        // self.data_store.lift_infos.insert(info.exercise_id, info);
     }
 }

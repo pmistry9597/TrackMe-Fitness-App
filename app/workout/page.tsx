@@ -54,7 +54,7 @@ export default function Home() {
     }, [retrieveLiftInfos, sessionUIInfo?.sessionId]);
 
     return <Box sx={{background: `linear-gradient(225deg, ${workoutColor} 60%, ${secondaryBgColor})`, 
-                width: '100%', height: "100vh", zIndex: 100, 
+                width: '100%', minHeight: "100vh", zIndex: 100, 
                 padding: "20px", 
                 display: "flex", flexDirection: "column", alignItems: "center"}}>
             <Paper sx={{width: "100%", padding: "20px", borderRadius: "100px"}}>

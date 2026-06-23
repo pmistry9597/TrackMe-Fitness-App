@@ -39,7 +39,7 @@ export default function Home() {
         load();
     }, [sessionIds])
 
-    return <Box sx={{width: '100%', height: "100vh", zIndex: 100, 
+    return <Box sx={{width: '100%', minHeight: "100vh", zIndex: 100, 
                 padding: "20px", 
                 display: "flex", flexDirection: "column", alignItems: "center"}}>
         <MaterialCalendar events={events} />
