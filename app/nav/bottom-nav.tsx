@@ -4,10 +4,22 @@ import BottomNavigationAction from '@mui/material/BottomNavigationAction';
 import SpeedIcon from '@mui/icons-material/Speed';
 import TuneIcon from '@mui/icons-material/Tune';
 import EventIcon from '@mui/icons-material/Event';
-import AddIcon from '@mui/icons-material/Add';
+import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
+import DirectionsRunIcon from '@mui/icons-material/DirectionsRun';
 import NavIcon from './nav-icon';
-import { Box } from '@mui/material';
+import { Box, SpeedDial, SpeedDialAction, SpeedDialIcon } from '@mui/material';
 import { useRouter } from 'next/navigation';
+
+const newSessionActions = [
+    {
+        title: "Prior lift session",
+        icon: <FitnessCenterIcon />,
+    },
+    {
+        title: "Running",
+        icon: <DirectionsRunIcon />,
+    },
+];
 
 export default function BottomNav() {
     const router = useRouter();
@@ -32,13 +44,47 @@ export default function BottomNav() {
                     value="settings"
                     icon={<NavIcon label="Settings" icon={<TuneIcon sx={{scale: 1.0, mt: "-3px"}} />} />}
                 />
-                <BottomNavigationAction
-                    label="Workout"
-                    value="workout"
-                    onClick={() => router.push('/workout')}
-                    icon={<NavIcon label="Workout" icon={<AddIcon sx={{scale: 1.5, mt: "-3px"}} />} />}
-                />
-            </BottomNavigation>
+                <BottomNavigationAction 
+                    component="div"
+                    disableRipple={true}
+                    icon={
+                    <SpeedDial 
+                        ariaLabel='Add a new session.'
+                        sx={{
+                            scale: 1.0,
+                            position: "relative",
+                            // mb: 2,
+                            bottom: 90,
+
+                            "& .MuiFab-primary": {
+                                background: "transparent",
+                                color: "action.active",
+                                boxShadow: "0px 0px 5px 5px #0ff",
+                            },
+                        }}
+                        icon={<SpeedDialIcon />}
+                        onClick={() => router.push("/workout")}
+                    >
+                        {newSessionActions.map((action, i) => 
+                            <SpeedDialAction 
+                                icon={action.icon}
+                                key={`session_list_action-${action.title}`}
+                                sx={{
+                                    scale: 1.4,
+                                    mb: 4,
+                                }}
+                                slotProps={{
+                                    // tooltip: {
+                                    //     open: true,
+                                    //     title: action.title,
+                                    // }
+                                }}
+                            />
+                        )}
+                    </SpeedDial>
+                    }
+                ></BottomNavigationAction>
+                </BottomNavigation>
         </Box>
     );
 }

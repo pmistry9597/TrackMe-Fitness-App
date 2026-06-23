@@ -4,8 +4,10 @@ import { invoke } from '@tauri-apps/api/core';
 import { SlidingMenu } from "./sliding_menu";
 import { useEffect, useState } from "react";
 import { LiftUIInfoInput, MenuItem, NIL_UUID } from "@/types/core_types";
+import { UUID } from "crypto";
 
 export type SelectWorkoutProps = {
+    sessionId: UUID,
     closeBackdropCallback: () => void,
     liftUpdatedCallback: () => void,
 };
@@ -17,7 +19,11 @@ export function SelectWorkout(props: SelectWorkoutProps) {
                         What's next for you?
                     </Typography>
                 }
-                renderMenuOnKey={(menuKey, goForward) => <RenderMenu parentProps={props} menuKey={menuKey} goForward={goForward} />}
+                renderMenuOnKey={(menuKey, goForward) => <RenderMenu 
+                    parentProps={props} 
+                    menuKey={menuKey} 
+                    goForward={goForward}
+                />}
                 defaultMenuKey={NIL_UUID}
                 closeCallback={props.closeBackdropCallback}
             />
@@ -53,7 +59,10 @@ function RenderMenu(props: {menuKey: any, goForward: (nextMenuKey: any) => void,
                                     // active: true,
                                     liftTypeId: item.action.liftTypeId,
                                 };
-                                invoke("add_lift", { input: infoInput })
+                                invoke("add_lift", { 
+                                        input: infoInput,
+                                        sessionId: props.parentProps.sessionId,
+                                    })
                                     .then(() => {
                                         props.parentProps.liftUpdatedCallback();
                                         props.parentProps.closeBackdropCallback();

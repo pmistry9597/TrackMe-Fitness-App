@@ -7,9 +7,13 @@ use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftI
 #[derive(Clone, Builder, Debug)]
 pub struct DataStore {
     session_infos: HashMap<SessionId, SessionInfo>,
+    // exercise_id_to_session: HashMap<ExerciseId, SessionId>,
 
     lift_infos: HashMap<ExerciseId, LiftInfo>,
-    order: Vec<ExerciseId>,
+
+    // TODO: remove default session and order
+    default_session_id: SessionId,
+    // order: Vec<ExerciseId>,
 
     // Data that does not change throughout app usage:
 
@@ -19,8 +23,9 @@ pub struct DataStore {
 }
 
 impl DataStore {
-    pub fn get_order(&self) -> &Vec<ExerciseId> { &self.order }
-    pub fn get_order_mut(&mut self) -> &mut Vec<ExerciseId> { &mut self.order }
+    pub fn remove_this_get_default_session(&self) -> SessionId { self.default_session_id }
+    // pub fn get_order(&self) -> &Vec<ExerciseId> { &self.order }
+    // pub fn get_order_mut(&mut self) -> &mut Vec<ExerciseId> { &mut self.order }
 
     // TODO: remove this and replace with TimeInterval or DateTimeAcessor to retriev SessionInfos
     pub fn get_all_session_ids(&self) -> Vec<SessionId> { self.session_infos.keys().map(|k| k.clone()).collect() }
@@ -75,7 +80,12 @@ impl RemoveIdOnSource for ExerciseId {
 
     fn remove_from_source(&self, source: &mut Self::Source) -> Result<(), ()> {
         source.lift_infos.remove(self).map(|_| ()).ok_or(())?;
-        source.order.retain(|v| v != self);
+        // source.order.retain(|v| v != self);
+        // let session_id = source.exercise_id_to_session.get(self).expect("Could not find session for exercise id??").clone();
+
+        // session_id.resolve_mut(source).expect("Could not find session info??")
+        //     .lift_info_ids.retain(|v| v != self);
+
         Ok(())
     }
 }

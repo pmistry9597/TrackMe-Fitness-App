@@ -10,9 +10,9 @@ use crate::app_data::AppData;
 // --------------------- Modifying existing lifts commands:
 
 #[tauri::command]
-pub async fn get_all_lift_infos(data: State<'_, Mutex<AppData>>) -> Result<Vec<LiftUIInfo>, ()> {
+pub async fn get_all_lift_infos_for_session(session_id: SessionId, data: State<'_, Mutex<AppData>>) -> Result<Vec<LiftUIInfo>, ()> {
     let data = data.lock().unwrap();
-    Ok(data.generate_all_lift_ui_infos())
+    Ok(data.generate_all_lift_infos_for_session(&session_id))
 }
 
 #[tauri::command]
@@ -27,17 +27,17 @@ pub async fn update_set(exercise_id: ExerciseId, lift_sets: LiftSets, data: Stat
     data.update_set(&exercise_id, lift_sets)
 }
 
-// --------------------- lifts:
+// --------------------- Lifts:
 
 #[tauri::command]
-pub async fn add_lift(input: LiftUIInfoInput, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
+pub async fn add_lift(input: LiftUIInfoInput, session_id: SessionId, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
     let mut data = data.lock().unwrap();
     // data.add_lift(input.build(Uuid::now_v7()));
 
     let LiftUIInfoInput { lift_type_id } = input;
     let lift_type = lift_type_id.resolve(&data.data_store).ok_or("Could not find lift_type with given id")?;
     let lift_instance = LiftInfo::from_lift_type(ExerciseId(Uuid::now_v7()), &lift_type);
-    data.add_lift(lift_instance);
+    data.add_lift(lift_instance, &session_id);
 
     // println!("Add lift: we got a uuid: {:?}", lift_type_id);
     Ok(())
@@ -89,4 +89,11 @@ pub async fn get_session_ui_info(session_id: SessionId, data: State<'_, Mutex<Ap
     let session_id = session_id.resolve(&data.data_store)
             .ok_or("Could not find corresponding session id") ?;
     Ok(SessionUIInfo::from_session_info(session_id))
+}
+
+// TODO: remove 
+#[tauri::command]
+pub async fn remove_this_get_default_session(data: State<'_, Mutex<AppData>>) -> Result<SessionId, String> {
+    let data = data.lock().unwrap();
+    Ok(data.data_store.remove_this_get_default_session())
 }

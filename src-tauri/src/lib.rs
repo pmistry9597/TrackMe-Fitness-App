@@ -23,7 +23,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-                get_all_lift_infos, 
+                get_all_lift_infos_for_session, 
                 add_set,
                 update_set,
 
@@ -34,6 +34,9 @@ pub fn run() {
                 get_session_ui_info,
                 
                 pull_menu_from_key,
+                
+                
+                remove_this_get_default_session,
             ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

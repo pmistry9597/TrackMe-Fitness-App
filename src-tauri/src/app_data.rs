@@ -140,6 +140,8 @@ impl AppData {
                                 .build().unwrap()
                         ])
                     };
+        
+        let default_session_id = SessionId(Uuid::now_v7());
         let session_infos = vec![
             SessionInfo {
                 session_id: SessionId(Uuid::now_v7()),
@@ -147,13 +149,21 @@ impl AppData {
                     single_pull_up_info.exercise_id
                 ],
                 start: DateTime::parse_from_rfc3339("2026-06-09T10:00:00Z").expect("Cannot parse start time?").into(),
-                end: DateTime::parse_from_rfc3339("2026-06-09T13:00:00Z").expect("Cannot parse start time?").into(),
+                end: DateTime::parse_from_rfc3339("2026-06-09T13:00:00Z").expect("Cannot parse end time?").into(),
             },
             SessionInfo {
                 session_id: SessionId(Uuid::now_v7()),
                 lift_info_ids: vec![],
                 start: DateTime::parse_from_rfc3339("2026-06-12T12:00:00Z").expect("Cannot parse start time?").into(),
-                end: DateTime::parse_from_rfc3339("2026-06-12T16:00:00Z").expect("Cannot parse start time?").into(),
+                end: DateTime::parse_from_rfc3339("2026-06-12T16:00:00Z").expect("Cannot parse end time?").into(),
+            },
+
+            // TODO: remove following "default" session
+            SessionInfo {
+                session_id: default_session_id,
+                lift_info_ids: vec![],
+                start: DateTime::parse_from_rfc3339("2026-06-04T12:00:00Z").expect("Cannot parse start time?").into(),
+                end: DateTime::parse_from_rfc3339("2026-06-06T16:00:00Z").expect("Cannot parse end time?").into(),
             },
         ];
         let lift_infos = HashMap::from([
@@ -164,7 +174,8 @@ impl AppData {
         ).collect();
         
         let data_store = DataStoreBuilder::default()
-                .order(vec![])
+                // .order(vec![])
+                .default_session_id(default_session_id)
                 .session_infos(session_infos)
                 .lift_infos(lift_infos)
                 .lift_types(lift_types)
@@ -178,8 +189,9 @@ impl AppData {
     //     println!("{:?}", self.lift_infos);
     // }
 
-    pub fn generate_all_lift_ui_infos(&self) -> Vec<LiftUIInfo> {
-        self.data_store.get_order().iter()
+    pub fn generate_all_lift_infos_for_session(&self, session_id: &SessionId) -> Vec<LiftUIInfo> {
+        session_id.resolve(&self.data_store).expect("Can't find session id?")
+            .lift_info_ids.iter()
             .map(|exercise_id| {
                     // self.generate_lift_ui_info(exercise_id)
                     //     .expect("Couldnt generate lift ui info during get all??")
@@ -208,13 +220,17 @@ impl AppData {
             .map_err(|_| "Weighted lift set type does not match".into())
     }
 
-    pub fn add_lift(&mut self, info: LiftInfo) {
+    pub fn add_lift(&mut self, info: LiftInfo, session_id: &SessionId) {
         let exercise_id = info.exercise_id;
+
+        exercise_id.add_to_source(info, &mut self.data_store);
         
-        self.data_store.get_order_mut().push(exercise_id);
+        // self.data_store.get_order_mut().push(exercise_id);
+        session_id.resolve_mut(&mut self.data_store).expect("Could not find session id?")
+            .lift_info_ids.push(exercise_id);
+
         // self.lift_ui_infos.insert(info.exercise_id, info);
         // ExerciseId::add(&mut self.data_store, info);
         // self.data_store.lift_infos.insert(info.exercise_id, info);
-        exercise_id.add_to_source(info, &mut self.data_store);
     }
 }

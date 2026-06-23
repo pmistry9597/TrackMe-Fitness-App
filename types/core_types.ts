@@ -1,6 +1,9 @@
 import { UUID } from "crypto";
 
 export const NIL_UUID: string = "00000000-0000-0000-0000-000000000000";
+
+// These types should closely match those found in ui_structs.rs
+
 export type MenuKey = UUID;
 
 export type MenuItem = {

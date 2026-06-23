@@ -8,7 +8,8 @@ import LiftDisplay from "./lift-display";
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useState } from "react";
 import { SelectWorkout } from "./select_workout";
-import { LiftUIInfo, LiftSet } from "@/types/core_types";
+import { LiftUIInfo, LiftSet, SessionUIInfo } from "@/types/core_types";
+import { UUID } from "crypto";
 
 export default function Home() {
     const theme = useTheme();
@@ -23,15 +24,34 @@ export default function Home() {
 
     const [backdropOpen, setBackDropOpen] = useState(false);
 
+    const [sessionUIInfo, setSessionUIInfo] = useState<SessionUIInfo | null>(null);
+    useEffect(() => {
+        async function load() {
+            const sessionId: UUID = await invoke('remove_this_get_default_session')
+                .catch((err) => console.log(`Error from rust core: ${err}`)) as UUID;
+            const data: SessionUIInfo = await invoke('get_session_ui_info', { sessionId })
+                .catch((err) => console.log(`Error from rust core: ${err}`)) as SessionUIInfo;
+            setSessionUIInfo(data);
+        }
+        load();
+    }, [])
+
+
     // Pulling workouts from rust core
     useEffect(() => {
         async function load() {
-            let data: LiftUIInfo[] = await invoke('get_all_lift_infos')
+            if (sessionUIInfo !== null) {
+                let data: LiftUIInfo[] = await invoke('get_all_lift_infos_for_session',
+                    {
+                        sessionId: sessionUIInfo?.sessionId
+                    }
+                )
                 .catch((err) => console.log(`Error from rust core: ${err}`)) as LiftUIInfo[];
-            setLiftInfos(data);
+                setLiftInfos(data);
+            }
         }
         load();
-    }, [retrieveLiftInfos]);
+    }, [retrieveLiftInfos, sessionUIInfo?.sessionId]);
 
     return <Box sx={{background: `linear-gradient(225deg, ${workoutColor} 60%, ${secondaryBgColor})`, 
                 width: '100%', height: "100vh", zIndex: 100, 
@@ -62,10 +82,14 @@ export default function Home() {
                         open={backdropOpen}
                         // onClick={() => setBackDropOpen(false)}
                     >
-                        <SelectWorkout 
+                        {
+                            (sessionUIInfo !== null) ? <SelectWorkout 
                                 closeBackdropCallback={() => setBackDropOpen(false)} 
                                 liftUpdatedCallback={liftUpdated}
-                                />
+                                sessionId={sessionUIInfo.sessionId}
+                                /> : <></>
+                        }
+                        
                 </Backdrop>
             </Box>
 
