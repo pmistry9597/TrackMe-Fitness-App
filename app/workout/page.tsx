@@ -1,5 +1,8 @@
 "use client"
 import { Backdrop, Box, Card, Fab, Paper, Stack, Typography, useTheme } from "@mui/material";
+import { MobileDateTimePicker } from '@mui/x-date-pickers/MobileDateTimePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import AddIcon from '@mui/icons-material/Add';
 import '@fontsource/orbitron/400.css';
@@ -27,7 +30,7 @@ export default function Home() {
     const [sessionUIInfo, setSessionUIInfo] = useState<SessionUIInfo | null>(null);
     useEffect(() => {
         async function load() {
-            const sessionId: UUID = await invoke('remove_this_get_default_session')
+            const sessionId: UUID = await invoke('get_active_session')
                 .catch((err) => console.log(`Error from rust core: ${err}`)) as UUID;
             const data: SessionUIInfo = await invoke('get_session_ui_info', { sessionId })
                 .catch((err) => console.log(`Error from rust core: ${err}`)) as SessionUIInfo;
@@ -62,11 +65,23 @@ export default function Home() {
                     <Box><FitnessCenterIcon sx={{scale: 1.5}} /></Box>
                     <Box sx={{pl: 2}}>
                     <Typography align="center" color="textPrimary" variant="h6">
-                        Current Lifting
+                        Lifting
                     </Typography>
                     </Box>
                 </Stack>
             </Paper>
+
+            <Box width="100%" mt={3}>
+                <Card sx={{width: "100%", p: 3}}>
+                    <Typography textAlign="center">Date & Time</Typography>
+                    <Box pt={2} display="flex" flexDirection="column" alignItems="center">                    
+                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                        <MobileDateTimePicker label="Start Time" />
+                        <MobileDateTimePicker label="End Time" />
+                    </LocalizationProvider>
+                    </Box>
+                </Card>
+            </Box>
 
             <Stack direction="column" spacing="5px" height="100%" margin={3} width="100%">
                 {liftInfos?.map((info, i) => mapLiftInfoToLiftDisplayInfo(info, i, liftUpdated))}
@@ -95,7 +110,7 @@ export default function Home() {
 
             <Box sx={{mb: "100px", width: "100%"}}>
                 <Card sx={{width: "100%", p: 4, display: "flex", flexDirection: "column"}}>
-                    <Typography>Workout Summary</Typography>
+                    <Typography textAlign="center">Workout Summary</Typography>
                     <Box sx={{pt: 2, display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: "100%"}}>
                         <Box sx={{borderRadius: "10px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "left"}}>
                             <Box padding={1} pl={3}><Typography variant="h4" fontWeight={500}>2</Typography></Box>

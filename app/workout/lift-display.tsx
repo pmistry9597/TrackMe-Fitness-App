@@ -28,10 +28,12 @@ export default function LiftDisplay(props: LiftDisplayProps) {
     const defaultBgColor = theme.palette.background.default;
     const [newSetOpened, setNewSetOpen] = useState(false);
 
-    const isActive = "active" in props && props.active;
+    // const isActive = "active" in props && props.active;
+    const isActive = true;
     // TODO: Decide when to use card transparency.
-    // const activeCardSx = useMemo(() => isActive ? {background: `linear-gradient(45deg, ${defaultBgColor}, rgba(0,0,0,0.3))`, border: "4px solid white"} : {}, [isActive]);
-    const activeCardSx = {};
+    // const activeCardSx = useMemo(() => isActive ? {background: `linear-gradient(45deg, ${defaultBgColor}, rgba(0,0,0,0.3))`, border: "2px solid white"} : {}, [isActive]);
+    const activeCardSx = useMemo(() => isActive ? {background: `rgba(0,0,0,0.8)`, } : {}, [isActive]);
+    // const activeCardSx = {};
 
     const [repsInput, setRepsInput] = useState("");
     const [weightLbInput, setWeightLbInput] = useState("");
@@ -96,7 +98,7 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                             <Backdrop open={toDelete} 
                                     sx={(theme) => ({ color: '#fff', zIndex: theme.zIndex.drawer + 1 })}>
                                 <Box>
-                                        <Box><Typography variant="h4">Delete set?</Typography></Box>
+                                        <Box><Typography variant="h4">Delete lift?</Typography></Box>
                                         <Box display="flex" flexDirection="row" justifyContent="space-between" mt={5}>
                                             <Fab onClick={() => {
                                                 invoke("remove_lift", {

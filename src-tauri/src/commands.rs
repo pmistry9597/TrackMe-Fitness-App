@@ -1,9 +1,9 @@
 use std::sync::Mutex;
 use uuid::Uuid;
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 
 use crate::data::CategoryMember::{AnotherCategory, Leaf};
-use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, SessionId, SessionUIInfo};
+use crate::data::{AddIdOnSource, ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, SessionId, SessionInfo, SessionUIInfo};
 
 use crate::app_data::AppData;
 
@@ -92,9 +92,34 @@ pub async fn get_session_ui_info(session_id: SessionId, data: State<'_, Mutex<Ap
     Ok(SessionUIInfo::from_session_info(session_id))
 }
 
-// TODO: remove 
 #[tauri::command]
-pub async fn remove_this_get_default_session(data: State<'_, Mutex<AppData>>) -> Result<SessionId, String> {
+pub async fn add_session(data: State<'_, Mutex<AppData>>) -> Result<SessionId, String> {
+    let mut data = data.lock().unwrap();
+
+    let new_session_id = SessionId( Uuid::now_v7() );
+    let session_info = SessionInfo {
+        session_id: new_session_id,
+        lift_info_ids: vec![],
+        start: None,
+        end: None,
+    };
+    new_session_id.add_to_source(session_info, &mut data.data_store);
+
+    Ok(new_session_id)
+}
+
+#[tauri::command]
+pub async fn set_active_session(session_id: SessionId, data: State<'_, Mutex<AppData>>, app: AppHandle) -> Result<(), String> {
+    let mut data = data.lock().unwrap();
+
+    data.active_session_id = Some(session_id);
+    app.emit("active_session_was_set", session_id).expect("Could not emit event??");
+
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn get_active_session(data: State<'_, Mutex<AppData>>) -> Result<Option<SessionId>, String> {
     let data = data.lock().unwrap();
-    Ok(data.data_store.remove_this_get_default_session())
+    Ok(data.active_session_id)
 }

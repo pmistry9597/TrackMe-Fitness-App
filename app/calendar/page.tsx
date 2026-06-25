@@ -28,11 +28,13 @@ export default function Home() {
             let data: Event[] = [];
             for (const sessionId of sessionIds) {
                 let info = await loadOnId(sessionId);
-                data.push({
+                if (info.start !== null && info.end !== null) { // Sometimes session is uninitialized, ie when dates are not established
+                    data.push({
                     title: "Lift",
                     start: new Date(info.start),
                     end: new Date(info.end),
                 });
+                }
             }
             setEvents(data);
         }

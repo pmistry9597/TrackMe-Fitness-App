@@ -6,6 +6,8 @@ use crate::data::{CategoryMember, DataStore, DataStoreBuilder, ExerciseId, LiftC
 
 pub struct AppData {
     pub data_store: DataStore,
+
+    pub active_session_id: Option<SessionId>,
 }
 
 impl AppData {
@@ -148,22 +150,22 @@ impl AppData {
                 lift_info_ids: vec![
                     single_pull_up_info.exercise_id
                 ],
-                start: DateTime::parse_from_rfc3339("2026-06-09T10:00:00Z").expect("Cannot parse start time?").into(),
-                end: DateTime::parse_from_rfc3339("2026-06-09T13:00:00Z").expect("Cannot parse end time?").into(),
+                start: Some(DateTime::parse_from_rfc3339("2026-06-09T10:00:00Z").expect("Cannot parse start time?").into()),
+                end: Some(DateTime::parse_from_rfc3339("2026-06-09T13:00:00Z").expect("Cannot parse end time?").into()),
             },
             SessionInfo {
                 session_id: SessionId(Uuid::now_v7()),
                 lift_info_ids: vec![],
-                start: DateTime::parse_from_rfc3339("2026-06-12T12:00:00Z").expect("Cannot parse start time?").into(),
-                end: DateTime::parse_from_rfc3339("2026-06-12T16:00:00Z").expect("Cannot parse end time?").into(),
+                start: Some(DateTime::parse_from_rfc3339("2026-06-12T12:00:00Z").expect("Cannot parse start time?").into()),
+                end: Some(DateTime::parse_from_rfc3339("2026-06-12T16:00:00Z").expect("Cannot parse end time?").into()),
             },
 
             // TODO: remove following "default" session
             SessionInfo {
                 session_id: default_session_id,
                 lift_info_ids: vec![],
-                start: DateTime::parse_from_rfc3339("2026-06-04T12:00:00Z").expect("Cannot parse start time?").into(),
-                end: DateTime::parse_from_rfc3339("2026-06-06T16:00:00Z").expect("Cannot parse end time?").into(),
+                start: Some(DateTime::parse_from_rfc3339("2026-06-04T12:00:00Z").expect("Cannot parse start time?").into()),
+                end: Some(DateTime::parse_from_rfc3339("2026-06-06T16:00:00Z").expect("Cannot parse end time?").into()),
             },
         ];
         let lift_infos = HashMap::from([
@@ -183,14 +185,13 @@ impl AppData {
         
         let data_store = DataStoreBuilder::default()
                 .exercise_id_to_session(exercise_id_to_session)
-                .default_session_id(default_session_id)
                 .session_infos(session_infos)
                 .lift_infos(lift_infos)
                 .lift_types(lift_types)
                 .lift_categories(lift_categories)
                 .build().expect("Couldn't build data store??");
 
-        Self { data_store }
+        Self { data_store, active_session_id: None }
     }
 
     // pub fn print_contents(&self) {

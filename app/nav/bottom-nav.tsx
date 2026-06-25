@@ -7,22 +7,61 @@ import EventIcon from '@mui/icons-material/Event';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import DirectionsRunIcon from '@mui/icons-material/DirectionsRun';
 import NavIcon from './nav-icon';
-import { Box, SpeedDial, SpeedDialAction, SpeedDialIcon } from '@mui/material';
+import { Box, SpeedDial, SpeedDialAction, SpeedDialIcon, useTheme } from '@mui/material';
 import { useRouter } from 'next/navigation';
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { UUID } from 'crypto';
+import { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
+import { ReactNode, useEffect, useState } from 'react';
 
-const newSessionActions = [
+type SessionAction = {
+    title: string, 
+    icon: ReactNode, 
+    onClick: (activeSession: UUID | null, router: AppRouterInstance) => void,
+};
+
+const newSessionActions: SessionAction[] = [
     {
         title: "Prior lift session",
         icon: <FitnessCenterIcon />,
+        onClick: (activeSessionId, router) => {
+            if (activeSessionId === null) {
+                async function load() {
+                await invoke("add_session", {})
+                        .then(async sessionId => {
+                            await invoke("set_active_session", { sessionId });
+                            router.push("/workout");
+                        })
+                        .catch(err => console.log(`Error from rust core: ${err}`));
+                }
+                load();
+            } else {
+                router.push("/workout");
+            }
+        },
     },
     {
         title: "Running",
         icon: <DirectionsRunIcon />,
+        onClick: (_, _router) => {},
     },
 ];
 
 export default function BottomNav() {
     const router = useRouter();
+    const [activeSessionId, setActiveSessionId] = useState<UUID | null>(null);
+
+    const theme = useTheme();
+    const dialColor = (activeSessionId === null) ? "#0ff" : theme.palette.lifting.main;
+
+    useEffect(() => {
+        listen<UUID>("active_session_was_set", event => {
+            setActiveSessionId(event.payload);
+        });
+    }, [])
+
+    const bottomDialDistance = (activeSessionId === null) ? 90 : 10;
 
     return (
         <Box sx={{bgcolor: 'background.paper', width: '100%', zIndex: 100, padding: "20px", position: 'fixed', bottom: 0, left: 0, right: 0 }}>
@@ -54,21 +93,26 @@ export default function BottomNav() {
                             scale: 1.0,
                             position: "relative",
                             // mb: 2,
-                            bottom: 90,
+                            bottom: bottomDialDistance,
 
                             "& .MuiFab-primary": {
                                 background: "transparent",
                                 color: "action.active",
-                                boxShadow: "0px 0px 5px 5px #0ff",
+                                boxShadow: `0px 0px 5px 5px ${dialColor}`,
                             },
                         }}
-                        icon={<SpeedDialIcon />}
-                        onClick={() => router.push("/workout")}
+                        icon={(activeSessionId === null) ? <SpeedDialIcon /> : <FitnessCenterIcon />}
+                        onClick={() => {
+                            if (activeSessionId !== null) {
+                                router.push("/workout")
+                            }
+                        }}
                     >
-                        {newSessionActions.map((action, i) => 
+                        {(activeSessionId === null) ? newSessionActions.map((action, i) => 
                             <SpeedDialAction 
                                 icon={action.icon}
                                 key={`session_list_action-${action.title}`}
+                                onClick={() => action.onClick(activeSessionId, router)}
                                 sx={{
                                     scale: 1.4,
                                     mb: 4,
@@ -80,7 +124,7 @@ export default function BottomNav() {
                                     // }
                                 }}
                             />
-                        )}
+                        ) : []}
                     </SpeedDial>
                     }
                 ></BottomNavigationAction>

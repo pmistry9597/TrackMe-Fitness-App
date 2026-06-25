@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use derive_builder::Builder;
 
-use crate::data::{ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, ResolveIdOnSource, SessionId, SessionInfo};
+use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, ResolveIdOnSource, SessionId, SessionInfo};
 
 #[derive(Clone, Builder, Debug)]
 pub struct DataStore {
@@ -10,10 +10,6 @@ pub struct DataStore {
     exercise_id_to_session: HashMap<ExerciseId, SessionId>,
 
     lift_infos: HashMap<ExerciseId, LiftInfo>,
-
-    // TODO: remove default session and order
-    default_session_id: SessionId,
-    // order: Vec<ExerciseId>,
 
     // Data that does not change throughout app usage:
 
@@ -23,10 +19,6 @@ pub struct DataStore {
 }
 
 impl DataStore {
-    pub fn remove_this_get_default_session(&self) -> SessionId { self.default_session_id }
-    // pub fn get_order(&self) -> &Vec<ExerciseId> { &self.order }
-    // pub fn get_order_mut(&mut self) -> &mut Vec<ExerciseId> { &mut self.order }
-    // pub fn get_session_id_for_lift(&self, exercise_id: &ExerciseId) -> SessionId { *self.exercise_id_to_session.get(exercise_id).expect("No session id for exercise?") }
     pub fn remove_exercise_id(&mut self, exercise_id: &ExerciseId) -> Result<(), ()> {
         self.lift_infos.remove(exercise_id).map(|_| ()).ok_or(())?;
 
@@ -63,6 +55,14 @@ impl ResolveIdOnSource for SessionId {
     }
     fn resolve_mut<'a>(&self, source: &'a mut Self::Source) -> Option<&'a mut Self::DataType> {
         source.session_infos.get_mut(self)
+    }
+}
+impl AddIdOnSource for SessionId {
+    type DataType = SessionInfo;
+    type Source = DataStore;
+
+    fn add_to_source(&self, data: Self::DataType, source: &mut Self::Source) {
+        source.session_infos.insert(*self, data);
     }
 }
 

@@ -32,11 +32,11 @@ pub fn run() {
                 
                 get_all_session_ids,
                 get_session_ui_info,
+                add_session,
+                set_active_session,
+                get_active_session,
                 
                 pull_menu_from_key,
-                
-                
-                remove_this_get_default_session,
             ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

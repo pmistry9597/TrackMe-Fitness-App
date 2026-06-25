@@ -21,8 +21,8 @@ pub enum MenuItem {
 pub struct SessionUIInfo {
     session_id: SessionId,
     lift_info_ids: Vec<ExerciseId>,
-    start: DateTime<Utc>,
-    end: DateTime<Utc>,
+    start: Option<DateTime<Utc>>,
+    end: Option<DateTime<Utc>>,
 }
 
 impl SessionUIInfo {

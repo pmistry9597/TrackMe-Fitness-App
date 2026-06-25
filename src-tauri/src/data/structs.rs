@@ -15,8 +15,8 @@ pub struct SessionInfo {
     pub session_id: SessionId,
     pub lift_info_ids: Vec<ExerciseId>, // All lifts part of this session in order
     // TODO: change below to use TimeInterval or whatever custom time range object we choose to use
-    pub start: DateTime<Utc>,
-    pub end: DateTime<Utc>,
+    pub start: Option<DateTime<Utc>>,
+    pub end: Option<DateTime<Utc>>,
 }
 
 // Categories section
