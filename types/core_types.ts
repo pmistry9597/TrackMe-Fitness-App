@@ -23,6 +23,11 @@ export type LiftUIInfo = {
     active: boolean,
 };
 
+export type DurationUpdate = {
+    startRfc3339?: string | null,
+    endRfc3339?: string | null,
+};
+
 export type SessionUIInfo = {
     sessionId: UUID,
     lift_info_ids: UUID[],

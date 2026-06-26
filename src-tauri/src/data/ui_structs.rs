@@ -16,6 +16,13 @@ pub enum MenuItem {
     Action{ lift_name: String, lift_type_id: LiftTypeId }, // Like leaf in a menu hierarchy, menu selection is done here and an action is executed.
 }
 
+#[derive(Debug, Serialize, Deserialize, Clone, Builder)]
+#[serde(rename_all = "camelCase")]
+pub struct DurationUpdate {
+    pub start_rfc3339: Option<String>,
+    pub end_rfc3339: Option<String>,
+}
+
 #[derive(Debug, Serialize, Clone, Builder)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionUIInfo {

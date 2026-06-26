@@ -1,9 +1,10 @@
 use std::sync::Mutex;
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::data::CategoryMember::{AnotherCategory, Leaf};
-use crate::data::{AddIdOnSource, ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, SessionId, SessionInfo, SessionUIInfo};
+use crate::data::{AddIdOnSource, DurationUpdate, ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, SessionId, SessionInfo, SessionUIInfo};
 
 use crate::app_data::AppData;
 
@@ -122,4 +123,33 @@ pub async fn set_active_session(session_id: SessionId, data: State<'_, Mutex<App
 pub async fn get_active_session(data: State<'_, Mutex<AppData>>) -> Result<Option<SessionId>, String> {
     let data = data.lock().unwrap();
     Ok(data.active_session_id)
+}
+
+#[tauri::command]
+pub async fn set_session_time(duration: DurationUpdate, session_id: SessionId, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
+    fn parse_time(rfc3339: &Option<String>) -> Result<Option<DateTime<Utc>>, String> {
+        match &rfc3339 {
+            None => Ok(None),
+            Some(rfc3339) => Ok(Some(DateTime::parse_from_rfc3339(&rfc3339)
+                    .or::<String>(Err("Could not parse start time".into())) ?.into())),
+        }
+    }
+    let start_time = parse_time(&duration.start_rfc3339) ?;
+    let end_time = parse_time(&duration.end_rfc3339) ?;
+
+    match (start_time, end_time) {
+        (None, None) => {},
+        (start_time, end_time) => {
+            let mut data = data.lock().unwrap();
+            let session = session_id.resolve_mut(&mut data.data_store).expect("Could not find session id??");
+            if let Some(_) = start_time {
+                session.start = start_time;
+            }
+            if let Some(_) = end_time {
+                session.end = end_time;
+            }
+        },
+    };
+
+    Ok(())
 }

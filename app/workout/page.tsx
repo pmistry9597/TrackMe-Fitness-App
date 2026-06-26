@@ -4,6 +4,7 @@ import { MobileDateTimePicker } from '@mui/x-date-pickers/MobileDateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
+import QueryBuilderIcon from '@mui/icons-material/QueryBuilder';
 import AddIcon from '@mui/icons-material/Add';
 import '@fontsource/orbitron/400.css';
 import '@fontsource/orbitron/700.css';
@@ -11,13 +12,16 @@ import LiftDisplay from "./lift-display";
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useState } from "react";
 import { SelectWorkout } from "./select_workout";
-import { LiftUIInfo, LiftSet, SessionUIInfo } from "@/types/core_types";
+import { LiftUIInfo, LiftSet, SessionUIInfo, DurationUpdate } from "@/types/core_types";
 import { UUID } from "crypto";
+import dayjs from "dayjs";
 
 export default function Home() {
     const theme = useTheme();
     const workoutColor = theme.palette.lifting.main;
     const secondaryBgColor = theme.palette.appSecondary.main;
+
+    const [backdropOpen, setBackDropOpen] = useState(false);
 
     const [retrieveLiftInfos, setRetrieveLiftInfos] = useState(false);
     function liftUpdated() {
@@ -25,7 +29,8 @@ export default function Home() {
     }
     const [liftInfos, setLiftInfos] = useState<LiftUIInfo[]>();
 
-    const [backdropOpen, setBackDropOpen] = useState(false);
+    const [workoutStartTime, setWorkoutStartTime] = useState(dayjs());
+    const [workoutEndTime, setWorkoutEndTime] = useState(dayjs());
 
     const [sessionUIInfo, setSessionUIInfo] = useState<SessionUIInfo | null>(null);
     useEffect(() => {
@@ -35,10 +40,19 @@ export default function Home() {
             const data: SessionUIInfo = await invoke('get_session_ui_info', { sessionId })
                 .catch((err) => console.log(`Error from rust core: ${err}`)) as SessionUIInfo;
             setSessionUIInfo(data);
+
+            if (data.start !== null) {
+                setWorkoutStartTime(dayjs(data.start));
+            }
+            if (data.end !== null) {
+                setWorkoutEndTime(dayjs(data.end));
+            }
+            
+            console.log("Workout times: ", workoutStartTime, workoutEndTime);
+            console.log("Session times: ", data.start, data.end);
         }
         load();
     }, [])
-
 
     // Pulling workouts from rust core
     useEffect(() => {
@@ -73,11 +87,42 @@ export default function Home() {
 
             <Box width="100%" mt={3}>
                 <Card sx={{width: "100%", p: 3}}>
-                    <Typography textAlign="center">Date & Time</Typography>
+                    <Box display="flex" flexDirection="row" justifyContent="center">
+                        <QueryBuilderIcon />
+                        <Typography ml={2}>Duration</Typography>
+                    </Box>
                     <Box pt={2} display="flex" flexDirection="column" alignItems="center">                    
                     <LocalizationProvider dateAdapter={AdapterDayjs}>
-                        <MobileDateTimePicker label="Start Time" />
-                        <MobileDateTimePicker label="End Time" />
+                        <MobileDateTimePicker 
+                                label="Start Time" 
+                                value={workoutStartTime} 
+                                onChange={(newVal) => {
+                                    setWorkoutStartTime(dayjs(newVal));
+                                    let durationUpdate: DurationUpdate = {
+                                        startRfc3339: workoutStartTime.toDate().toISOString(),
+                                        // endRfc3339: null,
+                                    };
+                                    invoke("set_session_time", {
+                                        duration: durationUpdate,
+                                        sessionId: sessionUIInfo?.sessionId,
+                                    });
+                                }}
+                            />
+                        <MobileDateTimePicker 
+                                label="End Time"  
+                                value={workoutEndTime} 
+                                onChange={(newVal) => {
+                                    setWorkoutEndTime(dayjs(newVal));
+                                    let durationUpdate: DurationUpdate = {
+                                        // startRfc3339: null,
+                                        endRfc3339: workoutEndTime.toDate().toISOString(),
+                                    };
+                                    invoke("set_session_time", {
+                                        duration: durationUpdate,
+                                        sessionId: sessionUIInfo?.sessionId,
+                                    });
+                                }}
+                            />
                     </LocalizationProvider>
                     </Box>
                 </Card>
