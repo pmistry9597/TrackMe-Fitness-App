@@ -52,7 +52,7 @@ function RenderMenu(props: {menuKey: any, goForward: (nextMenuKey: any) => void,
                     return <ListItem key={`select_workout_menu_${props.menuKey}_category_${name}`}>
                         <ListItemButton onClick={() => {
                             if (isAction) {
-                                console.log("Action struct:", item)
+                                // console.log("Action struct:", item)
                                 const infoInput: LiftUIInfoInput = {
                                     // name,
                                     // sets: { weighted: [] },

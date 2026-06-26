@@ -110,10 +110,12 @@ pub async fn add_session(data: State<'_, Mutex<AppData>>) -> Result<SessionId, S
 }
 
 #[tauri::command]
-pub async fn set_active_session(session_id: SessionId, data: State<'_, Mutex<AppData>>, app: AppHandle) -> Result<(), String> {
+pub async fn set_active_session(session_id: Option<SessionId>, data: State<'_, Mutex<AppData>>, app: AppHandle) -> Result<(), String> {
     let mut data = data.lock().unwrap();
 
-    data.active_session_id = Some(session_id);
+    data.replace_active_session(session_id.clone());
+
+    // data.active_session_id = session_id;
     app.emit("active_session_was_set", session_id).expect("Could not emit event??");
 
     Ok(())

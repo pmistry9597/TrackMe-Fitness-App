@@ -1,5 +1,5 @@
 "use client"
-import { Backdrop, Box, Card, Fab, Paper, Stack, Typography, useTheme } from "@mui/material";
+import { Backdrop, Box, Button, Card, Fab, Paper, Stack, Typography, useTheme } from "@mui/material";
 import { MobileDateTimePicker } from '@mui/x-date-pickers/MobileDateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -15,8 +15,10 @@ import { SelectWorkout } from "./select_workout";
 import { LiftUIInfo, LiftSet, SessionUIInfo, DurationUpdate } from "@/types/core_types";
 import { UUID } from "crypto";
 import dayjs from "dayjs";
+import { useRouter } from "next/navigation";
 
 export default function Home() {
+    const router = useRouter();
     const theme = useTheme();
     const workoutColor = theme.palette.lifting.main;
     const secondaryBgColor = theme.palette.appSecondary.main;
@@ -47,9 +49,6 @@ export default function Home() {
             if (data.end !== null) {
                 setWorkoutEndTime(dayjs(data.end));
             }
-            
-            console.log("Workout times: ", workoutStartTime, workoutEndTime);
-            console.log("Session times: ", data.start, data.end);
         }
         load();
     }, [])
@@ -99,7 +98,7 @@ export default function Home() {
                                 onChange={(newVal) => {
                                     setWorkoutStartTime(dayjs(newVal));
                                     let durationUpdate: DurationUpdate = {
-                                        startRfc3339: workoutStartTime.toDate().toISOString(),
+                                        startRfc3339: workoutStartTime.toISOString(),
                                         // endRfc3339: null,
                                     };
                                     invoke("set_session_time", {
@@ -115,12 +114,13 @@ export default function Home() {
                                     setWorkoutEndTime(dayjs(newVal));
                                     let durationUpdate: DurationUpdate = {
                                         // startRfc3339: null,
-                                        endRfc3339: workoutEndTime.toDate().toISOString(),
+                                        endRfc3339: workoutEndTime.toISOString(),
                                     };
                                     invoke("set_session_time", {
                                         duration: durationUpdate,
                                         sessionId: sessionUIInfo?.sessionId,
                                     });
+                                    // console.log("times: ", workoutStartTime.toDate().toISOString(), workoutEndTime.toDate().toISOString())
                                 }}
                             />
                     </LocalizationProvider>
@@ -134,6 +134,15 @@ export default function Home() {
 
             <Box display="flex" flexDirection="row" justifyContent="end" width="100%"
                     mb={3}>
+                <Button 
+                    onClick={() => invoke("set_active_session", {})
+                        .then(_val => router.push("/"))
+                        .catch(err => console.log(`Error from rust core: ${err}`))
+                    }
+                    variant="contained" 
+                    color="error" 
+                    sx={{mr: 4, borderRadius: "20px"}}
+                >Close Workout</Button>
                 <Fab color="primary" aria-label="add"
                         onClick={() => setBackDropOpen(true)} >
                     <AddIcon />

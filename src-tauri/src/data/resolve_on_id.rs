@@ -22,9 +22,9 @@ pub trait AddIdOnSource {
     fn add_to_source(&self, data: Self::DataType, source: &mut Self::Source);
 }
 
-// pub trait RemoveIdOnSource {
-//     type DataType;
-//     type Source;
+pub trait RemoveIdOnSource {
+    type DataType;
+    type Source;
 
-//     fn remove_from_source(&self, source: &mut Self::Source) -> Result<(), ()>;
-// }
+    fn remove_from_source(&self, source: &mut Self::Source) -> Result<(), ()>;
+}

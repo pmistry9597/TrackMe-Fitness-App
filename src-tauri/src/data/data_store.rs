@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use derive_builder::Builder;
 
-use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, ResolveIdOnSource, SessionId, SessionInfo};
+use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionInfo};
 
 #[derive(Clone, Builder, Debug)]
 pub struct DataStore {
@@ -114,6 +114,15 @@ impl ResolveIdOnSource for ExerciseId {
 //         Ok(())
 //     }
 // }
+
+impl RemoveIdOnSource for SessionId {
+    type DataType = SessionId;
+    type Source = DataStore;
+
+    fn remove_from_source(&self, source: &mut Self::Source) -> Result<(), ()> {
+        source.session_infos.remove(self).map(|_| ()).ok_or(())
+    }
+}
 
 impl ResolveIdOnSource for LiftTypeId {
     type DataType = LiftType;

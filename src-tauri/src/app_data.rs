@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use chrono::DateTime;
 use uuid::Uuid;
 
-use crate::data::{CategoryMember, DataStore, DataStoreBuilder, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSetUnWeightedBuilder, LiftSets, LiftType, LiftTypeId, LiftUIInfo, ResolveIdOnSource, SessionId, SessionInfo};
+use crate::data::{CategoryMember, DataStore, DataStoreBuilder, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSetUnWeightedBuilder, LiftSets, LiftType, LiftTypeId, LiftUIInfo, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionInfo};
 
 pub struct AppData {
     pub data_store: DataStore,
@@ -227,5 +227,19 @@ impl AppData {
             .ok_or("Could not find corresponding lift in records") ?
             .sets.update(lift_sets)
             .map_err(|_| "Weighted lift set type does not match".into())
+    }
+
+    pub fn replace_active_session(&mut self, session_id: Option<SessionId>) {
+        if let Some(active_session_id) = self.active_session_id {
+            let incomplete = {
+                let session = active_session_id.resolve(&self.data_store).expect("Cannot find session id??");
+                session.start.is_none() || session.end.is_none()
+            };
+            if incomplete {
+                println!("Deleting session: {:?}", active_session_id);
+                active_session_id.remove_from_source(&mut self.data_store).expect("Cannot remove session id??");
+            }
+        }
+        self.active_session_id = session_id;
     }
 }
