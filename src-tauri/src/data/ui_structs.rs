@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use chrono::{DateTime, Utc};
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
@@ -28,17 +30,56 @@ pub struct DurationUpdate {
 pub struct SessionUIInfo {
     session_id: SessionId,
     lift_info_ids: Vec<ExerciseId>,
+
     start: Option<DateTime<Utc>>,
     end: Option<DateTime<Utc>>,
+
+    lift_count: i32,
+    set_count: i32,
+    category_names: Vec<String>,
 }
 
 impl SessionUIInfo {
-    pub fn from_session_info(session_info: &SessionInfo) -> Self {
+    pub fn from_session_info(session_info: &SessionInfo, source: &DataStore) -> Self {
+        let lift_count = session_info.lift_info_ids
+                .len()
+                .try_into().unwrap();
+        
+        let lift_infos = session_info.lift_info_ids.iter()
+                .map(|exercise_id| exercise_id.resolve(source).expect("Cannot find exercise id?"));
+
+        let set_count = lift_infos.clone()
+                .map(|lift_info| -> i32 {
+                    use LiftSets::*;
+                    match &lift_info.sets {
+                        Weighted(sets) => sets.len(),
+                        UnWeighted(sets) => sets.len(),
+                    }
+                    .try_into().unwrap()
+                })
+                .sum();
+        let category_names: Vec<_> = {
+            let names: HashSet<_> = lift_infos
+                .flat_map(|lift_info| {
+                    lift_info.lift_type_id.resolve(source).expect("Cannot find lift type id")
+                        .categories.iter()
+                        .map(|cat_id| 
+                            cat_id.resolve(source).expect("Cannot find category")
+                                .name.clone()
+                        )
+                })
+                .collect();
+            names.into_iter().collect()
+        };
+
         Self {
             session_id: session_info.session_id.clone(),
             lift_info_ids: session_info.lift_info_ids.clone(),
             start: session_info.start,
             end: session_info.end,
+            lift_count,
+            set_count,
+            category_names,
         }
     }
 }

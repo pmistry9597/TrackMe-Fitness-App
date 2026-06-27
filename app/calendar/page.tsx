@@ -34,6 +34,12 @@ export default function Home() {
                     title: "Lift",
                     start: new Date(info.start),
                     end: new Date(info.end),
+
+                    info: {
+                        liftCount: info.liftCount,
+                        setCount: info.setCount,
+                        categoryNames: info.categoryNames,
+                    },
                 });
                 }
             }

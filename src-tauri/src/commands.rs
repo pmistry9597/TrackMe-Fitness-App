@@ -90,7 +90,7 @@ pub async fn get_session_ui_info(session_id: SessionId, data: State<'_, Mutex<Ap
     let data = data.lock().unwrap();
     let session_id = session_id.resolve(&data.data_store)
             .ok_or("Could not find corresponding session id") ?;
-    Ok(SessionUIInfo::from_session_info(session_id))
+    Ok(SessionUIInfo::from_session_info(session_id, &data.data_store))
 }
 
 #[tauri::command]

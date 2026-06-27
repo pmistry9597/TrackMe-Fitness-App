@@ -7,10 +7,6 @@ export type InfoDrawerProps = {
     setSelectedEvent: (event: Event|null) => void,
 };
 
-const liftCategories = ["Upper body", "Core", "Lower body"];
-// const startTime = dayjs("2026-06-27T13:57:59.000Z");
-// const endTime = dayjs("2026-06-27T17:57:59.000Z");
-
 export default function InfoDrawer(props: InfoDrawerProps) {
     return <SwipeableDrawer
         anchor="bottom"
@@ -101,7 +97,7 @@ export default function InfoDrawer(props: InfoDrawerProps) {
                     <Card>
                     <Box p={3} display="flex" flexDirection="row" alignItems="center" justifyContent="center">
                         <Typography variant="h6" p={1}>
-                            3
+                            { props.selectedEvent?.info.liftCount }
                         </Typography>
                         <Typography variant="body2">
                             Lifts Performed
@@ -111,7 +107,7 @@ export default function InfoDrawer(props: InfoDrawerProps) {
                     <Card sx={{mt: 1}}>
                     <Box p={3} display="flex" flexDirection="row" alignItems="center" justifyContent="center">
                         <Typography variant="h6" p={1}>
-                            20
+                            { props.selectedEvent?.info.setCount }
                         </Typography>
                         <Typography variant="body2">
                             Sets Finished
@@ -137,7 +133,7 @@ export default function InfoDrawer(props: InfoDrawerProps) {
                         flexWrap="wrap"
                     >
                         {
-                            liftCategories.map((cat, i) => <Chip key={`lift_cat_chip-${i}`} label={cat} />)
+                            props.selectedEvent?.info.categoryNames.map((cat: string, i: number) => <Chip key={`lift_cat_chip-${i}`} label={cat} />)
                         }
                     </Box>
                 </Box>

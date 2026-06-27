@@ -33,6 +33,10 @@ export type SessionUIInfo = {
     lift_info_ids: UUID[],
     start: string,
     end: string,
+
+    liftCount: number,
+    setCount: number,
+    categoryNames: string[],
 };
 
 export type LiftUIInfoInput = {

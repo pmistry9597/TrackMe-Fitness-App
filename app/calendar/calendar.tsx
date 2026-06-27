@@ -125,6 +125,8 @@ export type Event = {
   start: Date;
   end: Date;
   allDay?: boolean;
+
+  info?: any;
 };
 type MuiCalendarProps = {
   events: Event[],
