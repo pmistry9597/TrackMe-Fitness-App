@@ -29,6 +29,7 @@ import TodayIcon from '@mui/icons-material/Today';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import React, { Children, useEffect, useMemo, useState } from 'react';
 import { Dayjs } from 'dayjs';
+import { UUID } from 'crypto';
 
 // 1. Configure localizer using date-fns
 const locales = { 'en-US': enUS };
@@ -126,8 +127,15 @@ export type Event = {
   end: Date;
   allDay?: boolean;
 
-  info?: any;
+  info: SessionEventInfo;
 };
+export type SessionEventInfo = {
+  sessionId: UUID,
+  liftCount: number,
+  setCount: number,
+  categoryNames: string[],
+};
+
 type MuiCalendarProps = {
   events: Event[],
   setSelectedEvent: (event: Event) => void,

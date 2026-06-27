@@ -1,0 +1,253 @@
+"use client"
+import { Backdrop, Box, Button, Card, Chip, Fab, Paper, Stack, Typography, useTheme } from "@mui/material";
+import { MobileDateTimePicker } from '@mui/x-date-pickers/MobileDateTimePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
+import QueryBuilderIcon from '@mui/icons-material/QueryBuilder';
+import InfoIcon from '@mui/icons-material/Info';
+import AddIcon from '@mui/icons-material/Add';
+import '@fontsource/orbitron/400.css';
+import '@fontsource/orbitron/700.css';
+import LiftDisplay from "./lift-display";
+import { invoke } from '@tauri-apps/api/core';
+import { useEffect, useState } from "react";
+import { SelectWorkout } from "./select_workout";
+import { LiftUIInfo, LiftSet, SessionUIInfo, DurationUpdate } from "@/types/core_types";
+import { UUID } from "crypto";
+import dayjs from "dayjs";
+import duration from 'dayjs/plugin/duration'; 
+import relativeTime from 'dayjs/plugin/relativeTime';
+
+dayjs.extend(duration); 
+dayjs.extend(relativeTime);
+
+export type LiftSessionComponentProps = {
+    sessionId: UUID | null,
+    closeButtonInfo: {
+        text: string,
+        onClick: () => void,
+    },
+};
+
+export default function LiftSessionComponent(props: LiftSessionComponentProps) {
+    const theme = useTheme();
+    const workoutColor = theme.palette.lifting.main;
+    const secondaryBgColor = theme.palette.appSecondary.main;
+
+    const [backdropOpen, setBackDropOpen] = useState(false);
+
+    const [infosUpdated, setInfosUpdated] = useState(false);
+    function infoUpdatedCallback() {
+        setInfosUpdated(infosUpdated => !infosUpdated)
+    }
+    const [liftInfos, setLiftInfos] = useState<LiftUIInfo[]>();
+
+    const [workoutStartTime, setWorkoutStartTime] = useState(dayjs());
+    const [workoutEndTime, setWorkoutEndTime] = useState(dayjs());
+
+    const [sessionUIInfo, setSessionUIInfo] = useState<SessionUIInfo | null>(null);
+    useEffect(() => {
+        async function load() {
+            if (props.sessionId !== null) {
+                const data: SessionUIInfo = await invoke('get_session_ui_info', { sessionId: props.sessionId })
+                    .catch((err) => console.log(`Error from rust core: ${err}`)) as SessionUIInfo;
+                setSessionUIInfo(data);
+
+                if (data.start !== null) {
+                    setWorkoutStartTime(dayjs(data.start));
+                }
+                if (data.end !== null) {
+                    setWorkoutEndTime(dayjs(data.end));
+                }
+            }
+        }
+        load();
+    }, [props.sessionId, infosUpdated])
+
+    // Pulling workouts from rust core
+    useEffect(() => {
+        async function load() {
+            if (sessionUIInfo !== null) {
+                let data: LiftUIInfo[] = await invoke('get_all_lift_infos_for_session',
+                    {
+                        sessionId: sessionUIInfo?.sessionId
+                    }
+                )
+                .catch((err) => console.log(`Error from rust core: ${err}`)) as LiftUIInfo[];
+                setLiftInfos(data);
+            }
+        }
+        load();
+    }, [infosUpdated, sessionUIInfo?.sessionId]);
+
+    return <Box sx={{background: `linear-gradient(225deg, ${workoutColor} 60%, ${secondaryBgColor})`, 
+                width: '100%', minHeight: "100vh", zIndex: 100, 
+                padding: "20px", 
+                display: "flex", flexDirection: "column", alignItems: "center"}}>
+            <Paper sx={{width: "100%", padding: "20px", borderRadius: "100px"}}>
+                <Stack direction="row" justifyContent="center" alignItems="center">
+                    <Box><FitnessCenterIcon sx={{scale: 1.5}} /></Box>
+                    <Box sx={{pl: 2}}>
+                    <Typography align="center" color="textPrimary" variant="h6">
+                        Lifting
+                    </Typography>
+                    </Box>
+                </Stack>
+            </Paper>
+
+            <Box width="100%" mt={3}>
+                <Card sx={{width: "100%", p: 3}}>
+                    <Box display="flex" flexDirection="row" justifyContent="center">
+                        <QueryBuilderIcon />
+                        <Typography variant="h6" ml={2}>Duration</Typography>
+                    </Box>
+                    <Box pt={2} display="flex" flexDirection="column" alignItems="center">                    
+                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                        <MobileDateTimePicker 
+                                label="Start Time" 
+                                value={workoutStartTime} 
+                                onChange={(newVal) => {
+                                    setWorkoutStartTime(dayjs(newVal));
+                                    
+                                    // infoUpdatedCallback();
+                                }}
+                                onClose={() => {
+                                    let durationUpdate: DurationUpdate = {
+                                        startRfc3339: workoutStartTime.toISOString(),
+                                        // endRfc3339: null,
+                                    };
+                                    invoke("set_session_time", {
+                                        duration: durationUpdate,
+                                        sessionId: sessionUIInfo?.sessionId,
+                                    });
+                                    infoUpdatedCallback();
+                                }}
+                            />
+                        <MobileDateTimePicker 
+                                label="End Time"  
+                                value={workoutEndTime} 
+                                onChange={(newVal) => {
+                                    setWorkoutEndTime(dayjs(newVal));
+                                    
+                                    // infoUpdatedCallback();
+                                    // console.log("times: ", workoutStartTime.toDate().toISOString(), workoutEndTime.toDate().toISOString())
+                                }}
+                                onClose={() => {
+                                    let durationUpdate: DurationUpdate = {
+                                        // startRfc3339: null,
+                                        endRfc3339: workoutEndTime.toISOString(),
+                                    };
+                                    invoke("set_session_time", {
+                                        duration: durationUpdate,
+                                        sessionId: sessionUIInfo?.sessionId,
+                                    });
+                                    infoUpdatedCallback();
+                                }}
+                            />
+                    </LocalizationProvider>
+                    </Box>
+                </Card>
+            </Box>
+
+            <Stack direction="column" spacing="5px" height="100%" margin={3} width="100%">
+                {liftInfos?.map((info, i) => mapLiftInfoToLiftDisplayInfo(info, i, infoUpdatedCallback))}
+            </Stack>
+
+            <Box display="flex" flexDirection="row" justifyContent="end" width="100%"
+                    mb={3}>
+                <Button 
+                    onClick={props.closeButtonInfo.onClick}
+                    variant="contained" 
+                    color="error" 
+                    sx={{mr: 4, borderRadius: "20px"}}
+                > { props.closeButtonInfo.text } </Button>
+                <Fab color="primary" aria-label="add"
+                        onClick={() => setBackDropOpen(true)} >
+                    <AddIcon />
+                </Fab>
+                <Backdrop sx={(theme) => ({ color: '#fff', zIndex: theme.zIndex.drawer + 1 })}
+                        open={backdropOpen}
+                        // onClick={() => setBackDropOpen(false)}
+                    >
+                        {
+                            (sessionUIInfo !== null) ? <SelectWorkout 
+                                closeBackdropCallback={() => setBackDropOpen(false)} 
+                                liftUpdatedCallback={infoUpdatedCallback}
+                                sessionId={sessionUIInfo.sessionId}
+                                /> : <></>
+                        }
+                        
+                </Backdrop>
+            </Box>
+
+            <Box sx={{mb: "100px", width: "100%"}}>
+            <Card sx={{width: "100%", p: 4, display: "flex", flexDirection: "column", alignItems: "center"}}>
+                <Box display="flex" flexDirection="row" justifyContent="center">
+                    <InfoIcon sx={{mr: 2}} />
+                    <Typography textAlign="center" variant="h6">Workout Summary</Typography>
+                </Box>
+                
+                <Box sx={{pt: 2, display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-around", height: "100%"}}>
+                    <Box sx={{borderRadius: "10px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "left"}}>
+                        <Box padding={1} pl={3}>
+                            <Typography variant="h4" fontWeight={500}>
+                                { sessionUIInfo?.liftCount }
+                            </Typography>
+                        </Box>
+                        <Box><Typography variant="subtitle2">lifts completed</Typography></Box>
+                    </Box>
+                    <Box p={2} />
+                    <Box flexDirection="column" alignItems="center">
+                        <Box padding={1}><Typography fontFamily="Orbitron" variant="h4">
+                            { 
+                                sessionUIInfo ? dayjs.duration(sessionUIInfo.timeDeltaMs).format("HH:mm") : "00:00"
+                            }
+                        </Typography></Box>
+                        <Box><Typography variant="subtitle2" align="center">Workout duration</Typography></Box>
+                    </Box>
+                </Box>
+                <Card sx={{bgcolor: "InfoBackground", mt: 3}}>
+                <Box p={3} 
+                    display="flex" 
+                    flexDirection="column" 
+                    alignItems="center" 
+                    justifyContent="center"
+                    // minWidth="80%"
+                    pl={5}
+                    pr={5}
+                >
+                    <Typography variant="body1">
+                        Areas worked
+                    </Typography>
+                    <Box
+                        display="flex"
+                        flexDirection="row"
+                        flexWrap="wrap"
+                    >
+                        {   
+                            (sessionUIInfo !== null && sessionUIInfo.categoryNames.length > 0) ? 
+                                sessionUIInfo?.categoryNames.map((cat: string, i: number) => <Chip key={`lift_cat_chip-${i}`} label={cat} />)
+                            : <Typography variant="body2" p={1}>None yet</Typography>
+                        }
+                    </Box>
+                </Box>
+                </Card>
+            </Card>
+            </Box>
+        </Box>
+}
+
+function mapLiftInfoToLiftDisplayInfo(info: LiftUIInfo, i: number, liftUpdated: () => void) {
+    const weighted = "weighted" in info.sets;
+    const sets = (weighted ? info.sets.weighted : info.sets.unWeighted) as LiftSet[];
+    
+
+    return <LiftDisplay key={`lift_display_component_${info.name}_liftset_${i}`} 
+                exerciseId={info.exerciseId}
+                name={info.name} 
+                liftSets={sets} 
+                weighted={weighted} 
+                active={info.active} 
+                liftUpdatedCallback={liftUpdated} />   
+}

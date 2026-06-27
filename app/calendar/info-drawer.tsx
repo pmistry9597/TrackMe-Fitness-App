@@ -1,10 +1,12 @@
 import { Box, Button, Card, Chip, SwipeableDrawer, TextField, Typography } from "@mui/material";
 import { Event } from "./calendar";
 import dayjs from "dayjs";
+import { UUID } from "crypto";
 
 export type InfoDrawerProps = {
     selectedEvent: Event|null,
     setSelectedEvent: (event: Event|null) => void,
+    setViewingSessionId: (sessionId: UUID) => void,
 };
 
 export default function InfoDrawer(props: InfoDrawerProps) {
@@ -141,7 +143,16 @@ export default function InfoDrawer(props: InfoDrawerProps) {
 
             </Box>
 
-            <Button variant="contained" color="lifting">View Workout</Button>
+            <Button 
+                variant="contained" 
+                color="lifting"
+                onClick={() => {
+                    if (props.selectedEvent !== null) {
+                        props.setViewingSessionId(props.selectedEvent?.info.sessionId);
+                    }
+                }}
+            >
+                View Workout</Button>
 
         </Box>
     </SwipeableDrawer>

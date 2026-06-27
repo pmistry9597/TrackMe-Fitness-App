@@ -36,6 +36,9 @@ pub fn run() {
                 set_active_session,
                 get_active_session,
                 set_session_time,
+
+                get_calendar_session_id,
+                set_calendar_session_id,
                 
                 pull_menu_from_key,
             ])

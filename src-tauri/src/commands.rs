@@ -157,3 +157,15 @@ pub async fn set_session_time(duration: DurationUpdate, session_id: SessionId, d
 
     Ok(())
 }
+
+#[tauri::command]
+pub async fn get_calendar_session_id(data: State<'_, Mutex<AppData>>) -> Result<Option<SessionId>, String> {
+    let data = data.lock().unwrap();
+    Ok(data.calendar_session_id)
+}
+#[tauri::command]
+pub async fn set_calendar_session_id(session_id: Option<SessionId>, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
+    let mut data = data.lock().unwrap();
+    data.calendar_session_id = session_id;
+    Ok(())
+}

@@ -8,6 +8,7 @@ pub struct AppData {
     pub data_store: DataStore,
 
     pub active_session_id: Option<SessionId>,
+    pub calendar_session_id: Option<SessionId>, // If a session is being viewed within the calendar
 }
 
 impl AppData {
@@ -197,7 +198,7 @@ impl AppData {
                 .lift_categories(lift_categories)
                 .build().expect("Couldn't build data store??");
 
-        Self { data_store, active_session_id: None }
+        Self { data_store, active_session_id: None, calendar_session_id: None, }
     }
 
     // pub fn print_contents(&self) {
