@@ -1,5 +1,5 @@
 "use client"
-import { Backdrop, Box, Button, Card, Fab, Paper, Stack, Typography, useTheme } from "@mui/material";
+import { Backdrop, Box, Button, Card, Chip, Fab, Paper, Stack, Typography, useTheme } from "@mui/material";
 import { MobileDateTimePicker } from '@mui/x-date-pickers/MobileDateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -94,7 +94,7 @@ export default function Home() {
                 <Card sx={{width: "100%", p: 3}}>
                     <Box display="flex" flexDirection="row" justifyContent="center">
                         <QueryBuilderIcon />
-                        <Typography ml={2}>Duration</Typography>
+                        <Typography variant="h6" ml={2}>Duration</Typography>
                     </Box>
                     <Box pt={2} display="flex" flexDirection="column" alignItems="center">                    
                     <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -179,30 +179,56 @@ export default function Home() {
             </Box>
 
             <Box sx={{mb: "100px", width: "100%"}}>
-                <Card sx={{width: "100%", p: 4, display: "flex", flexDirection: "column"}}>
-                    <Box display="flex" flexDirection="row" justifyContent="center">
-                        <InfoIcon sx={{mr: 2}} />
-                        <Typography textAlign="center">Workout Summary</Typography>
-                    </Box>
-                    <Box sx={{pt: 2, display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-around", height: "100%"}}>
-                        <Box sx={{borderRadius: "10px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "left"}}>
-                            <Box padding={1} pl={3}>
-                                <Typography variant="h4" fontWeight={500}>
-                                    { sessionUIInfo?.liftCount }
-                                </Typography>
-                            </Box>
-                            <Box><Typography variant="subtitle2">lifts completed</Typography></Box>
+            <Card sx={{width: "100%", p: 4, display: "flex", flexDirection: "column", alignItems: "center"}}>
+                <Box display="flex" flexDirection="row" justifyContent="center">
+                    <InfoIcon sx={{mr: 2}} />
+                    <Typography textAlign="center" variant="h6">Workout Summary</Typography>
+                </Box>
+                <Box sx={{pt: 2, display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-around", height: "100%"}}>
+                    <Box sx={{borderRadius: "10px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "left"}}>
+                        <Box padding={1} pl={3}>
+                            <Typography variant="h4" fontWeight={500}>
+                                { sessionUIInfo?.liftCount }
+                            </Typography>
                         </Box>
-                        <Box flexDirection="column" alignItems="center">
-                            <Box padding={1}><Typography fontFamily="Orbitron" variant="h4">
-                                { 
-                                    sessionUIInfo ? dayjs.duration(sessionUIInfo.timeDeltaMs).format("HH:mm") : "00:00"
-                                }
-                            </Typography></Box>
-                            <Box><Typography variant="subtitle2" align="center">Workout duration</Typography></Box>
-                        </Box>
+                        <Box><Typography variant="subtitle2">lifts completed</Typography></Box>
                     </Box>
+                    <Box flexDirection="column" alignItems="center">
+                        <Box padding={1}><Typography fontFamily="Orbitron" variant="h4">
+                            { 
+                                sessionUIInfo ? dayjs.duration(sessionUIInfo.timeDeltaMs).format("HH:mm") : "00:00"
+                            }
+                        </Typography></Box>
+                        <Box><Typography variant="subtitle2" align="center">Workout duration</Typography></Box>
+                    </Box>
+                </Box>
+                <Card sx={{bgcolor: "InfoBackground", mt: 3}}>
+                <Box p={3} 
+                    display="flex" 
+                    flexDirection="column" 
+                    alignItems="center" 
+                    justifyContent="center"
+                    // minWidth="80%"
+                    pl={5}
+                    pr={5}
+                >
+                    <Typography variant="body1">
+                        Areas worked
+                    </Typography>
+                    <Box
+                        display="flex"
+                        flexDirection="row"
+                        flexWrap="wrap"
+                    >
+                        {   
+                            (sessionUIInfo !== null && sessionUIInfo.categoryNames.length > 0) ? 
+                                sessionUIInfo?.categoryNames.map((cat: string, i: number) => <Chip key={`lift_cat_chip-${i}`} label={cat} />)
+                            : <Typography variant="body2" p={1}>None yet</Typography>
+                        }
+                    </Box>
+                </Box>
                 </Card>
+            </Card>
             </Box>
         </Box>
 }
