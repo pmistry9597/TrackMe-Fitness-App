@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use chrono::DateTime;
 use uuid::Uuid;
 
-use crate::data::{CategoryMember, DataStore, DataStoreBuilder, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSetUnWeightedBuilder, LiftSets, LiftType, LiftTypeId, LiftUIInfo, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionInfo};
+use crate::data::{CategoryMember, DataStore, DataStoreBuilder, Duration, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSetUnWeightedBuilder, LiftSets, LiftType, LiftTypeId, LiftUIInfo, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionInfo};
 
 pub struct AppData {
     pub data_store: DataStore,
@@ -150,22 +150,28 @@ impl AppData {
                 lift_info_ids: vec![
                     single_pull_up_info.exercise_id
                 ],
-                start: Some(DateTime::parse_from_rfc3339("2026-06-09T10:00:00Z").expect("Cannot parse start time?").into()),
-                end: Some(DateTime::parse_from_rfc3339("2026-06-09T13:00:00Z").expect("Cannot parse end time?").into()),
+                duration: Duration {
+                    start: Some(DateTime::parse_from_rfc3339("2026-06-09T10:00:00Z").expect("Cannot parse start time?").into()),
+                    end: Some(DateTime::parse_from_rfc3339("2026-06-09T13:00:00Z").expect("Cannot parse end time?").into()),
+                },
             },
             SessionInfo {
                 session_id: SessionId(Uuid::now_v7()),
                 lift_info_ids: vec![],
-                start: Some(DateTime::parse_from_rfc3339("2026-06-12T12:00:00Z").expect("Cannot parse start time?").into()),
-                end: Some(DateTime::parse_from_rfc3339("2026-06-12T16:00:00Z").expect("Cannot parse end time?").into()),
+                duration: Duration {
+                    start: Some(DateTime::parse_from_rfc3339("2026-06-12T12:00:00Z").expect("Cannot parse start time?").into()),
+                    end: Some(DateTime::parse_from_rfc3339("2026-06-12T16:00:00Z").expect("Cannot parse end time?").into()),
+                },
             },
 
             // TODO: remove following "default" session
             SessionInfo {
                 session_id: default_session_id,
                 lift_info_ids: vec![],
-                start: Some(DateTime::parse_from_rfc3339("2026-06-04T12:00:00Z").expect("Cannot parse start time?").into()),
-                end: Some(DateTime::parse_from_rfc3339("2026-06-06T16:00:00Z").expect("Cannot parse end time?").into()),
+                duration: Duration {
+                    start: Some(DateTime::parse_from_rfc3339("2026-06-04T12:00:00Z").expect("Cannot parse start time?").into()),
+                    end: Some(DateTime::parse_from_rfc3339("2026-06-06T16:00:00Z").expect("Cannot parse end time?").into()),
+                },
             },
         ];
         let lift_infos = HashMap::from([
@@ -233,7 +239,7 @@ impl AppData {
         if let Some(active_session_id) = self.active_session_id {
             let incomplete = {
                 let session = active_session_id.resolve(&self.data_store).expect("Cannot find session id??");
-                session.start.is_none() || session.end.is_none()
+                session.duration.start.is_none() || session.duration.end.is_none()
             };
             if incomplete {
                 println!("Deleting session: {:?}", active_session_id);

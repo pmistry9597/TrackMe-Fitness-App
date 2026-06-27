@@ -16,7 +16,12 @@ import { SelectWorkout } from "./select_workout";
 import { LiftUIInfo, LiftSet, SessionUIInfo, DurationUpdate } from "@/types/core_types";
 import { UUID } from "crypto";
 import dayjs from "dayjs";
+import duration from 'dayjs/plugin/duration'; 
+import relativeTime from 'dayjs/plugin/relativeTime'; 
 import { useRouter } from "next/navigation";
+
+dayjs.extend(duration); 
+dayjs.extend(relativeTime);
 
 export default function Home() {
     const router = useRouter();
@@ -26,9 +31,9 @@ export default function Home() {
 
     const [backdropOpen, setBackDropOpen] = useState(false);
 
-    const [retrieveLiftInfos, setRetrieveLiftInfos] = useState(false);
-    function liftUpdated() {
-        setRetrieveLiftInfos(retrieveLiftInfos => !retrieveLiftInfos)
+    const [infosUpdated, setInfosUpdated] = useState(false);
+    function infoUpdatedCallback() {
+        setInfosUpdated(infosUpdated => !infosUpdated)
     }
     const [liftInfos, setLiftInfos] = useState<LiftUIInfo[]>();
 
@@ -52,7 +57,7 @@ export default function Home() {
             }
         }
         load();
-    }, [])
+    }, [infosUpdated])
 
     // Pulling workouts from rust core
     useEffect(() => {
@@ -68,7 +73,7 @@ export default function Home() {
             }
         }
         load();
-    }, [retrieveLiftInfos, sessionUIInfo?.sessionId]);
+    }, [infosUpdated, sessionUIInfo?.sessionId]);
 
     return <Box sx={{background: `linear-gradient(225deg, ${workoutColor} 60%, ${secondaryBgColor})`, 
                 width: '100%', minHeight: "100vh", zIndex: 100, 
@@ -98,6 +103,10 @@ export default function Home() {
                                 value={workoutStartTime} 
                                 onChange={(newVal) => {
                                     setWorkoutStartTime(dayjs(newVal));
+                                    
+                                    // infoUpdatedCallback();
+                                }}
+                                onClose={() => {
                                     let durationUpdate: DurationUpdate = {
                                         startRfc3339: workoutStartTime.toISOString(),
                                         // endRfc3339: null,
@@ -106,6 +115,7 @@ export default function Home() {
                                         duration: durationUpdate,
                                         sessionId: sessionUIInfo?.sessionId,
                                     });
+                                    infoUpdatedCallback();
                                 }}
                             />
                         <MobileDateTimePicker 
@@ -113,6 +123,11 @@ export default function Home() {
                                 value={workoutEndTime} 
                                 onChange={(newVal) => {
                                     setWorkoutEndTime(dayjs(newVal));
+                                    
+                                    // infoUpdatedCallback();
+                                    // console.log("times: ", workoutStartTime.toDate().toISOString(), workoutEndTime.toDate().toISOString())
+                                }}
+                                onClose={() => {
                                     let durationUpdate: DurationUpdate = {
                                         // startRfc3339: null,
                                         endRfc3339: workoutEndTime.toISOString(),
@@ -121,7 +136,7 @@ export default function Home() {
                                         duration: durationUpdate,
                                         sessionId: sessionUIInfo?.sessionId,
                                     });
-                                    // console.log("times: ", workoutStartTime.toDate().toISOString(), workoutEndTime.toDate().toISOString())
+                                    infoUpdatedCallback();
                                 }}
                             />
                     </LocalizationProvider>
@@ -130,7 +145,7 @@ export default function Home() {
             </Box>
 
             <Stack direction="column" spacing="5px" height="100%" margin={3} width="100%">
-                {liftInfos?.map((info, i) => mapLiftInfoToLiftDisplayInfo(info, i, liftUpdated))}
+                {liftInfos?.map((info, i) => mapLiftInfoToLiftDisplayInfo(info, i, infoUpdatedCallback))}
             </Stack>
 
             <Box display="flex" flexDirection="row" justifyContent="end" width="100%"
@@ -155,7 +170,7 @@ export default function Home() {
                         {
                             (sessionUIInfo !== null) ? <SelectWorkout 
                                 closeBackdropCallback={() => setBackDropOpen(false)} 
-                                liftUpdatedCallback={liftUpdated}
+                                liftUpdatedCallback={infoUpdatedCallback}
                                 sessionId={sessionUIInfo.sessionId}
                                 /> : <></>
                         }
@@ -169,13 +184,21 @@ export default function Home() {
                         <InfoIcon sx={{mr: 2}} />
                         <Typography textAlign="center">Workout Summary</Typography>
                     </Box>
-                    <Box sx={{pt: 2, display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: "100%"}}>
+                    <Box sx={{pt: 2, display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-around", height: "100%"}}>
                         <Box sx={{borderRadius: "10px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "left"}}>
-                            <Box padding={1} pl={3}><Typography variant="h4" fontWeight={500}>2</Typography></Box>
-                            <Box><Typography variant="subtitle2">workouts completed</Typography></Box>
+                            <Box padding={1} pl={3}>
+                                <Typography variant="h4" fontWeight={500}>
+                                    { sessionUIInfo?.liftCount }
+                                </Typography>
+                            </Box>
+                            <Box><Typography variant="subtitle2">lifts completed</Typography></Box>
                         </Box>
                         <Box flexDirection="column" alignItems="center">
-                            <Box padding={1}><Typography fontFamily="Orbitron" variant="h4">02:17:35</Typography></Box>
+                            <Box padding={1}><Typography fontFamily="Orbitron" variant="h4">
+                                { 
+                                    sessionUIInfo ? dayjs.duration(sessionUIInfo.timeDeltaMs).format("HH:mm") : "00:00"
+                                }
+                            </Typography></Box>
                             <Box><Typography variant="subtitle2" align="center">Workout duration</Typography></Box>
                         </Box>
                     </Box>

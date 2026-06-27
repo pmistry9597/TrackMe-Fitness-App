@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 
@@ -37,6 +37,7 @@ pub struct SessionUIInfo {
     lift_count: i32,
     set_count: i32,
     category_names: Vec<String>,
+    time_delta_ms: i64,
 }
 
 impl SessionUIInfo {
@@ -75,11 +76,12 @@ impl SessionUIInfo {
         Self {
             session_id: session_info.session_id.clone(),
             lift_info_ids: session_info.lift_info_ids.clone(),
-            start: session_info.start,
-            end: session_info.end,
+            start: session_info.duration.start,
+            end: session_info.duration.end,
             lift_count,
             set_count,
             category_names,
+            time_delta_ms: session_info.duration.generate_duration().or(Some(TimeDelta::zero())).unwrap().num_milliseconds(),
         }
     }
 }

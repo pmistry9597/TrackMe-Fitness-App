@@ -37,6 +37,7 @@ export type SessionUIInfo = {
     liftCount: number,
     setCount: number,
     categoryNames: string[],
+    timeDeltaMs: number,
 };
 
 export type LiftUIInfoInput = {

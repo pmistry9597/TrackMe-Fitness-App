@@ -4,7 +4,7 @@ use uuid::Uuid;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::data::CategoryMember::{AnotherCategory, Leaf};
-use crate::data::{AddIdOnSource, DurationUpdate, ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, SessionId, SessionInfo, SessionUIInfo};
+use crate::data::{AddIdOnSource, Duration, DurationUpdate, ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, SessionId, SessionInfo, SessionUIInfo};
 
 use crate::app_data::AppData;
 
@@ -101,8 +101,10 @@ pub async fn add_session(data: State<'_, Mutex<AppData>>) -> Result<SessionId, S
     let session_info = SessionInfo {
         session_id: new_session_id,
         lift_info_ids: vec![],
-        start: None,
-        end: None,
+        duration: Duration{
+            start: None,
+            end: None,
+        },
     };
     new_session_id.add_to_source(session_info, &mut data.data_store);
 
@@ -145,10 +147,10 @@ pub async fn set_session_time(duration: DurationUpdate, session_id: SessionId, d
             let mut data = data.lock().unwrap();
             let session = session_id.resolve_mut(&mut data.data_store).expect("Could not find session id??");
             if let Some(_) = start_time {
-                session.start = start_time;
+                session.duration.start = start_time;
             }
             if let Some(_) = end_time {
-                session.end = end_time;
+                session.duration.end = end_time;
             }
         },
     };

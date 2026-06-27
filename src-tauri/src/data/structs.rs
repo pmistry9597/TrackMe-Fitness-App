@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use chrono::{ DateTime, Utc };
+use chrono::{ DateTime, TimeDelta, Utc };
 
 use crate::data::{LiftSets};
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
@@ -10,13 +10,29 @@ pub struct LiftTypeId(pub Uuid);
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
 pub struct SessionId(pub Uuid);
 
+#[derive(Debug, Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Duration {
+    pub start: Option<DateTime<Utc>>,
+    pub end: Option<DateTime<Utc>>,
+}
+impl Duration {
+    pub fn generate_duration(&self) -> Option<TimeDelta> {
+        match (self.start, self.end) {
+            (None, None) | (None, Some(_)) | (Some(_), None) => None,
+            (Some(start_time), Some(end_time)) => {
+                Some(end_time - start_time)
+            },
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct SessionInfo {
     pub session_id: SessionId,
     pub lift_info_ids: Vec<ExerciseId>, // All lifts part of this session in order
-    // TODO: change below to use TimeInterval or whatever custom time range object we choose to use
-    pub start: Option<DateTime<Utc>>,
-    pub end: Option<DateTime<Utc>>,
+    
+    pub duration: Duration,
 }
 
 // Categories section
