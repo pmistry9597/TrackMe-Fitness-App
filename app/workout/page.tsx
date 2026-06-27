@@ -5,6 +5,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import QueryBuilderIcon from '@mui/icons-material/QueryBuilder';
+import InfoIcon from '@mui/icons-material/Info';
 import AddIcon from '@mui/icons-material/Add';
 import '@fontsource/orbitron/400.css';
 import '@fontsource/orbitron/700.css';
@@ -164,7 +165,10 @@ export default function Home() {
 
             <Box sx={{mb: "100px", width: "100%"}}>
                 <Card sx={{width: "100%", p: 4, display: "flex", flexDirection: "column"}}>
-                    <Typography textAlign="center">Workout Summary</Typography>
+                    <Box display="flex" flexDirection="row" justifyContent="center">
+                        <InfoIcon sx={{mr: 2}} />
+                        <Typography textAlign="center">Workout Summary</Typography>
+                    </Box>
                     <Box sx={{pt: 2, display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: "100%"}}>
                         <Box sx={{borderRadius: "10px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "left"}}>
                             <Box padding={1} pl={3}><Typography variant="h4" fontWeight={500}>2</Typography></Box>

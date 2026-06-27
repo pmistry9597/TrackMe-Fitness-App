@@ -5,6 +5,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useState } from "react";
 import { UUID } from "crypto";
 import { SessionUIInfo } from "@/types/core_types";
+import InfoDrawer from "./info-drawer";
 
 export default function Home() {
     const [sessionIds, setSessionIds] = useState<UUID[]>([]);
@@ -41,9 +42,18 @@ export default function Home() {
         load();
     }, [sessionIds])
 
+    const [selectedEvent, setSelectedEvent] = useState<Event|null>(null);
+
     return <Box sx={{width: '100%', minHeight: "100vh", zIndex: 100, 
                 padding: "20px", 
                 display: "flex", flexDirection: "column", alignItems: "center"}}>
-        <MaterialCalendar events={events} />
+        <MaterialCalendar 
+            events={events} 
+            setSelectedEvent={setSelectedEvent}
+        />
+        <InfoDrawer
+            selectedEvent={selectedEvent}
+            setSelectedEvent={setSelectedEvent}
+        />
     </Box>
 }

@@ -25,3 +25,19 @@ declare module '@mui/material/CircularProgress' {
         bjj: true;
     }
 }
+
+declare module '@mui/material/Chip' {
+    interface ChipPropsColorOverrides {
+        running: true;
+        lifting: true;
+        bjj: true;
+    }
+}
+
+declare module '@mui/material/Button' {
+    interface ButtonPropsColorOverrides {
+        running: true;
+        lifting: true;
+        bjj: true;
+    }
+}

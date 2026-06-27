@@ -5,9 +5,9 @@ import { ReactNode } from "react";
 const theme = createTheme({
     palette: {
         mode: "dark",
-        running: { main: "#c84670" },
-        bjj: { main: "#c7de4c" },
-        lifting: { main: "#93a8e1" },
+        running: { main: "#c84670", contrastText: '#fff', },
+        bjj: { main: "#c7de4c", contrastText: '#fff', },
+        lifting: { main: "#93a8e1", contrastText: '#fff', },
         appSecondary: { main: "#f500d7" },
     },
     components: {

@@ -8,8 +8,7 @@ import { enUS } from 'date-fns/locale/en-US';
 import { isSameDay } from 'date-fns';
 
 // MUI Core Components
-import { 
-  Card, 
+import {  
   Button, 
   ButtonGroup, 
   Typography, 
@@ -29,6 +28,7 @@ import TodayIcon from '@mui/icons-material/Today';
 // Import base structural styles (Theming overrides are injected below)
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import React, { Children, useEffect, useMemo, useState } from 'react';
+import { Dayjs } from 'dayjs';
 
 // 1. Configure localizer using date-fns
 const locales = { 'en-US': enUS };
@@ -128,9 +128,10 @@ export type Event = {
 };
 type MuiCalendarProps = {
   events: Event[],
+  setSelectedEvent: (event: Event) => void,
 };
 
-export default function MaterialCalendar({ events }: MuiCalendarProps) {
+export default function MaterialCalendar({ events, setSelectedEvent }: MuiCalendarProps) {
   const theme = useTheme();
 
   const titleToColorMap: Record<string, string> = useMemo(() => {
@@ -260,6 +261,9 @@ export default function MaterialCalendar({ events }: MuiCalendarProps) {
       <Box sx={calendarStyles}>
         <Calendar
           localizer={localizer}
+          onSelectEvent={(event) => {
+            setSelectedEvent(event);
+          }}
           events={events}
           startAccessor="start"
           endAccessor="end"
@@ -271,10 +275,6 @@ export default function MaterialCalendar({ events }: MuiCalendarProps) {
             eventTimeRangeFormat: () => '',
             timeGutterFormat: () => '',
           }}
-
-          // formats={{
-          //   timeGutterFormat: () => ''
-          // }}
           step={120}
           timeslots={1}
           // min={minTime} // Start grid at 8 AM

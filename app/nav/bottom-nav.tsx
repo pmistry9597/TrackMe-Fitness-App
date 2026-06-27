@@ -64,7 +64,7 @@ export default function BottomNav() {
     const bottomDialDistance = (activeSessionId === null) ? 90 : 10;
 
     return (
-        <Box sx={{bgcolor: 'background.paper', width: '100%', zIndex: 100, padding: "20px", position: 'fixed', bottom: 0, left: 0, right: 0 }}>
+        <Box sx={{bgcolor: 'background.paper', width: '100%', zIndex: 10000, padding: "20px", position: 'fixed', bottom: 0, left: 0, right: 0 }}>
             <BottomNavigation sx={{bgcolor: 'background.paper'}}>
                 <BottomNavigationAction
                     label="Dashboard"
