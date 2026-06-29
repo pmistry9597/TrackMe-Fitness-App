@@ -47,7 +47,7 @@ export default function Home() {
                             end: new Date(info.end),
                             sessionId: info.sessionId,
                             
-                            info: {
+                            sessionEventType: {
                                 lift: {
                                     
                                     liftCount: liftInfo?.liftCount,

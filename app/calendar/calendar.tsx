@@ -128,7 +128,7 @@ export type Event = {
   allDay?: boolean;
   sessionId: UUID,
 
-  info: SessionEventInfo;
+  sessionEventType: SessionEventInfo;
 };
 export type SessionEventInfo = {
   lift?: {
