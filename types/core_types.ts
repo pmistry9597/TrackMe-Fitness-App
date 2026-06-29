@@ -49,3 +49,22 @@ export type SessionUiType =  {
 export type LiftUIInfoInput = {
     liftTypeId: UUID,
 };
+
+export type SessionCalendarEvent = {
+  title: string;
+  start: Date;
+  end: Date;
+  allDay?: boolean;
+  sessionId: UUID,
+
+  sessionEventType: SessionEventInfo;
+};
+export type SessionEventInfo = {
+  lift?: {
+    // sessionId: UUID,
+    liftCount: number,
+    setCount: number,
+    categoryNames: string[],
+  },
+  run?: {  },
+};

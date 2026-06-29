@@ -30,6 +30,7 @@ import 'react-big-calendar/lib/css/react-big-calendar.css';
 import React, { Children, useEffect, useMemo, useState } from 'react';
 import { Dayjs } from 'dayjs';
 import { UUID } from 'crypto';
+import { SessionCalendarEvent } from '@/types/core_types';
 
 // 1. Configure localizer using date-fns
 const locales = { 'en-US': enUS };
@@ -121,28 +122,9 @@ const MaterialToolbar = (setLabel: (newLabel: string) => void,
 };
 
 // 3. Main Calendar Component
-export type Event = {
-  title: string;
-  start: Date;
-  end: Date;
-  allDay?: boolean;
-  sessionId: UUID,
-
-  sessionEventType: SessionEventInfo;
-};
-export type SessionEventInfo = {
-  lift?: {
-    // sessionId: UUID,
-    liftCount: number,
-    setCount: number,
-    categoryNames: string[],
-  },
-  run?: {  },
-};
-
 type MuiCalendarProps = {
-  events: Event[],
-  setSelectedEvent: (event: Event) => void,
+  events: SessionCalendarEvent[],
+  setSelectedEvent: (event: SessionCalendarEvent) => void,
 };
 
 export default function MaterialCalendar({ events, setSelectedEvent }: MuiCalendarProps) {
@@ -157,7 +139,7 @@ export default function MaterialCalendar({ events, setSelectedEvent }: MuiCalend
   }, []);
 
   // Custom Event Element styling adhering to Material Design surfaces
-  const eventStyleGetter = (event: Event, _start: Date, _end: Date, _isSelected: boolean) => {
+  const eventStyleGetter = (event: SessionCalendarEvent, _start: Date, _end: Date, _isSelected: boolean) => {
     const bgcolor = titleToColorMap[event.title];
 
     return {
@@ -284,7 +266,7 @@ export default function MaterialCalendar({ events, setSelectedEvent }: MuiCalend
           // defaultView={Views.WEEK}
           view={view}
           views={[Views.MONTH, Views.WEEK, Views.DAY]}
-          eventPropGetter={eventStyleGetter as EventPropGetter<Event>}
+          eventPropGetter={eventStyleGetter as EventPropGetter<SessionCalendarEvent>}
           formats={{
             eventTimeRangeFormat: () => '',
             timeGutterFormat: () => '',
@@ -307,7 +289,7 @@ export default function MaterialCalendar({ events, setSelectedEvent }: MuiCalend
     </Box>
 }
 
-const CustomDateCellWrapper = (props: { events: Event[], dateCellProps: DateCellWrapperProps, view: View }) => {
+const CustomDateCellWrapper = (props: { events: SessionCalendarEvent[], dateCellProps: DateCellWrapperProps, view: View }) => {
   const { children, value } = props.dateCellProps;
   const events = props.events;
 

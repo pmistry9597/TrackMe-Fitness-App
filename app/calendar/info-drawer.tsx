@@ -1,11 +1,11 @@
 import { Box, Button, Card, Chip, SwipeableDrawer, TextField, Typography } from "@mui/material";
-import { Event } from "./calendar";
 import dayjs from "dayjs";
 import { UUID } from "crypto";
+import { SessionCalendarEvent } from "@/types/core_types";
 
 export type InfoDrawerProps = {
-    selectedEvent: Event|null,
-    setSelectedEvent: (event: Event|null) => void,
+    selectedEvent: SessionCalendarEvent|null,
+    setSelectedEvent: (event: SessionCalendarEvent|null) => void,
     setViewingSessionId: (sessionId: UUID) => void,
 };
 

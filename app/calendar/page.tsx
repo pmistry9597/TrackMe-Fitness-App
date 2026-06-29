@@ -1,10 +1,10 @@
 "use client"
 import { Box } from "@mui/material";
-import MaterialCalendar, { Event } from "./calendar";
+import MaterialCalendar from "./calendar";
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useState } from "react";
 import { UUID } from "crypto";
-import { SessionUIInfo } from "@/types/core_types";
+import { SessionCalendarEvent, SessionUIInfo } from "@/types/core_types";
 import InfoDrawer from "./info-drawer";
 import LiftSessionComponent from "../workout/lift-session-component";
 
@@ -26,7 +26,7 @@ export default function Home() {
     }
 
     // Kept separate from above as SessionIds will likely change based on current calendar view.
-    const [events, setEvents] = useState<Event[]>([]);
+    const [events, setEvents] = useState<SessionCalendarEvent[]>([]);
     const [eventMap, setEventMap] = useState<Record<UUID, number>>({})
     useEffect(() => {
         async function loadOnId(sessionId: UUID) {
@@ -34,7 +34,7 @@ export default function Home() {
                     .catch((err) => console.log(`Error from rust core: ${err}`)) as SessionUIInfo;
         }
         async function load() {
-            let data: Event[] = [];
+            let data: SessionCalendarEvent[] = [];
             for (const sessionId of sessionIds) {
                 let info = await loadOnId(sessionId);
                 if (info.start !== null && info.end !== null) { // Sometimes session is uninitialized, ie when dates are not established
@@ -67,7 +67,7 @@ export default function Home() {
         load();
     }, [sessionIds, updateFlag])
 
-    const [selectedEvent, setSelectedEvent] = useState<Event|null>(null);
+    const [selectedEvent, setSelectedEvent] = useState<SessionCalendarEvent|null>(null);
 
     // This is set to show a lift session in detail:
     const [viewingSessionId, setViewingSessionId] = useState<UUID|null>(null);
