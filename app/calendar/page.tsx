@@ -4,7 +4,7 @@ import MaterialCalendar from "./calendar";
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useState } from "react";
 import { UUID } from "crypto";
-import { SessionCalendarEvent, SessionUIInfo } from "@/types/core_types";
+import { SessionCalendarEvent } from "@/types/core_types";
 import InfoDrawer from "./info-drawer";
 import LiftSessionComponent from "../workout/lift-session-component";
 
@@ -29,36 +29,17 @@ export default function Home() {
     const [events, setEvents] = useState<SessionCalendarEvent[]>([]);
     const [eventMap, setEventMap] = useState<Record<UUID, number>>({})
     useEffect(() => {
-        async function loadOnId(sessionId: UUID) {
-            return await invoke('get_session_ui_info', { sessionId })
-                    .catch((err) => console.log(`Error from rust core: ${err}`)) as SessionUIInfo;
+        async function loadSessionEventInfo(sessionId: UUID) {
+            return await invoke<SessionCalendarEvent>('generate_session_event_info', { sessionId })
+                    .catch((err) => console.log(`Error from rust core: ${err}`)) as SessionCalendarEvent;
         }
         async function load() {
             let data: SessionCalendarEvent[] = [];
             for (const sessionId of sessionIds) {
-                let info = await loadOnId(sessionId);
-                if (info.start !== null && info.end !== null) { // Sometimes session is uninitialized, ie when dates are not established
-                    if (info.sessionUiType.lift !== undefined) {
-                        // console.log("info:", info)
-                        const liftInfo = info.sessionUiType.lift;
-                        data.push({
-                            title: "Lift",
-                            start: new Date(info.start),
-                            end: new Date(info.end),
-                            sessionId: info.sessionId,
-                            
-                            sessionEventType: {
-                                lift: {
-                                    
-                                    liftCount: liftInfo?.liftCount,
-                                    setCount: liftInfo?.setCount,
-                                    categoryNames: liftInfo?.categoryNames,
-                                }
-                            },
-                        });
-                    }
-                    
-                }
+                const sessionEvent = await loadSessionEventInfo(sessionId);
+                sessionEvent.start = new Date(sessionEvent.start);
+                sessionEvent.end = new Date(sessionEvent.end);
+                data.push(sessionEvent);
             }
             setEvents(data);
 

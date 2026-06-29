@@ -39,6 +39,7 @@ pub fn run() {
 
                 get_calendar_session_id,
                 set_calendar_session_id,
+                generate_session_event_info,
                 
                 pull_menu_from_key,
             ])

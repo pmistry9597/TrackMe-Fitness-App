@@ -143,9 +143,9 @@ impl AppData {
                                 .build().unwrap()
                         ])
                     };
-        
-        let default_session_id = SessionId(Uuid::now_v7());
+
         let session_infos = vec![
+            // Lifts
             SessionInfo {
                 session_id: SessionId(Uuid::now_v7()),
                 session_type: SessionType::Lift { 
@@ -169,15 +169,21 @@ impl AppData {
                 },
             },
 
-            // TODO: remove following "default" session
+            // Runs
             SessionInfo {
-                session_id: default_session_id,
-                session_type: SessionType::Lift{
-                    lift_info_ids: vec![],
-                },
+                session_id: SessionId(Uuid::now_v7()),
+                session_type: SessionType::Run { distance: None, },
                 duration: Duration {
-                    start: Some(DateTime::parse_from_rfc3339("2026-06-04T12:00:00Z").expect("Cannot parse start time?").into()),
-                    end: Some(DateTime::parse_from_rfc3339("2026-06-06T16:00:00Z").expect("Cannot parse end time?").into()),
+                    start: Some(DateTime::parse_from_rfc3339("2026-06-08T10:00:00Z").expect("Cannot parse start time?").into()),
+                    end: Some(DateTime::parse_from_rfc3339("2026-06-08T10:30:00Z").expect("Cannot parse end time?").into()),
+                },
+            },
+            SessionInfo {
+                session_id: SessionId(Uuid::now_v7()),
+                session_type: SessionType::Run { distance: Some(5.6), },
+                duration: Duration {
+                    start: Some(DateTime::parse_from_rfc3339("2026-06-13T10:00:00Z").expect("Cannot parse start time?").into()),
+                    end: Some(DateTime::parse_from_rfc3339("2026-06-13T10:30:00Z").expect("Cannot parse end time?").into()),
                 },
             },
         ];

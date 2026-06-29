@@ -1,7 +1,8 @@
-import { Box, Button, Card, Chip, SwipeableDrawer, TextField, Typography } from "@mui/material";
+import { Box, Button, Card, Chip, SwipeableDrawer, TextField, Typography, useTheme } from "@mui/material";
 import dayjs from "dayjs";
 import { UUID } from "crypto";
 import { SessionCalendarEvent } from "@/types/core_types";
+import { useMemo } from "react";
 
 export type InfoDrawerProps = {
     selectedEvent: SessionCalendarEvent|null,
@@ -10,6 +11,20 @@ export type InfoDrawerProps = {
 };
 
 export default function InfoDrawer(props: InfoDrawerProps) {
+    const theme = useTheme();
+    const titleToColorMap: Record<string, "running" | "lifting" | "bjj"> = useMemo(() => {
+        return {
+            "Run" : "running",
+            "Lift" : "lifting",
+            "BJJ" : "bjj",
+        }
+    }, []);
+    const color = useMemo(() => {
+        if (props.selectedEvent !== null) {
+            return titleToColorMap[props.selectedEvent?.title];
+        }
+    }, [props.selectedEvent?.title])
+
     return <SwipeableDrawer
         anchor="bottom"
         open={props.selectedEvent !== null}
@@ -38,7 +53,7 @@ export default function InfoDrawer(props: InfoDrawerProps) {
             alignItems="center"
         >
             <Box flexDirection="row" display="flex" alignItems="center" justifyContent="center">
-                <Chip label="Lift" color="lifting" size="medium" sx={{
+                <Chip label={props.selectedEvent?.title} color={color} size="medium" sx={{
                     '& .MuiChip-label': { fontSize: '1.2rem' }
                 }}/>
                 <Typography variant="h5" ml={1}>
@@ -83,69 +98,13 @@ export default function InfoDrawer(props: InfoDrawerProps) {
                 </Card>
             </Box>
 
-
-            <Box 
-                display="grid" 
-                gridTemplateColumns="repeat(2, 1fr)" 
-                gap="2px" 
-                gridAutoFlow="column"
-                gridAutoColumns="minmax(150px, 1fr)"
-                justifyItems="center"
-                alignItems="center"
-                mt={1}
-                mb={2}
-            >
-                <Box>
-                    <Card>
-                    <Box p={3} display="flex" flexDirection="row" alignItems="center" justifyContent="center">
-                        <Typography variant="h6" p={1}>
-                            { props.selectedEvent?.sessionEventType.lift?.liftCount }
-                        </Typography>
-                        <Typography variant="body2">
-                            Lifts Performed
-                        </Typography>
-                    </Box>
-                    </Card>
-                    <Card sx={{mt: 1}}>
-                    <Box p={3} display="flex" flexDirection="row" alignItems="center" justifyContent="center">
-                        <Typography variant="h6" p={1}>
-                            { props.selectedEvent?.sessionEventType.lift?.setCount }
-                        </Typography>
-                        <Typography variant="body2">
-                            Sets Finished
-                        </Typography>
-                    </Box>
-                    </Card>
-                </Box>
-
-                <Card>
-                <Box p={3} 
-                    display="flex" 
-                    flexDirection="column" 
-                    alignItems="center" 
-                    justifyContent="center"
-                    minWidth="100%"
-                >
-                    <Typography variant="body1">
-                        Areas worked
-                    </Typography>
-                    <Box
-                        display="flex"
-                        flexDirection="row"
-                        flexWrap="wrap"
-                    >
-                        {
-                            props.selectedEvent?.sessionEventType.lift?.categoryNames.map((cat: string, i: number) => <Chip key={`lift_cat_chip-${i}`} label={cat} />)
-                        }
-                    </Box>
-                </Box>
-                </Card>
-
-            </Box>
+            {
+                renderStats(props)
+            }
 
             <Button 
                 variant="contained" 
-                color="lifting"
+                color={color}
                 onClick={() => {
                     if (props.selectedEvent !== null) {
                         props.setViewingSessionId(props.selectedEvent?.sessionId);
@@ -156,4 +115,100 @@ export default function InfoDrawer(props: InfoDrawerProps) {
 
         </Box>
     </SwipeableDrawer>
+}
+
+function renderStats(props: InfoDrawerProps) {
+    if (props.selectedEvent === null) {
+        return <></>
+    }
+    else if (props.selectedEvent.sessionEventType.lift !== undefined) {
+        return <Box 
+                    display="grid" 
+                    gridTemplateColumns="repeat(2, 1fr)" 
+                    gap="2px" 
+                    gridAutoFlow="column"
+                    gridAutoColumns="minmax(150px, 1fr)"
+                    justifyItems="center"
+                    alignItems="center"
+                    mt={1}
+                    mb={2}
+                >
+                    <Box>
+                        <Card>
+                        <Box p={3} display="flex" flexDirection="row" alignItems="center" justifyContent="center">
+                            <Typography variant="h6" p={1}>
+                                { props.selectedEvent?.sessionEventType.lift?.liftCount }
+                            </Typography>
+                            <Typography variant="body2">
+                                Lifts Performed
+                            </Typography>
+                        </Box>
+                        </Card>
+                        <Card sx={{mt: 1}}>
+                        <Box p={3} display="flex" flexDirection="row" alignItems="center" justifyContent="center">
+                            <Typography variant="h6" p={1}>
+                                { props.selectedEvent?.sessionEventType.lift?.setCount }
+                            </Typography>
+                            <Typography variant="body2">
+                                Sets Finished
+                            </Typography>
+                        </Box>
+                        </Card>
+                    </Box>
+
+                    <Card>
+                    <Box p={3} 
+                        display="flex" 
+                        flexDirection="column" 
+                        alignItems="center" 
+                        justifyContent="center"
+                        minWidth="100%"
+                    >
+                        <Typography variant="body1">
+                            Areas worked
+                        </Typography>
+                        <Box
+                            display="flex"
+                            flexDirection="row"
+                            flexWrap="wrap"
+                        >
+                            {
+                                props.selectedEvent?.sessionEventType.lift?.categoryNames.map((cat: string, i: number) => <Chip key={`lift_cat_chip-${i}`} label={cat} />)
+                            }
+                        </Box>
+                    </Box>
+                    </Card>
+
+                </Box>
+    } else if (props.selectedEvent.sessionEventType.run !== undefined) {
+        return <Box 
+                    display="grid" 
+                    gridTemplateColumns="repeat(2, 1fr)" 
+                    gap="2px" 
+                    gridAutoFlow="column"
+                    gridAutoColumns="minmax(150px, 1fr)"
+                    justifyItems="center"
+                    alignItems="center"
+                    mt={1}
+                    mb={2}
+                >
+                
+                { 
+                    (props.selectedEvent?.sessionEventType.run?.distance !== null) ?
+                        <>
+                        <Card sx={{mt: 1}}>
+                            <Box p={3} display="flex" flexDirection="row" alignItems="center" justifyContent="center">
+                                <Typography variant="h6" p={1}>
+                                    {props.selectedEvent?.sessionEventType.run?.distance}
+                                </Typography> 
+                                <Typography variant="body2">
+                                    km covered
+                                </Typography>
+                            </Box> 
+                        </Card>
+                        </>
+                        : <></>
+                }
+        </Box>
+    }
 }

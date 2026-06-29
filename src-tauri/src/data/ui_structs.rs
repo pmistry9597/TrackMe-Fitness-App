@@ -66,7 +66,7 @@ pub enum SessionUIType {
         lift_info_ids: Vec<ExerciseId>, 
     },
     #[serde(rename_all = "camelCase")]
-    Run {  },
+    Run { distance: Option<f64>, },
 }
 
 impl SessionUIInfo {
@@ -107,8 +107,8 @@ impl SessionUIInfo {
 
                 SessionUIType::Lift { lift_count, set_count, category_names, lift_info_ids, }
             },
-            SessionType::Run { distance: _ } => {
-                SessionUIType::Run {  }
+            SessionType::Run { distance } => {
+                SessionUIType::Run { distance }
             },
         };
         Self {
@@ -120,6 +120,60 @@ impl SessionUIInfo {
             session_ui_type,
         }
     }
+}
+
+#[derive(Debug, Serialize, Clone, Builder)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionEventInfo {
+    title: String,
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+    all_day: bool,
+    session_id: SessionId,
+
+    session_event_type: SessionEventType,
+}
+impl SessionEventInfo {
+    pub fn from_session_info(session: &SessionInfo, source: &DataStore) -> Option<Self> {
+        match (session.duration.start, session.duration.end) {
+            (None, None) | (None, Some(_)) | (Some(_), None) => None,
+            (Some(start), Some(end)) => {
+                let session_ui_info = SessionUIInfo::from_session_info(session, source);
+
+                let all_day = false;
+                let session_id = session.session_id;
+                let (title, session_event_type) = match session_ui_info.session_ui_type {
+                    SessionUIType::Lift { lift_count, set_count, category_names, lift_info_ids: _ } =>
+                        ("Lift".into(), SessionEventType::Lift { lift_count, set_count, category_names }),
+                    SessionUIType::Run { distance } =>
+                        ("Run".into(), SessionEventType::Run { distance }),
+                };
+
+                Some(Self {
+                    title,
+                    start,
+                    end,
+                    all_day,
+                    session_id,
+                    session_event_type,
+                })
+            },
+        }
+    }
+}
+#[derive(Debug, Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub enum SessionEventType {
+    #[serde(rename_all = "camelCase")]
+    Lift{
+        lift_count: i32,
+        set_count: i32,
+        category_names: Vec<String>,
+    },
+    #[serde(rename_all = "camelCase")]
+    Run{
+        distance: Option<f64>,
+    },
 }
 
 #[derive(Debug, Serialize, Clone, Builder)]
