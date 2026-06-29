@@ -192,7 +192,7 @@ export default function LiftSessionComponent(props: LiftSessionComponentProps) {
                     <Box sx={{borderRadius: "10px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "left"}}>
                         <Box padding={1} pl={3}>
                             <Typography variant="h4" fontWeight={500}>
-                                { sessionUIInfo?.liftCount }
+                                { sessionUIInfo?.sessionUiType.lift?.liftCount }
                             </Typography>
                         </Box>
                         <Box><Typography variant="subtitle2">lifts completed</Typography></Box>
@@ -226,8 +226,8 @@ export default function LiftSessionComponent(props: LiftSessionComponentProps) {
                         flexWrap="wrap"
                     >
                         {   
-                            (sessionUIInfo !== null && sessionUIInfo.categoryNames.length > 0) ? 
-                                sessionUIInfo?.categoryNames.map((cat: string, i: number) => <Chip key={`lift_cat_chip-${i}`} label={cat} />)
+                            (sessionUIInfo !== null && sessionUIInfo.sessionUiType.lift !== undefined && sessionUIInfo.sessionUiType.lift?.categoryNames.length > 0) ? 
+                                sessionUIInfo?.sessionUiType.lift.categoryNames.map((cat: string, i: number) => <Chip key={`lift_cat_chip-${i}`} label={cat} />)
                             : <Typography variant="body2" p={1}>None yet</Typography>
                         }
                     </Box>

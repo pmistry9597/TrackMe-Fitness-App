@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use derive_builder::Builder;
 
-use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionInfo};
+use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionInfo, SessionType};
 
 #[derive(Clone, Builder, Debug)]
 pub struct DataStore {
@@ -24,7 +24,15 @@ impl DataStore {
 
         let session_id = self.exercise_id_to_session.get(exercise_id).expect("Could not find session for exercise id??").clone();
         let session = session_id.resolve_mut(self).unwrap();
-        session.lift_info_ids.retain(|v| v != exercise_id);
+        match &mut session.session_type {
+            SessionType::Lift { lift_info_ids } => {
+                lift_info_ids.retain(|v| v != exercise_id);
+            },
+            SessionType::Run { distance: _ } => {
+                panic!("Why removing exercise id from a run??")
+            },
+        };
+        // session.;
 
         self.exercise_id_to_session.remove(exercise_id).ok_or(())?;
 
@@ -34,8 +42,18 @@ impl DataStore {
         let exercise_id = lift_info.exercise_id.clone();
         self.lift_infos.insert(exercise_id.clone(), lift_info);
 
-        session_id.resolve_mut(self).ok_or(()) ?
-            .lift_info_ids.push(exercise_id.clone());
+        let session = session_id.resolve_mut(self).ok_or(()) ?;
+            // .lift_info_ids.push(exercise_id.clone());
+    
+        match &mut session.session_type {
+            SessionType::Lift { lift_info_ids } => {
+                // lift_info_ids.retain(|v| v != exercise_id)
+                lift_info_ids.push(exercise_id.clone());
+            },
+            SessionType::Run { distance: _ } => {
+                panic!("Why removing exercise id from a run??")
+            },
+        };
 
         self.exercise_id_to_session.insert(exercise_id, *session_id);
 

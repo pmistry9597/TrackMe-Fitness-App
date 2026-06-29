@@ -1,10 +1,10 @@
-use std::collections::HashSet;
+use std::{collections::HashSet};
 
 use chrono::{DateTime, TimeDelta, Utc};
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 
-use crate::data::{DataStore, ExerciseId, LiftCategoryId, LiftInfo, LiftSets, LiftTypeId, ResolveIdOnSource, SessionId, SessionInfo};
+use crate::data::{DataStore, ExerciseId, LiftCategoryId, LiftInfo, LiftSets, LiftTypeId, ResolveIdOnSource, SessionId, SessionInfo, SessionType};
 
 pub type MenuKey = LiftCategoryId;
 
@@ -25,63 +25,99 @@ pub struct DurationUpdate {
     pub end_rfc3339: Option<String>,
 }
 
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub enum AddSessionUIType {
+    Lift,
+    Run,
+}
+impl AddSessionUIType {
+    pub fn build_blank_session_type(&self) -> SessionType {
+        match self {
+            Self::Lift => SessionType::Lift { lift_info_ids: vec![] },
+            Self::Run => SessionType::Run { distance: None },
+        }
+    }
+}
+
 #[derive(Debug, Serialize, Clone, Builder)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionUIInfo {
     session_id: SessionId,
-    lift_info_ids: Vec<ExerciseId>,
+    // lift_info_ids: Vec<ExerciseId>,
 
     start: Option<DateTime<Utc>>,
     end: Option<DateTime<Utc>>,
-
-    lift_count: i32,
-    set_count: i32,
-    category_names: Vec<String>,
     time_delta_ms: i64,
+
+    session_ui_type: SessionUIType,
+    // lift_count: i32,
+    // set_count: i32,
+    // category_names: Vec<String>,
+}
+#[derive(Debug, Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub enum SessionUIType {
+    #[serde(rename_all = "camelCase")]
+    Lift { 
+        lift_count: i32, 
+        set_count: i32, 
+        category_names: Vec<String>, 
+        lift_info_ids: Vec<ExerciseId>, 
+    },
+    #[serde(rename_all = "camelCase")]
+    Run {  },
 }
 
 impl SessionUIInfo {
     pub fn from_session_info(session_info: &SessionInfo, source: &DataStore) -> Self {
-        let lift_count = session_info.lift_info_ids
-                .len()
-                .try_into().unwrap();
-        
-        let lift_infos = session_info.lift_info_ids.iter()
-                .map(|exercise_id| exercise_id.resolve(source).expect("Cannot find exercise id?"));
+        let session_ui_type = match session_info.session_type {
+            SessionType::Lift { ref lift_info_ids } => {
+                let lift_count = lift_info_ids
+                        .len()
+                        .try_into().unwrap();
+                
+                let lift_infos = lift_info_ids.iter()
+                        .map(|exercise_id| exercise_id.resolve(source).expect("Cannot find exercise id?"));
 
-        let set_count = lift_infos.clone()
-                .map(|lift_info| -> i32 {
-                    use LiftSets::*;
-                    match &lift_info.sets {
-                        Weighted(sets) => sets.len(),
-                        UnWeighted(sets) => sets.len(),
-                    }
-                    .try_into().unwrap()
-                })
-                .sum();
-        let category_names: Vec<_> = {
-            let names: HashSet<_> = lift_infos
-                .flat_map(|lift_info| {
-                    lift_info.lift_type_id.resolve(source).expect("Cannot find lift type id")
-                        .categories.iter()
-                        .map(|cat_id| 
-                            cat_id.resolve(source).expect("Cannot find category")
-                                .name.clone()
-                        )
-                })
-                .collect();
-            names.into_iter().collect()
+                let set_count = lift_infos.clone()
+                        .map(|lift_info| -> i32 {
+                            use LiftSets::*;
+                            match &lift_info.sets {
+                                Weighted(sets) => sets.len(),
+                                UnWeighted(sets) => sets.len(),
+                            }
+                            .try_into().unwrap()
+                        })
+                        .sum();
+                let category_names: Vec<_> = {
+                    let names: HashSet<_> = lift_infos
+                        .flat_map(|lift_info| {
+                            lift_info.lift_type_id.resolve(source).expect("Cannot find lift type id")
+                                .categories.iter()
+                                .map(|cat_id| 
+                                    cat_id.resolve(source).expect("Cannot find category")
+                                        .name.clone()
+                                )
+                        })
+                        .collect();
+                    names.into_iter().collect()
+                };
+                let lift_info_ids = lift_info_ids.clone();
+
+                SessionUIType::Lift { lift_count, set_count, category_names, lift_info_ids, }
+            },
+            SessionType::Run { distance: _ } => {
+                SessionUIType::Run {  }
+            },
         };
-
         Self {
             session_id: session_info.session_id.clone(),
-            lift_info_ids: session_info.lift_info_ids.clone(),
             start: session_info.duration.start,
             end: session_info.duration.end,
-            lift_count,
-            set_count,
-            category_names,
             time_delta_ms: session_info.duration.generate_duration().or(Some(TimeDelta::zero())).unwrap().num_milliseconds(),
+
+            session_ui_type,
         }
     }
 }

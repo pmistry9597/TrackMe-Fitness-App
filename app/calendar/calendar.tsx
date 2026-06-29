@@ -126,14 +126,18 @@ export type Event = {
   start: Date;
   end: Date;
   allDay?: boolean;
+  sessionId: UUID,
 
   info: SessionEventInfo;
 };
 export type SessionEventInfo = {
-  sessionId: UUID,
-  liftCount: number,
-  setCount: number,
-  categoryNames: string[],
+  lift?: {
+    // sessionId: UUID,
+    liftCount: number,
+    setCount: number,
+    categoryNames: string[],
+  },
+  run?: {  },
 };
 
 type MuiCalendarProps = {

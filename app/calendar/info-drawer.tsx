@@ -99,7 +99,7 @@ export default function InfoDrawer(props: InfoDrawerProps) {
                     <Card>
                     <Box p={3} display="flex" flexDirection="row" alignItems="center" justifyContent="center">
                         <Typography variant="h6" p={1}>
-                            { props.selectedEvent?.info.liftCount }
+                            { props.selectedEvent?.info.lift?.liftCount }
                         </Typography>
                         <Typography variant="body2">
                             Lifts Performed
@@ -109,7 +109,7 @@ export default function InfoDrawer(props: InfoDrawerProps) {
                     <Card sx={{mt: 1}}>
                     <Box p={3} display="flex" flexDirection="row" alignItems="center" justifyContent="center">
                         <Typography variant="h6" p={1}>
-                            { props.selectedEvent?.info.setCount }
+                            { props.selectedEvent?.info.lift?.setCount }
                         </Typography>
                         <Typography variant="body2">
                             Sets Finished
@@ -135,7 +135,7 @@ export default function InfoDrawer(props: InfoDrawerProps) {
                         flexWrap="wrap"
                     >
                         {
-                            props.selectedEvent?.info.categoryNames.map((cat: string, i: number) => <Chip key={`lift_cat_chip-${i}`} label={cat} />)
+                            props.selectedEvent?.info.lift?.categoryNames.map((cat: string, i: number) => <Chip key={`lift_cat_chip-${i}`} label={cat} />)
                         }
                     </Box>
                 </Box>
@@ -148,7 +148,7 @@ export default function InfoDrawer(props: InfoDrawerProps) {
                 color="lifting"
                 onClick={() => {
                     if (props.selectedEvent !== null) {
-                        props.setViewingSessionId(props.selectedEvent?.info.sessionId);
+                        props.setViewingSessionId(props.selectedEvent?.sessionId);
                     }
                 }}
             >

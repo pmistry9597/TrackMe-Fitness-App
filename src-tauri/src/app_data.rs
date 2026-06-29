@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use chrono::DateTime;
 use uuid::Uuid;
 
-use crate::data::{CategoryMember, DataStore, DataStoreBuilder, Duration, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSetUnWeightedBuilder, LiftSets, LiftType, LiftTypeId, LiftUIInfo, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionInfo};
+use crate::data::{CategoryMember, DataStore, DataStoreBuilder, Duration, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSetUnWeightedBuilder, LiftSets, LiftType, LiftTypeId, LiftUIInfo, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionInfo, SessionType};
 
 pub struct AppData {
     pub data_store: DataStore,
@@ -148,9 +148,11 @@ impl AppData {
         let session_infos = vec![
             SessionInfo {
                 session_id: SessionId(Uuid::now_v7()),
-                lift_info_ids: vec![
-                    single_pull_up_info.exercise_id
-                ],
+                session_type: SessionType::Lift { 
+                    lift_info_ids: vec![
+                        single_pull_up_info.exercise_id
+                    ],
+                },
                 duration: Duration {
                     start: Some(DateTime::parse_from_rfc3339("2026-06-09T10:00:00Z").expect("Cannot parse start time?").into()),
                     end: Some(DateTime::parse_from_rfc3339("2026-06-09T13:00:00Z").expect("Cannot parse end time?").into()),
@@ -158,7 +160,9 @@ impl AppData {
             },
             SessionInfo {
                 session_id: SessionId(Uuid::now_v7()),
-                lift_info_ids: vec![],
+                session_type: SessionType::Lift{
+                    lift_info_ids: vec![],
+                },
                 duration: Duration {
                     start: Some(DateTime::parse_from_rfc3339("2026-06-12T12:00:00Z").expect("Cannot parse start time?").into()),
                     end: Some(DateTime::parse_from_rfc3339("2026-06-12T16:00:00Z").expect("Cannot parse end time?").into()),
@@ -168,7 +172,9 @@ impl AppData {
             // TODO: remove following "default" session
             SessionInfo {
                 session_id: default_session_id,
-                lift_info_ids: vec![],
+                session_type: SessionType::Lift{
+                    lift_info_ids: vec![],
+                },
                 duration: Duration {
                     start: Some(DateTime::parse_from_rfc3339("2026-06-04T12:00:00Z").expect("Cannot parse start time?").into()),
                     end: Some(DateTime::parse_from_rfc3339("2026-06-06T16:00:00Z").expect("Cannot parse end time?").into()),
@@ -184,10 +190,20 @@ impl AppData {
 
         let exercise_id_to_session = session_infos
             .iter()
-            .flat_map(|(session_id, info)| 
-                info.lift_info_ids.iter()
-                .map(|exercise_id| (*exercise_id, *session_id))
+            .filter_map(|(session_id, info)| 
+                {
+                    match info.session_type {
+                        SessionType::Lift { ref lift_info_ids } => {
+                            Some(lift_info_ids.iter().map(|exercise_id| (exercise_id.clone(), session_id.clone())))
+                        },
+                        SessionType::Run { distance: _ } => {
+                            None
+                        },
+                    }
+                }
+                
             )
+            .flatten()
             .collect();
         
         let data_store = DataStoreBuilder::default()
@@ -206,17 +222,23 @@ impl AppData {
     // }
 
     pub fn generate_all_lift_infos_for_session(&self, session_id: &SessionId) -> Vec<LiftUIInfo> {
-        session_id.resolve(&self.data_store).expect("Can't find session id?")
-            .lift_info_ids.iter()
-            .map(|exercise_id| {
-                    // self.generate_lift_ui_info(exercise_id)
-                    //     .expect("Couldnt generate lift ui info during get all??")
-                    let lift_info = exercise_id.resolve(&self.data_store)
-                        .expect("Couldnt generate lift ui info during get all??");
-                    LiftUIInfo::from_lift_info(lift_info, &self.data_store)            
-                }        
-            )
-            .collect()
+        let session = session_id.resolve(&self.data_store).expect("Can't find session id?");
+        use SessionType::*;
+        match &session.session_type {
+            Lift { lift_info_ids } => {
+                lift_info_ids.iter()
+                .map(|exercise_id| {
+                        // self.generate_lift_ui_info(exercise_id)
+                        //     .expect("Couldnt generate lift ui info during get all??")
+                        let lift_info = exercise_id.resolve(&self.data_store)
+                            .expect("Couldnt generate lift ui info during get all??");
+                        LiftUIInfo::from_lift_info(lift_info, &self.data_store)            
+                    }        
+                )
+                .collect()
+            },
+            Run { distance: _ } => { panic!("Why is run session being asked for lift infos?") },
+        }
     }
 
     pub fn add_set(&mut self, exercise_id: &ExerciseId, lift_sets: LiftSets) -> Result<(), String> {

@@ -30,19 +30,22 @@ export type DurationUpdate = {
 
 export type SessionUIInfo = {
     sessionId: UUID,
-    lift_info_ids: UUID[],
     start: string,
     end: string,
-
-    liftCount: number,
-    setCount: number,
-    categoryNames: string[],
     timeDeltaMs: number,
+
+    sessionUiType: SessionUiType,
+};
+export type SessionUiType =  {
+    lift?: {
+        liftCount: number, 
+        setCount: number, 
+        categoryNames: string[], 
+        liftInfoIds: UUID[], 
+    },
+    run?: {  },
 };
 
 export type LiftUIInfoInput = {
-    // name: string,
-    // sets: | {weighted?: LiftSet[]; unWeighted?: LiftSet[]},
-    // active: boolean,
     liftTypeId: UUID,
 };

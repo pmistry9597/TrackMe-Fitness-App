@@ -4,7 +4,7 @@ use uuid::Uuid;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::data::CategoryMember::{AnotherCategory, Leaf};
-use crate::data::{AddIdOnSource, Duration, DurationUpdate, ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, SessionId, SessionInfo, SessionUIInfo};
+use crate::data::{AddIdOnSource, AddSessionUIType, Duration, DurationUpdate, ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, SessionId, SessionInfo, SessionUIInfo};
 
 use crate::app_data::AppData;
 
@@ -94,13 +94,13 @@ pub async fn get_session_ui_info(session_id: SessionId, data: State<'_, Mutex<Ap
 }
 
 #[tauri::command]
-pub async fn add_session(data: State<'_, Mutex<AppData>>) -> Result<SessionId, String> {
+pub async fn add_session(add_session_type: AddSessionUIType, data: State<'_, Mutex<AppData>>) -> Result<SessionId, String> {
     let mut data = data.lock().unwrap();
 
     let new_session_id = SessionId( Uuid::now_v7() );
     let session_info = SessionInfo {
         session_id: new_session_id,
-        lift_info_ids: vec![],
+        session_type: add_session_type.build_blank_session_type(),
         duration: Duration{
             start: None,
             end: None,

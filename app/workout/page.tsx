@@ -21,7 +21,7 @@ export default function Home() {
     return <LiftSessionComponent 
         closeButtonInfo={{
             text: "Close Workout",
-            onClick: () => () => invoke("set_active_session", {})
+            onClick: () => invoke("set_active_session", {})
                         .then(_val => router.push("/"))
                         .catch(err => console.log(`Error from rust core: ${err}`))
         }}

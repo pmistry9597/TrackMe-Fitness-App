@@ -38,23 +38,31 @@ export default function Home() {
             for (const sessionId of sessionIds) {
                 let info = await loadOnId(sessionId);
                 if (info.start !== null && info.end !== null) { // Sometimes session is uninitialized, ie when dates are not established
-                    data.push({
-                        title: "Lift",
-                        start: new Date(info.start),
-                        end: new Date(info.end),
-
-                        info: {
+                    if (info.sessionUiType.lift !== undefined) {
+                        // console.log("info:", info)
+                        const liftInfo = info.sessionUiType.lift;
+                        data.push({
+                            title: "Lift",
+                            start: new Date(info.start),
+                            end: new Date(info.end),
                             sessionId: info.sessionId,
-                            liftCount: info.liftCount,
-                            setCount: info.setCount,
-                            categoryNames: info.categoryNames,
-                        },
-                    });
+                            
+                            info: {
+                                lift: {
+                                    
+                                    liftCount: liftInfo?.liftCount,
+                                    setCount: liftInfo?.setCount,
+                                    categoryNames: liftInfo?.categoryNames,
+                                }
+                            },
+                        });
+                    }
+                    
                 }
             }
             setEvents(data);
 
-            setEventMap(Object.fromEntries(data.map((event, i) => [event.info.sessionId, i])));
+            setEventMap(Object.fromEntries(data.map((event, i) => [event.sessionId, i])));
         }
         load();
     }, [sessionIds, updateFlag])

@@ -28,7 +28,9 @@ const newSessionActions: SessionAction[] = [
         onClick: (activeSessionId, router) => {
             if (activeSessionId === null) {
                 async function load() {
-                await invoke("add_session", {})
+                await invoke("add_session", {
+                            addSessionType: "lift",
+                        })
                         .then(async sessionId => {
                             await invoke("set_active_session", { sessionId });
                             router.push("/workout");
