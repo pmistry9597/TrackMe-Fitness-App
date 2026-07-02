@@ -132,9 +132,9 @@ export default function MaterialCalendar({ events, setSelectedEvent }: MuiCalend
 
   const titleToColorMap: Record<string, string> = useMemo(() => {
     return {
-    "Run" : theme.palette.running.main,
-    "Lift" : theme.palette.lifting.main,
-    "BJJ" : theme.palette.bjj.main,
+      "Run" : theme.palette.running.main,
+      "Lift" : theme.palette.lifting.main,
+      "BJJ" : theme.palette.bjj.main,
     }
   }, []);
 

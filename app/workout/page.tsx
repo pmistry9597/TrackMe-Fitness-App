@@ -1,6 +1,6 @@
 "use client"
 import { useEffect, useState } from "react";
-import LiftSessionComponent from "./lift-session-component";
+import SessionComponent from "./session-component";
 import { invoke } from '@tauri-apps/api/core';
 import { UUID } from "crypto";
 import { useRouter } from "next/navigation";
@@ -18,7 +18,7 @@ export default function Home() {
         load();
     }, [])
 
-    return <LiftSessionComponent 
+    return <SessionComponent 
         closeButtonInfo={{
             text: "Close Workout",
             onClick: () => invoke("set_active_session", {})

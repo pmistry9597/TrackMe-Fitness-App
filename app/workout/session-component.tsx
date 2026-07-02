@@ -11,7 +11,7 @@ import '@fontsource/orbitron/400.css';
 import '@fontsource/orbitron/700.css';
 import LiftDisplay from "./lift-display";
 import { invoke } from '@tauri-apps/api/core';
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SelectWorkout } from "./select_workout";
 import { LiftUIInfo, LiftSet, SessionUIInfo, DurationUpdate } from "@/types/core_types";
 import { UUID } from "crypto";
@@ -22,7 +22,7 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 dayjs.extend(duration); 
 dayjs.extend(relativeTime);
 
-export type LiftSessionComponentProps = {
+export type SessionComponentProps = {
     sessionId: UUID | null,
     closeButtonInfo: {
         text: string,
@@ -30,9 +30,9 @@ export type LiftSessionComponentProps = {
     },
 };
 
-export default function LiftSessionComponent(props: LiftSessionComponentProps) {
+export default function SessionComponent(props: SessionComponentProps) {
     const theme = useTheme();
-    const workoutColor = theme.palette.lifting.main;
+    
     const secondaryBgColor = theme.palette.appSecondary.main;
 
     const [backdropOpen, setBackDropOpen] = useState(false);
@@ -80,6 +80,28 @@ export default function LiftSessionComponent(props: LiftSessionComponentProps) {
         }
         load();
     }, [infosUpdated, sessionUIInfo?.sessionId]);
+
+    const sessionTypeName = useMemo(() => {
+        if (sessionUIInfo?.sessionUiType.lift != null) {
+            return "Lift";
+        } else if (sessionUIInfo?.sessionUiType.run != null) {
+            return "Run";
+        } else {
+            return null;
+        }
+    }, [sessionUIInfo?.sessionUiType.lift, sessionUIInfo?.sessionUiType.run])
+    const titleToColorMap: Record<string, string> = useMemo(() => {
+        return {
+            "Run" : theme.palette.running.main,
+            "Lift" : theme.palette.lifting.main,
+            "BJJ" : theme.palette.bjj.main,
+        }
+    }, []);
+    const workoutColor = useMemo(() => {
+        if (sessionTypeName != null){
+            return titleToColorMap[sessionTypeName];
+        }
+    }, [sessionTypeName]);
 
     return <Box sx={{background: `linear-gradient(225deg, ${workoutColor} 60%, ${secondaryBgColor})`, 
                 width: '100%', minHeight: "100vh", zIndex: 100, 

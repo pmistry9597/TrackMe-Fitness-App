@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { UUID } from "crypto";
 import { SessionCalendarEvent } from "@/types/core_types";
 import InfoDrawer from "./info-drawer";
-import LiftSessionComponent from "../workout/lift-session-component";
+import SessionComponent from "../workout/session-component";
 
 export default function Home() {
     const [sessionIds, setSessionIds] = useState<UUID[]>([]);
@@ -87,7 +87,7 @@ export default function Home() {
                 />
             </Box>
         :
-            <LiftSessionComponent
+            <SessionComponent
                 closeButtonInfo={{
                     text: "Return to Calendar",
                     onClick: async () => {
