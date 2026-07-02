@@ -3,7 +3,6 @@ import { Backdrop, Box, Button, Card, Chip, Fab, Paper, Stack, Typography, useTh
 import { MobileDateTimePicker } from '@mui/x-date-pickers/MobileDateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import QueryBuilderIcon from '@mui/icons-material/QueryBuilder';
 import InfoIcon from '@mui/icons-material/Info';
 import AddIcon from '@mui/icons-material/Add';
@@ -18,6 +17,8 @@ import { UUID } from "crypto";
 import dayjs from "dayjs";
 import duration from 'dayjs/plugin/duration'; 
 import relativeTime from 'dayjs/plugin/relativeTime';
+import { SessionTypeName } from "@/types/internal";
+import { useSessionTypeName, useTitleToColorMap, useTitleToIconMap } from "@/util/utils";
 
 dayjs.extend(duration); 
 dayjs.extend(relativeTime);
@@ -41,7 +42,6 @@ export default function SessionComponent(props: SessionComponentProps) {
     function infoUpdatedCallback() {
         setInfosUpdated(infosUpdated => !infosUpdated)
     }
-    const [liftInfos, setLiftInfos] = useState<LiftUIInfo[]>();
 
     const [workoutStartTime, setWorkoutStartTime] = useState(dayjs());
     const [workoutEndTime, setWorkoutEndTime] = useState(dayjs());
@@ -65,8 +65,14 @@ export default function SessionComponent(props: SessionComponentProps) {
         load();
     }, [props.sessionId, infosUpdated])
 
-    // Pulling workouts from rust core
+    const sessionTypeName = useSessionTypeName(sessionUIInfo);
+
+    const [liftInfos, setLiftInfos] = useState<LiftUIInfo[]>();
+    // Pulling lifts from rust core
     useEffect(() => {
+        if (sessionTypeName !== "Lift") {
+            return;
+        }
         async function load() {
             if (sessionUIInfo !== null) {
                 let data: LiftUIInfo[] = await invoke('get_all_lift_infos_for_session',
@@ -81,27 +87,22 @@ export default function SessionComponent(props: SessionComponentProps) {
         load();
     }, [infosUpdated, sessionUIInfo?.sessionId]);
 
-    const sessionTypeName = useMemo(() => {
-        if (sessionUIInfo?.sessionUiType.lift != null) {
-            return "Lift";
-        } else if (sessionUIInfo?.sessionUiType.run != null) {
-            return "Run";
-        } else {
-            return null;
-        }
-    }, [sessionUIInfo?.sessionUiType.lift, sessionUIInfo?.sessionUiType.run])
-    const titleToColorMap: Record<string, string> = useMemo(() => {
-        return {
-            "Run" : theme.palette.running.main,
-            "Lift" : theme.palette.lifting.main,
-            "BJJ" : theme.palette.bjj.main,
-        }
-    }, []);
+    const titleToColorMap = useTitleToColorMap(theme);
     const workoutColor = useMemo(() => {
         if (sessionTypeName != null){
             return titleToColorMap[sessionTypeName];
         }
     }, [sessionTypeName]);
+
+    const titleToHeaderMap: Record<string, string> = useMemo(() => {
+        return {
+            "Run" : "Running",
+            "Lift" : "Lifting",
+            "BJJ" : "BJJ",
+            "" : "",
+        }
+    }, []);
+    const titleToIconMap = useTitleToIconMap(1.0);
 
     return <Box sx={{background: `linear-gradient(225deg, ${workoutColor} 60%, ${secondaryBgColor})`, 
                 width: '100%', minHeight: "100vh", zIndex: 100, 
@@ -109,10 +110,12 @@ export default function SessionComponent(props: SessionComponentProps) {
                 display: "flex", flexDirection: "column", alignItems: "center"}}>
             <Paper sx={{width: "100%", padding: "20px", borderRadius: "100px"}}>
                 <Stack direction="row" justifyContent="center" alignItems="center">
-                    <Box><FitnessCenterIcon sx={{scale: 1.5}} /></Box>
+                    <Box>
+                        { titleToIconMap[sessionTypeName] }
+                    </Box>
                     <Box sx={{pl: 2}}>
                     <Typography align="center" color="textPrimary" variant="h6">
-                        Lifting
+                        { titleToHeaderMap[sessionTypeName] }
                     </Typography>
                     </Box>
                 </Stack>
@@ -184,10 +187,12 @@ export default function SessionComponent(props: SessionComponentProps) {
                     color="error" 
                     sx={{mr: 4, borderRadius: "20px"}}
                 > { props.closeButtonInfo.text } </Button>
-                <Fab color="primary" aria-label="add"
+                {
+                    (sessionTypeName === "Lift") ? <Fab color="primary" aria-label="add"
                         onClick={() => setBackDropOpen(true)} >
-                    <AddIcon />
-                </Fab>
+                        <AddIcon />
+                    </Fab> : <></>
+                }
                 <Backdrop sx={(theme) => ({ color: '#fff', zIndex: theme.zIndex.drawer + 1 })}
                         open={backdropOpen}
                         // onClick={() => setBackDropOpen(false)}
@@ -211,14 +216,9 @@ export default function SessionComponent(props: SessionComponentProps) {
                 </Box>
                 
                 <Box sx={{pt: 2, display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-around", height: "100%"}}>
-                    <Box sx={{borderRadius: "10px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "left"}}>
-                        <Box padding={1} pl={3}>
-                            <Typography variant="h4" fontWeight={500}>
-                                { sessionUIInfo?.sessionUiType.lift?.liftCount }
-                            </Typography>
-                        </Box>
-                        <Box><Typography variant="subtitle2">lifts completed</Typography></Box>
-                    </Box>
+                    {
+                        liftsCompletedCard(sessionTypeName, sessionUIInfo)
+                    }
                     <Box p={2} />
                     <Box flexDirection="column" alignItems="center">
                         <Box padding={1}><Typography fontFamily="Orbitron" variant="h4">
@@ -229,7 +229,46 @@ export default function SessionComponent(props: SessionComponentProps) {
                         <Box><Typography variant="subtitle2" align="center">Workout duration</Typography></Box>
                     </Box>
                 </Box>
-                <Card sx={{bgcolor: "InfoBackground", mt: 3}}>
+                {
+                    areasWorkedCard(sessionTypeName, sessionUIInfo)
+                }
+            </Card>
+            </Box>
+        </Box>
+}
+
+function mapLiftInfoToLiftDisplayInfo(info: LiftUIInfo, i: number, liftUpdated: () => void) {
+    const weighted = "weighted" in info.sets;
+    const sets = (weighted ? info.sets.weighted : info.sets.unWeighted) as LiftSet[];
+    
+
+    return <LiftDisplay key={`lift_display_component_${info.name}_liftset_${i}`} 
+                exerciseId={info.exerciseId}
+                name={info.name} 
+                liftSets={sets} 
+                weighted={weighted} 
+                active={info.active} 
+                liftUpdatedCallback={liftUpdated} />   
+}
+
+function liftsCompletedCard(sessionTypeName: SessionTypeName, sessionUIInfo: SessionUIInfo|null) {
+    if (sessionUIInfo != null && sessionTypeName === "Lift") {
+        return <Box sx={{borderRadius: "10px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "left"}}>
+            <Box padding={1} pl={3}>
+                <Typography variant="h4" fontWeight={500}>
+                    { sessionUIInfo.sessionUiType.lift?.liftCount }
+                </Typography>
+            </Box>
+            <Box><Typography variant="subtitle2">lifts completed</Typography></Box>
+        </Box>
+    } else {
+        return <></>
+    }    
+}
+
+function areasWorkedCard(sessionTypeName: SessionTypeName, sessionUIInfo: SessionUIInfo|null) {
+    if (sessionUIInfo != null && sessionTypeName === "Lift") {
+        return <Card sx={{bgcolor: "InfoBackground", mt: 3}}>
                 <Box p={3} 
                     display="flex" 
                     flexDirection="column" 
@@ -249,27 +288,13 @@ export default function SessionComponent(props: SessionComponentProps) {
                     >
                         {   
                             (sessionUIInfo !== null && sessionUIInfo.sessionUiType.lift !== undefined && sessionUIInfo.sessionUiType.lift?.categoryNames.length > 0) ? 
-                                sessionUIInfo?.sessionUiType.lift.categoryNames.map((cat: string, i: number) => <Chip key={`lift_cat_chip-${i}`} label={cat} />)
+                                sessionUIInfo.sessionUiType.lift.categoryNames.map((cat: string, i: number) => <Chip key={`lift_cat_chip-${i}`} label={cat} />)
                             : <Typography variant="body2" p={1}>None yet</Typography>
                         }
                     </Box>
                 </Box>
                 </Card>
-            </Card>
-            </Box>
-        </Box>
-}
-
-function mapLiftInfoToLiftDisplayInfo(info: LiftUIInfo, i: number, liftUpdated: () => void) {
-    const weighted = "weighted" in info.sets;
-    const sets = (weighted ? info.sets.weighted : info.sets.unWeighted) as LiftSet[];
-    
-
-    return <LiftDisplay key={`lift_display_component_${info.name}_liftset_${i}`} 
-                exerciseId={info.exerciseId}
-                name={info.name} 
-                liftSets={sets} 
-                weighted={weighted} 
-                active={info.active} 
-                liftUpdatedCallback={liftUpdated} />   
+    } else {
+        return <></>
+    }
 }

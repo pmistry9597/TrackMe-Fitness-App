@@ -37,9 +37,13 @@ export default function Home() {
             let data: SessionCalendarEvent[] = [];
             for (const sessionId of sessionIds) {
                 const sessionEvent = await loadSessionEventInfo(sessionId);
-                sessionEvent.start = new Date(sessionEvent.start);
-                sessionEvent.end = new Date(sessionEvent.end);
-                data.push(sessionEvent);
+                if (sessionEvent == null) {
+                    continue;
+                } else {
+                    sessionEvent.start = new Date(sessionEvent.start);
+                    sessionEvent.end = new Date(sessionEvent.end);
+                    data.push(sessionEvent);
+                }
             }
             setEvents(data);
 

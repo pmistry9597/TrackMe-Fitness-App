@@ -13,7 +13,10 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { UUID } from 'crypto';
 import { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
-import { ReactNode, useEffect, useState } from 'react';
+import { act, ReactNode, useEffect, useMemo, useState } from 'react';
+import { SessionUIInfo } from '@/types/core_types';
+import { SessionTypeName } from '@/types/internal';
+import { useSessionTypeName, useTitleToColorMap, useTitleToIconMap } from '@/util/utils';
 
 type SessionAction = {
     title: string, 
@@ -21,32 +24,33 @@ type SessionAction = {
     onClick: (activeSession: UUID | null, router: AppRouterInstance) => void,
 };
 
+function addSessionInvoke(addSessionType: "lift"|"run", activeSessionId: UUID | null, router: AppRouterInstance) {
+    if (activeSessionId === null) {
+        async function load() {
+        await invoke("add_session", {
+                    addSessionType,
+                })
+                .then(async sessionId => {
+                    await invoke("set_active_session", { sessionId });
+                    router.push("/workout");
+                })
+                .catch(err => console.log(`Error from rust core: ${err}`));
+        }
+        load();
+    } else {
+        router.push("/workout");
+    }
+}
 const newSessionActions: SessionAction[] = [
     {
         title: "Prior lift session",
         icon: <FitnessCenterIcon />,
-        onClick: (activeSessionId, router) => {
-            if (activeSessionId === null) {
-                async function load() {
-                await invoke("add_session", {
-                            addSessionType: "lift",
-                        })
-                        .then(async sessionId => {
-                            await invoke("set_active_session", { sessionId });
-                            router.push("/workout");
-                        })
-                        .catch(err => console.log(`Error from rust core: ${err}`));
-                }
-                load();
-            } else {
-                router.push("/workout");
-            }
-        },
+        onClick: (activeSessionId, router) => addSessionInvoke("lift", activeSessionId, router),
     },
     {
         title: "Running",
         icon: <DirectionsRunIcon />,
-        onClick: (_, _router) => {},
+        onClick: (activeSessionId, router) => addSessionInvoke("run", activeSessionId, router),
     },
 ];
 
@@ -55,13 +59,35 @@ export default function BottomNav() {
     const [activeSessionId, setActiveSessionId] = useState<UUID | null>(null);
 
     const theme = useTheme();
-    const dialColor = (activeSessionId === null) ? "#0ff" : theme.palette.lifting.main;
 
     useEffect(() => {
         listen<UUID>("active_session_was_set", event => {
             setActiveSessionId(event.payload);
         });
     }, [])
+
+    const [sessionUIInfo, setSessionUIInfo] = useState<SessionUIInfo | null>(null);
+    useEffect(() => {
+        async function load() {
+            const data: SessionUIInfo = await invoke('get_session_ui_info', { sessionId: activeSessionId })
+                .catch((err) => console.log(`Error from rust core: ${err}`)) as SessionUIInfo;
+            setSessionUIInfo(data);
+        }
+        if (activeSessionId != null) {
+            load();
+        } else {
+            setSessionUIInfo(null);
+        }
+    }, [activeSessionId])
+
+    const sessionTypeName = useSessionTypeName(sessionUIInfo);
+    const titleToColorMap = useTitleToColorMap(theme);
+
+    const dialColor = useMemo(() => {
+        return (activeSessionId === null) ? "#0ff" : titleToColorMap[sessionTypeName];
+    }, [sessionTypeName]);
+
+    const titleToIconMap = useTitleToIconMap(1.0);
 
     const bottomDialDistance = (activeSessionId === null) ? 90 : 10;
 
@@ -103,7 +129,7 @@ export default function BottomNav() {
                                 boxShadow: `0px 0px 5px 5px ${dialColor}`,
                             },
                         }}
-                        icon={(activeSessionId === null) ? <SpeedDialIcon /> : <FitnessCenterIcon />}
+                        icon={(activeSessionId === null) ? <SpeedDialIcon /> : titleToIconMap[sessionTypeName]}
                         onClick={() => {
                             if (activeSessionId !== null) {
                                 router.push("/workout")

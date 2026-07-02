@@ -11,7 +11,6 @@ export type InfoDrawerProps = {
 };
 
 export default function InfoDrawer(props: InfoDrawerProps) {
-    const theme = useTheme();
     const titleToColorMap: Record<string, "running" | "lifting" | "bjj"> = useMemo(() => {
         return {
             "Run" : "running",
