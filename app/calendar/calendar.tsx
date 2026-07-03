@@ -27,9 +27,7 @@ import TodayIcon from '@mui/icons-material/Today';
 
 // Import base structural styles (Theming overrides are injected below)
 import 'react-big-calendar/lib/css/react-big-calendar.css';
-import React, { Children, useEffect, useMemo, useState } from 'react';
-import { Dayjs } from 'dayjs';
-import { UUID } from 'crypto';
+import React, { Children, useEffect, useState } from 'react';
 import { SessionCalendarEvent } from '@/types/core_types';
 import { useTitleToColorMap } from '@/util/utils';
 
