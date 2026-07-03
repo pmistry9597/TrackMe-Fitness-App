@@ -43,7 +43,9 @@ export type SessionUiType =  {
         categoryNames: string[], 
         liftInfoIds: UUID[], 
     },
-    run?: {  },
+    run?: {
+        distance: number|null,
+    },
 };
 
 export type LiftUIInfoInput = {

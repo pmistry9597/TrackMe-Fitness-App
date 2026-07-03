@@ -4,7 +4,7 @@ use uuid::Uuid;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::data::CategoryMember::{AnotherCategory, Leaf};
-use crate::data::{AddIdOnSource, AddSessionUIType, Duration, DurationUpdate, ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, SessionEventInfo, SessionId, SessionInfo, SessionUIInfo};
+use crate::data::{AddIdOnSource, AddSessionUIType, Duration, DurationUpdate, ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, SessionEventInfo, SessionId, SessionInfo, SessionType, SessionUIInfo};
 
 use crate::app_data::AppData;
 
@@ -75,6 +75,21 @@ pub async fn remove_lift(exercise_id: ExerciseId, data: State<'_, Mutex<AppData>
     let mut data = data.lock().unwrap();
 
     data.data_store.remove_exercise_id(&exercise_id).or(Err("Could not remove the given exercise_id".into()))
+}
+
+// --------------------- Running commands
+
+#[tauri::command]
+pub async fn update_distance(new_distance: f64, session_id: SessionId, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
+    let mut data = data.lock().unwrap();
+
+    let session = session_id.resolve_mut(&mut data.data_store).ok_or("Could not find corresponding session id") ?;
+    if let SessionType::Run { ref mut distance } = session.session_type {
+        *distance = Some(new_distance);
+        Ok(())
+    } else {
+        Err("Session does not have a distance".into())
+    }
 }
 
 // --------------------- Session info commands

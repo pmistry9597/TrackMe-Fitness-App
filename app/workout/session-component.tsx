@@ -19,6 +19,7 @@ import duration from 'dayjs/plugin/duration';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { SessionTypeName } from "@/types/internal";
 import { useSessionTypeName, useTitleToColorMap, useTitleToIconMap } from "@/util/utils";
+import DistanceDisplay from "./distance-display";
 
 dayjs.extend(duration); 
 dayjs.extend(relativeTime);
@@ -154,9 +155,6 @@ export default function SessionComponent(props: SessionComponentProps) {
                                 value={workoutEndTime} 
                                 onChange={(newVal) => {
                                     setWorkoutEndTime(dayjs(newVal));
-                                    
-                                    // infoUpdatedCallback();
-                                    // console.log("times: ", workoutStartTime.toDate().toISOString(), workoutEndTime.toDate().toISOString())
                                 }}
                                 onClose={() => {
                                     let durationUpdate: DurationUpdate = {
@@ -177,6 +175,8 @@ export default function SessionComponent(props: SessionComponentProps) {
 
             <Stack direction="column" spacing="5px" height="100%" margin={3} width="100%">
                 {liftInfos?.map((info, i) => mapLiftInfoToLiftDisplayInfo(info, i, infoUpdatedCallback))}
+
+                { runningDistanceDisplay(props.sessionId, sessionUIInfo, infoUpdatedCallback) }
             </Stack>
 
             <Box display="flex" flexDirection="row" justifyContent="end" width="100%"
@@ -296,5 +296,15 @@ function areasWorkedCard(sessionTypeName: SessionTypeName, sessionUIInfo: Sessio
                 </Card>
     } else {
         return <></>
+    }
+}
+
+function runningDistanceDisplay(sessionId: UUID|null, sessionUIInfo: SessionUIInfo|null, infoUpdatedCallback: () => void) {
+    if (sessionId != null && sessionUIInfo != null && sessionUIInfo.sessionUiType.run != null) {
+        return <DistanceDisplay 
+            sessionId={sessionId}
+            distance={sessionUIInfo.sessionUiType.run.distance} 
+            infoUpdatedCallback={infoUpdatedCallback}
+        />
     }
 }

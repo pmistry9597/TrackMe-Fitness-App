@@ -29,6 +29,8 @@ pub fn run() {
 
                 add_lift,
                 remove_lift,
+
+                update_distance,
                 
                 get_all_session_ids,
                 get_session_ui_info,
