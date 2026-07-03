@@ -4,7 +4,7 @@ use uuid::Uuid;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::data::CategoryMember::{AnotherCategory, Leaf};
-use crate::data::{AddIdOnSource, AddSessionUIType, Duration, DurationUpdate, ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, SessionEventInfo, SessionId, SessionInfo, SessionType, SessionUIInfo};
+use crate::data::{AddIdOnSource, AddSessionUIType, DataStore, Duration, DurationUpdate, ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, RemoveIdOnSource, ResolveIdOnSource, SessionDateTime, SessionEventInfo, SessionId, SessionInfo, SessionType, SessionUIInfo};
 
 use crate::app_data::AppData;
 
@@ -156,11 +156,29 @@ pub async fn set_session_time(duration: DurationUpdate, session_id: SessionId, d
     let start_time = parse_time(&duration.start_rfc3339) ?;
     let end_time = parse_time(&duration.end_rfc3339) ?;
 
+    fn update_time_to_session_entry_if_new(session_id: SessionId, old_start_time: Option<DateTime<Utc>>, new_start_time: Option<DateTime<Utc>>, source: &mut DataStore) {
+        if let Some(new_start_time) = new_start_time {
+            if let Some(old_start_time) = old_start_time {
+                log::info!("Removing time_to_session entry");
+                SessionDateTime(old_start_time).remove_from_source(source)
+                        .expect("Session should have time_to_session entry if start is not None");
+            }
+            log::info!("Adding time_to_session entry");
+            SessionDateTime(new_start_time).add_to_source(session_id, source);
+        }
+    }
+
     match (start_time, end_time) {
         (None, None) => {},
         (start_time, end_time) => {
-            let mut data = data.lock().unwrap();
+            let mut data = data.lock().unwrap();           
+
+            let session = session_id.resolve(&data.data_store).expect("Could not find session id??");
+            let old_start_time = session.duration.start;
+            update_time_to_session_entry_if_new(session_id, old_start_time, start_time, &mut data.data_store);
+            
             let session = session_id.resolve_mut(&mut data.data_store).expect("Could not find session id??");
+
             if let Some(_) = start_time {
                 session.duration.start = start_time;
             }

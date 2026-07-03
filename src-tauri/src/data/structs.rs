@@ -9,6 +9,8 @@ pub struct ExerciseId(pub Uuid);
 pub struct LiftTypeId(pub Uuid);
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
 pub struct SessionId(pub Uuid);
+#[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug, PartialOrd, Ord)]
+pub struct SessionDateTime(pub DateTime<Utc>);
 
 #[derive(Debug, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]

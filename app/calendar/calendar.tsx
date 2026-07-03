@@ -31,6 +31,7 @@ import React, { Children, useEffect, useMemo, useState } from 'react';
 import { Dayjs } from 'dayjs';
 import { UUID } from 'crypto';
 import { SessionCalendarEvent } from '@/types/core_types';
+import { useTitleToColorMap } from '@/util/utils';
 
 // 1. Configure localizer using date-fns
 const locales = { 'en-US': enUS };
@@ -129,14 +130,7 @@ type MuiCalendarProps = {
 
 export default function MaterialCalendar({ events, setSelectedEvent }: MuiCalendarProps) {
   const theme = useTheme();
-
-  const titleToColorMap: Record<string, string> = useMemo(() => {
-    return {
-      "Run" : theme.palette.running.main,
-      "Lift" : theme.palette.lifting.main,
-      "BJJ" : theme.palette.bjj.main,
-    }
-  }, []);
+  const titleToColorMap = useTitleToColorMap(theme);
 
   // Custom Event Element styling adhering to Material Design surfaces
   const eventStyleGetter = (event: SessionCalendarEvent, _start: Date, _end: Date, _isSelected: boolean) => {

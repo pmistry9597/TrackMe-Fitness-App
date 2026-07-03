@@ -3,7 +3,7 @@ import { SessionTypeName } from '@/types/internal';
 import DirectionsRunIcon from '@mui/icons-material/DirectionsRun';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import { Theme } from "@mui/material";
-import { DependencyList, useMemo } from "react";
+import { useMemo } from "react";
 
 export function useTitleToColorMap(theme: Theme) : Record<string, string> {
     return useMemo(() => {

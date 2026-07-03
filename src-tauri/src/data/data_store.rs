@@ -1,13 +1,14 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use derive_builder::Builder;
 
-use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionInfo, SessionType};
+use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, SessionDateTime, SessionId, SessionInfo, SessionType};
 
 #[derive(Clone, Builder, Debug)]
 pub struct DataStore {
     session_infos: HashMap<SessionId, SessionInfo>,
     exercise_id_to_session: HashMap<ExerciseId, SessionId>,
+    time_to_session: BTreeMap<SessionDateTime, SessionId>,
 
     lift_infos: HashMap<ExerciseId, LiftInfo>,
 
@@ -132,6 +133,24 @@ impl ResolveIdOnSource for ExerciseId {
 //         Ok(())
 //     }
 // }
+
+impl AddIdOnSource for SessionDateTime {
+    type DataType = SessionId;
+    type Source = DataStore;
+
+    fn add_to_source(&self, data: Self::DataType, source: &mut Self::Source) {
+        source.time_to_session.insert(self.clone(), data);
+    }
+}
+
+impl RemoveIdOnSource for SessionDateTime {
+    type DataType = SessionId;
+    type Source = DataStore;
+
+    fn remove_from_source(&self, source: &mut Self::Source) -> Result<(), ()> {
+        source.time_to_session.remove(self).map(|_| ()).ok_or(())
+    }
+}
 
 impl RemoveIdOnSource for SessionId {
     type DataType = SessionId;

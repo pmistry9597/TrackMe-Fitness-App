@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use chrono::DateTime;
 use uuid::Uuid;
 
-use crate::data::{CategoryMember, DataStore, DataStoreBuilder, Duration, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSetUnWeightedBuilder, LiftSets, LiftType, LiftTypeId, LiftUIInfo, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionInfo, SessionType};
+use crate::data::{CategoryMember, DataStore, DataStoreBuilder, Duration, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSetUnWeightedBuilder, LiftSets, LiftType, LiftTypeId, LiftUIInfo, RemoveIdOnSource, ResolveIdOnSource, SessionDateTime, SessionId, SessionInfo, SessionType};
 
 pub struct AppData {
     pub data_store: DataStore,
@@ -211,9 +211,19 @@ impl AppData {
             )
             .flatten()
             .collect();
+    
+        let time_to_session = session_infos
+            .iter()
+            .filter_map(|(session_id, session)| {
+                session.duration.start.map(|start_time| {
+                    (SessionDateTime(start_time), session_id.clone())
+                })
+            })
+            .collect();
         
         let data_store = DataStoreBuilder::default()
                 .exercise_id_to_session(exercise_id_to_session)
+                .time_to_session(time_to_session)
                 .session_infos(session_infos)
                 .lift_infos(lift_infos)
                 .lift_types(lift_types)
@@ -271,7 +281,7 @@ impl AppData {
                 session.duration.start.is_none() || session.duration.end.is_none()
             };
             if incomplete {
-                println!("Deleting session: {:?}", active_session_id);
+                log::info!("Deleting active session due to incomplete session data");
                 active_session_id.remove_from_source(&mut self.data_store).expect("Cannot remove session id??");
             }
         }
