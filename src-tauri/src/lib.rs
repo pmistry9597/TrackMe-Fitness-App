@@ -45,6 +45,8 @@ pub fn run() {
                 generate_session_event_info,
                 
                 pull_menu_from_key,
+
+                get_dash_ui_info,
             ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

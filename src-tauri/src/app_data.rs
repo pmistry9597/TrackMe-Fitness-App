@@ -154,8 +154,8 @@ impl AppData {
                     ],
                 },
                 duration: Duration {
-                    start: Some(DateTime::parse_from_rfc3339("2026-07-07T10:00:00Z").expect("Cannot parse start time?").into()),
-                    end: Some(DateTime::parse_from_rfc3339("2026-07-07T13:00:00Z").expect("Cannot parse end time?").into()),
+                    start: Some(DateTime::parse_from_rfc3339("2026-07-03T10:00:00Z").expect("Cannot parse start time?").into()),
+                    end: Some(DateTime::parse_from_rfc3339("2026-07-03T13:00:00Z").expect("Cannot parse end time?").into()),
                 },
             },
             SessionInfo {
@@ -164,8 +164,8 @@ impl AppData {
                     lift_info_ids: vec![],
                 },
                 duration: Duration {
-                    start: Some(DateTime::parse_from_rfc3339("2026-07-10T12:00:00Z").expect("Cannot parse start time?").into()),
-                    end: Some(DateTime::parse_from_rfc3339("2026-07-10T16:00:00Z").expect("Cannot parse end time?").into()),
+                    start: Some(DateTime::parse_from_rfc3339("2026-07-04T12:00:00Z").expect("Cannot parse start time?").into()),
+                    end: Some(DateTime::parse_from_rfc3339("2026-07-04T16:00:00Z").expect("Cannot parse end time?").into()),
                 },
             },
 
@@ -174,16 +174,16 @@ impl AppData {
                 session_id: SessionId(Uuid::now_v7()),
                 session_type: SessionType::Run { distance: None, },
                 duration: Duration {
-                    start: Some(DateTime::parse_from_rfc3339("2026-07-06T10:00:00Z").expect("Cannot parse start time?").into()),
-                    end: Some(DateTime::parse_from_rfc3339("2026-07-06T10:30:00Z").expect("Cannot parse end time?").into()),
+                    start: Some(DateTime::parse_from_rfc3339("2026-06-30T10:00:00Z").expect("Cannot parse start time?").into()),
+                    end: Some(DateTime::parse_from_rfc3339("2026-06-30T10:30:00Z").expect("Cannot parse end time?").into()),
                 },
             },
             SessionInfo {
                 session_id: SessionId(Uuid::now_v7()),
                 session_type: SessionType::Run { distance: Some(5.6), },
                 duration: Duration {
-                    start: Some(DateTime::parse_from_rfc3339("2026-07-11T10:00:00Z").expect("Cannot parse start time?").into()),
-                    end: Some(DateTime::parse_from_rfc3339("2026-07-11T10:30:00Z").expect("Cannot parse end time?").into()),
+                    start: Some(DateTime::parse_from_rfc3339("2026-06-28T10:00:00Z").expect("Cannot parse start time?").into()),
+                    end: Some(DateTime::parse_from_rfc3339("2026-06-28T10:30:00Z").expect("Cannot parse end time?").into()),
                 },
             },
         ];

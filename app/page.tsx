@@ -6,9 +6,25 @@ import SportsKabaddiIcon from '@mui/icons-material/SportsKabaddi';
 import SegmentedDial from "./dash/segmented-dial";
 import WeekActivityChart from "./dash/week-activity-chart";
 import ExerciseCircular from "./dash/exercise-circular";
+import { DashUiInfo } from "@/types/core_types";
+import { useEffect, useState } from "react";
+import { invoke } from '@tauri-apps/api/core';
 
 
 export default function Home() {
+    const [dashUiInfo, setDashUiInfo] = useState<DashUiInfo>({ runCount: 0, liftCount: 0 });
+
+    useEffect(() => {
+        async function load() {
+            let data = await invoke<DashUiInfo>('get_dash_ui_info')
+                .catch((err) => console.log(`Error from rust core: ${err}`));
+            if (data != null) {
+                setDashUiInfo(data);
+            }
+        }
+        load();
+    }, []) 
+
     return <main>
         <Box sx={{bgcolor: 'background.default', width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center"}}>
 
@@ -20,8 +36,11 @@ export default function Home() {
                 </Paper>
                 <Stack spacing={10} direction="row" style={{}}>
                     <Box sx={{pb: 7, pt: 7, display: "flex", flexDirection: "column", alignItems: "center"}}>
-                        <Box sx={{bgcolor: "transparent", p: 0, mt: "-50px", width: "100%", display: "flex", alignItems: "center", justifyContent: "center"}}>
-                        <SegmentedDial />
+                        <Box sx={{bgcolor: "transparent",flexShrink: 0, p: 0, height: "350px", mt: "-100px", width: "100%", display: "flex", alignItems: "center", justifyContent: "center"}}>
+                        <SegmentedDial 
+                            runningValue={dashUiInfo.runCount}
+                            liftingValue={dashUiInfo.liftCount}
+                        />
                         </Box>
                         <Box sx={{p: 2, pt: "25px"}}>
                         <Typography variant="h6">
@@ -33,14 +52,16 @@ export default function Home() {
                                 <ExerciseCircular 
                                     label="Running"
                                     color="running"
-                                    value={45}
+                                    value={dashUiInfo.runCount / 7.0 * 100}
+                                    labelValue={dashUiInfo.runCount}
                                     icon={<DirectionsRunIcon sx={{scale: 1.5}} />}
                                     style={{}}
                                     />
                                 <ExerciseCircular 
                                     label="Lifting"
                                     color="lifting"
-                                    value={75}
+                                    value={dashUiInfo.liftCount / 7.0 * 100}
+                                    labelValue={dashUiInfo.liftCount}
                                     icon={<FitnessCenterIcon sx={{scale: 1.5}} />}
                                     style={{transform: "rotate(0.25turn)"}}
                                     />
@@ -48,6 +69,7 @@ export default function Home() {
                                     label="BJJ"
                                     color="bjj"
                                     value={26}
+                                    labelValue={26}
                                     icon={<SportsKabaddiIcon sx={{scale: 1.5}} />}
                                     style={{transform: "rotate(0.5turn)"}}
                                     />

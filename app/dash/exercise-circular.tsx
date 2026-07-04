@@ -6,6 +6,7 @@ export type ExerciseCircularProps = {
     label: string,
     color: CircularProgressProps['color'],
     value: number,
+    labelValue: number,
     icon: ReactNode,
     style: CSSProperties,
 };
@@ -34,7 +35,7 @@ export default function ExerciseCircular(props: ExerciseCircularProps) {
                     </Box>
                 </Box>
                 <Box sx={{paddingTop: "10px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center"}}>
-                    <Typography variant="h5">{props.value}</Typography>
+                    <Typography variant="h5">{props.labelValue}</Typography>
                     {/* <DirectionsRunIcon sx={{scale: 1.5}} /> */}
                     <Typography variant="subtitle1">{props.label}</Typography>
                 </Box>
