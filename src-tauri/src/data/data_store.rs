@@ -1,8 +1,8 @@
-use std::collections::{BTreeMap, HashMap};
+use std::{collections::{BTreeMap, HashMap}, ops::RangeBounds};
 
 use derive_builder::Builder;
 
-use crate::data::{AddIdOnSource, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, SessionDateTime, SessionId, SessionInfo, SessionType};
+use crate::data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, SessionDateTime, SessionId, SessionInfo, SessionType};
 
 #[derive(Clone, Builder, Debug)]
 pub struct DataStore {
@@ -108,6 +108,7 @@ impl ResolveIdOnSource for ExerciseId {
         source.lift_infos.get_mut(self)
     }
 }
+
 // impl AddIdOnSource for ExerciseId {
 //     type DataType = LiftInfo;
 //     type Source = DataStore;
@@ -149,6 +150,18 @@ impl RemoveIdOnSource for SessionDateTime {
 
     fn remove_from_source(&self, source: &mut Self::Source) -> Result<(), ()> {
         source.time_to_session.remove(self).map(|_| ()).ok_or(())
+    }
+}
+
+impl<'a, R> IterateOverRangeOnSource<'a> for R
+    where R : RangeBounds<SessionDateTime>
+{
+    type KeyType = SessionDateTime;
+    type ValueType = SessionId;
+    type Source = DataStore;
+
+    fn iterate_over(self, source: &'a Self::Source) -> Option<impl Iterator<Item = (&'a Self::KeyType, &'a Self::ValueType)>> {
+        Some(source.time_to_session.range(self))
     }
 }
 
