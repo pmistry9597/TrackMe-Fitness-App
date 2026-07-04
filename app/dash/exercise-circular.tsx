@@ -19,7 +19,7 @@ export default function ExerciseCircular(props: ExerciseCircularProps) {
                         variant="determinate"
                         color={props.color}
                         value={props.value}
-                        size={80}
+                        size={100}
                         // sx={{transform: "rotate(0.5turn)"}}
                         // sx={props.sx}
                         style={props.style}
@@ -35,9 +35,9 @@ export default function ExerciseCircular(props: ExerciseCircularProps) {
                     </Box>
                 </Box>
                 <Box sx={{paddingTop: "10px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center"}}>
-                    <Typography variant="h5">{props.labelValue}</Typography>
+                    <Typography variant="h4">{props.labelValue}</Typography>
                     {/* <DirectionsRunIcon sx={{scale: 1.5}} /> */}
-                    <Typography variant="subtitle1">{props.label}</Typography>
+                    <Typography variant="subtitle1" fontSize={20}>{props.label}</Typography>
                 </Box>
             </Box>
 }

@@ -7,6 +7,12 @@ export const NIL_UUID: UUID = "00000000-0000-0000-0000-000000000000";
 export type DashUiInfo = {
     runCount: number,
     liftCount: number,
+    
+    runsPerWeekDay: number[],
+    liftsPerWeekDay: number[],
+
+    exerciseDays: number,
+    restingDays: number,
 };
 
 export type MenuKey = UUID;

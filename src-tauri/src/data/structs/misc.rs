@@ -17,7 +17,7 @@ pub struct Duration {
     pub end: Option<DateTime<Utc>>,
 }
 impl Duration {
-    pub fn generate_duration(&self) -> Option<TimeDelta> {
+    pub fn generate_timedelta(&self) -> Option<TimeDelta> {
         match (self.start, self.end) {
             (None, None) | (None, Some(_)) | (Some(_), None) => None,
             (Some(start_time), Some(end_time)) => {

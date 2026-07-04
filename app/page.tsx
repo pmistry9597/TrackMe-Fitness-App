@@ -12,7 +12,16 @@ import { invoke } from '@tauri-apps/api/core';
 
 
 export default function Home() {
-    const [dashUiInfo, setDashUiInfo] = useState<DashUiInfo>({ runCount: 0, liftCount: 0 });
+    const [dashUiInfo, setDashUiInfo] = useState<DashUiInfo>(
+        { 
+            runCount: 0, 
+            liftCount: 0, 
+            runsPerWeekDay: Array(7).fill(0), 
+            liftsPerWeekDay: Array(7).fill(0),
+            exerciseDays: 0,
+            restingDays: 0,
+        }
+    );
 
     useEffect(() => {
         async function load() {
@@ -28,33 +37,33 @@ export default function Home() {
     return <main>
         <Box sx={{bgcolor: 'background.default', width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center"}}>
 
-                <Box sx={{pb: "150px", padding: "20px", width: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center"}}>
+            <Box sx={{padding: "20px", width: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center"}}>
                 <Paper sx={{width: "100%", padding: "20px", borderRadius: "100px"}}>
                     <Typography align="center" color="textPrimary" variant="h6">
                     This Week
                     </Typography>
                 </Paper>
                 <Stack spacing={10} direction="row" style={{}}>
-                    <Box sx={{pb: 7, pt: 7, display: "flex", flexDirection: "column", alignItems: "center"}}>
-                        <Box sx={{bgcolor: "transparent",flexShrink: 0, p: 0, height: "350px", mt: "-100px", width: "100%", display: "flex", alignItems: "center", justifyContent: "center"}}>
+                    <Box sx={{pt: 7, pb: 0, display: "flex", flexDirection: "column", alignItems: "center"}}>
+                        {/* <Box sx={{bgcolor: "transparent",flexShrink: 0, p: 0, height: "350px", mt: "-100px", width: "100%", display: "flex", alignItems: "center", justifyContent: "center"}}>
                         <SegmentedDial 
                             runningValue={dashUiInfo.runCount}
                             liftingValue={dashUiInfo.liftCount}
                         />
-                        </Box>
-                        <Box sx={{p: 2, pt: "25px"}}>
+                        </Box> */}
+                        {/* <Box sx={{p: 2}}>
                         <Typography variant="h6">
                             Current Progress
                         </Typography>
-                        </Box>
+                        </Box> */}
                         <Box sx={{p: 0}}>
-                            <Stack spacing={5} justifyContent={"space-around"} direction="row" flexWrap="wrap" sx={{pt: 5}}>
+                            <Stack spacing={5} justifyContent={"space-around"} direction="row" flexWrap="wrap" sx={{}}>
                                 <ExerciseCircular 
                                     label="Running"
                                     color="running"
                                     value={dashUiInfo.runCount / 7.0 * 100}
                                     labelValue={dashUiInfo.runCount}
-                                    icon={<DirectionsRunIcon sx={{scale: 1.5}} />}
+                                    icon={<DirectionsRunIcon sx={{scale: 2.0}} />}
                                     style={{}}
                                     />
                                 <ExerciseCircular 
@@ -77,17 +86,25 @@ export default function Home() {
                         </Box>
                     </Box>
                 </Stack>
+                <Box sx={{m: 4, mt: 6}}>
+                <Typography variant="h5">
+                    Current Progress
+                </Typography>
+                </Box>
                 <Box sx={{mb: "100px", width: "100%"}}>
                     <Card sx={{width: "100%", p: 4, display: "flex", flexDirection: "column"}}>
                         <Typography>Activity this week</Typography>
                         <Box sx={{pt: 2, display: "flex", flexDirection: "row", alignItems: "stretch", height: "100%"}}>
                             <Box sx={{alignSelf: "stretch", flexGrow: 2, display: "flex", flexDirection: "column", justifyContent: "center"}}>
-                                <Box><Typography variant="h5" fontWeight={500}>4</Typography><Typography variant="subtitle2">exercise days</Typography></Box>
+                                <Box><Typography variant="h5" fontWeight={500}>{dashUiInfo.exerciseDays}</Typography><Typography variant="subtitle2">exercise days</Typography></Box>
                                 <Box sx={{height: "10%"}} />
-                                <Box><Typography variant="h5" fontWeight={500}>3</Typography><Typography variant="subtitle2">resting days</Typography></Box>
+                                <Box><Typography variant="h5" fontWeight={500}>{dashUiInfo.restingDays}</Typography><Typography variant="subtitle2">resting days</Typography></Box>
                             </Box>
                             <Box sx={{p: 0, flexGrow: 3}}>
-                                <WeekActivityChart />
+                                <WeekActivityChart 
+                                    runsPerWeekDay={dashUiInfo.runsPerWeekDay}
+                                    liftsPerWeekDay={dashUiInfo.liftsPerWeekDay}
+                                />
                             </Box>
                         </Box>
                     </Card>

@@ -1,7 +1,12 @@
 import { useTheme } from "@mui/material";
 import { BarChart } from "@mui/x-charts";
 
-export default function WeekActivityChart() {
+export type WeekActivityChartProps = {
+    runsPerWeekDay: number[],
+    liftsPerWeekDay: number[],
+};
+
+export default function WeekActivityChart(props: WeekActivityChartProps) {
     const theme = useTheme();
     const bjjColor = theme.palette.bjj.main;
     const runningColor = theme.palette.running.main;
@@ -39,7 +44,7 @@ export default function WeekActivityChart() {
             },
             {
                 id: 'series-1',
-                data: [1, 0, 0, 0, 1, 0, 1],
+                data: props.runsPerWeekDay,
                 label: 'Running',
                 color: runningColor,
                 stack: 'total',
@@ -50,7 +55,7 @@ export default function WeekActivityChart() {
             },
             {
                 id: 'series-2',
-                data: [0, 1, 0, 1, 1, 0, 0],
+                data: props.liftsPerWeekDay,
                 label: 'Lifting',
                 color: liftingColor,
                 stack: 'total',
@@ -59,33 +64,17 @@ export default function WeekActivityChart() {
                 },
                 
             },
-            {
-                id: 'series-3',
-                data: [1, 0, 0, 1, 0, 0, 0],
-                label: 'BJJ',
-                color: bjjColor,
-                stack: 'total',
-                highlightScope: {
-                    highlight: 'item',
-                },
+            // Add BJJ when you're ready!
+            // {
+            //     id: 'series-3',
+            //     data: [1, 0, 0, 1, 0, 0, 0],
+            //     label: 'BJJ',
+            //     color: bjjColor,
+            //     stack: 'total',
+            //     highlightScope: {
+            //         highlight: 'item',
+            //     },
                 
-            },
-            // },
-            // {
-            // id: 'series-2',
-            // data: [4, 3, 1, 5, 8],
-            // label: 'B',
-            // stack: 'total',
-            // highlightScope: {
-            //     highlight: 'item',
-            // },
-            // },
-            // {
-            // id: 'series-3',
-            // data: [4, 2, 5, 4, 1],
-            // label: 'C',
-            // highlightScope: {
-            //     highlight: 'item',
             // },
             ]}
         />

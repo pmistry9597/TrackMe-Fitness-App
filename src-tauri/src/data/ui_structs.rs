@@ -115,7 +115,7 @@ impl SessionUIInfo {
             session_id: session_info.session_id.clone(),
             start: session_info.duration.start,
             end: session_info.duration.end,
-            time_delta_ms: session_info.duration.generate_duration().or(Some(TimeDelta::zero())).unwrap().num_milliseconds(),
+            time_delta_ms: session_info.duration.generate_timedelta().or(Some(TimeDelta::zero())).unwrap().num_milliseconds(),
 
             session_ui_type,
         }

@@ -276,12 +276,17 @@ impl AppData {
 
     pub fn replace_active_session(&mut self, session_id: Option<SessionId>) {
         if let Some(active_session_id) = self.active_session_id {
+            let session = active_session_id.resolve(&self.data_store).expect("Cannot find session id??");   
             let incomplete = {
-                let session = active_session_id.resolve(&self.data_store).expect("Cannot find session id??");
                 session.duration.start.is_none() || session.duration.end.is_none()
             };
             if incomplete {
                 log::info!("Deleting active session due to incomplete session data");
+                if let Some(old_start_time) = session.duration.start {
+                    log::info!("Removing time_to_session entry");
+                    SessionDateTime(old_start_time).remove_from_source(&mut self.data_store)
+                            .expect("Session should have time_to_session entry if start is not None");
+                }
                 active_session_id.remove_from_source(&mut self.data_store).expect("Cannot remove session id??");
             }
         }
