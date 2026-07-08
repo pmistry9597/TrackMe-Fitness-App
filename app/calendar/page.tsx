@@ -9,6 +9,12 @@ import InfoDrawer from "./info-drawer";
 import SessionComponent from "../workout/session-component";
 
 export default function Home() {
+    const [updateFlag, setUpdateFlag] = useState(false);
+    function triggerUpdate() {
+        setSessionIds([]);
+        setUpdateFlag(before => !before);
+    }
+
     const [sessionIds, setSessionIds] = useState<UUID[]>([]);
 
     useEffect(() => {
@@ -18,12 +24,7 @@ export default function Home() {
             setSessionIds(data);
         }
         load();
-    }, []) 
-
-    const [updateFlag, setUpdateFlag] = useState(false);
-    function triggerUpdate() {
-        setUpdateFlag(before => !before);
-    }
+    }, [updateFlag]) 
 
     // Kept separate from above as SessionIds will likely change based on current calendar view.
     const [events, setEvents] = useState<SessionCalendarEvent[]>([]);
@@ -50,7 +51,7 @@ export default function Home() {
             setEventMap(Object.fromEntries(data.map((event, i) => [event.sessionId, i])));
         }
         load();
-    }, [sessionIds, updateFlag])
+    }, [sessionIds])
 
     const [selectedEvent, setSelectedEvent] = useState<SessionCalendarEvent|null>(null);
 
@@ -64,10 +65,13 @@ export default function Home() {
 
             if (sessionId !== null) {
                 setSelectedEvent(events[eventMap[sessionId]]);
+                console.log("Setting new selected event on useEffect for calendar session id from core")
+                console.log("new selected event:", events[eventMap[sessionId]])
+                console.log("event map:", eventMap)
             }
         }
         load();
-    }, [updateFlag])
+    }, [events, eventMap])
 
     return (viewingSessionId === null) ?
             <Box sx={{width: '100%', minHeight: "100vh", zIndex: 100, 
@@ -80,6 +84,7 @@ export default function Home() {
                     <InfoDrawer
                         selectedEvent={selectedEvent}
                         setSelectedEvent={setSelectedEvent}
+                        triggerUpdate={triggerUpdate}
                         setViewingSessionId={async (sessionId) => {
                             await invoke("set_calendar_session_id", {
                                 sessionId,

@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 
 use chrono::{DateTime, Utc};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, State};
 use uuid::Uuid;
 
 use crate::{app_data::AppData, data::{AddIdOnSource, AddSessionUIType, DataStore, Duration, DurationUpdate, RemoveIdOnSource, ResolveIdOnSource, SessionDateTime, SessionEventInfo, SessionId, SessionInfo, SessionUIInfo}};
@@ -39,13 +39,21 @@ pub async fn add_session(add_session_type: AddSessionUIType, data: State<'_, Mut
 }
 
 #[tauri::command]
+pub async fn remove_session(session_id: SessionId, data: State<'_, Mutex<AppData>>, app: AppHandle) -> Result<(), String> {
+    let mut data = data.lock().unwrap();
+
+    data.replace_active_session(None, &app);
+
+    session_id.remove_from_source(&mut data.data_store).or(Err("Failed to remove session id".into()))
+}
+
+#[tauri::command]
 pub async fn set_active_session(session_id: Option<SessionId>, data: State<'_, Mutex<AppData>>, app: AppHandle) -> Result<(), String> {
     let mut data = data.lock().unwrap();
 
-    data.replace_active_session(session_id.clone());
+    data.replace_active_session(session_id.clone(), &app);
 
     // data.active_session_id = session_id;
-    app.emit("active_session_was_set", session_id).expect("Could not emit event??");
 
     Ok(())
 }

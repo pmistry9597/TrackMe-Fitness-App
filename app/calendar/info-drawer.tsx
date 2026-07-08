@@ -1,14 +1,16 @@
-import { Box, Button, Card, Chip, Fab, SwipeableDrawer, TextField, Typography, useTheme } from "@mui/material";
+import { Box, Button, Card, Chip, Fab, SwipeableDrawer, TextField, Typography } from "@mui/material";
 import DeleteIcon from '@mui/icons-material/Delete';
 import dayjs from "dayjs";
 import { UUID } from "crypto";
 import { SessionCalendarEvent } from "@/types/core_types";
 import { useMemo } from "react";
+import { invoke } from '@tauri-apps/api/core';
 
 export type InfoDrawerProps = {
     selectedEvent: SessionCalendarEvent|null,
     setSelectedEvent: (event: SessionCalendarEvent|null) => void,
     setViewingSessionId: (sessionId: UUID) => void,
+    triggerUpdate: () => void,
 };
 
 export default function InfoDrawer(props: InfoDrawerProps) {
@@ -108,6 +110,16 @@ export default function InfoDrawer(props: InfoDrawerProps) {
                         mr: 2,
                     }}
                     color="error"
+                    onClick={() => {
+                        invoke("remove_session", {
+                            sessionId: props.selectedEvent?.sessionId,
+                        })
+                            .then(() => {
+                                props.setSelectedEvent(null);
+                                props.triggerUpdate();
+                            })
+                            .catch(err => console.log(`Error from rust core: ${err}`));
+                    }}
                 >
                     <DeleteIcon />
                 </Fab>
@@ -128,7 +140,7 @@ export default function InfoDrawer(props: InfoDrawerProps) {
 }
 
 function renderStats(props: InfoDrawerProps) {
-    if (props.selectedEvent === null) {
+    if (props.selectedEvent === null || props.selectedEvent === undefined) {
         return <></>
     }
     else if (props.selectedEvent.sessionEventType.lift !== undefined) {

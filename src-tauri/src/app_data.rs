@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use chrono::DateTime;
+use tauri::{AppHandle, Emitter};
 use uuid::Uuid;
 
 use crate::data::{CategoryMember, DataStore, DataStoreBuilder, Duration, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSetUnWeightedBuilder, LiftSets, LiftType, LiftTypeId, LiftUIInfo, RemoveIdOnSource, ResolveIdOnSource, SessionDateTime, SessionId, SessionInfo, SessionType};
@@ -274,7 +275,7 @@ impl AppData {
             .map_err(|_| "Weighted lift set type does not match".into())
     }
 
-    pub fn replace_active_session(&mut self, session_id: Option<SessionId>) {
+    pub fn replace_active_session(&mut self, session_id: Option<SessionId>, app: &AppHandle) {
         if let Some(active_session_id) = self.active_session_id {
             let session = active_session_id.resolve(&self.data_store).expect("Cannot find session id??");   
             let incomplete = {
@@ -282,14 +283,15 @@ impl AppData {
             };
             if incomplete {
                 log::info!("Deleting active session due to incomplete session data");
-                if let Some(old_start_time) = session.duration.start {
-                    log::info!("Removing time_to_session entry");
-                    SessionDateTime(old_start_time).remove_from_source(&mut self.data_store)
-                            .expect("Session should have time_to_session entry if start is not None");
-                }
+                // if let Some(old_start_time) = session.duration.start {
+                //     log::info!("Removing time_to_session entry");
+                //     SessionDateTime(old_start_time).remove_from_source(&mut self.data_store)
+                //             .expect("Session should have time_to_session entry if start is not None");
+                // }
                 active_session_id.remove_from_source(&mut self.data_store).expect("Cannot remove session id??");
             }
         }
         self.active_session_id = session_id;
+        app.emit("active_session_was_set", session_id).expect("Could not emit event??");
     }
 }

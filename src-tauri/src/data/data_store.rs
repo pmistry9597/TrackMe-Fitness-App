@@ -170,6 +170,27 @@ impl RemoveIdOnSource for SessionId {
     type Source = DataStore;
 
     fn remove_from_source(&self, source: &mut Self::Source) -> Result<(), ()> {
+        log::info!("Removing session id {:?}", self);
+
+        let session = self.resolve(source).ok_or(())?;
+
+        let lift_info_ids = if let SessionType::Lift { lift_info_ids } = &session.session_type {
+            lift_info_ids.clone()
+        } else {
+            vec![]
+        };
+
+        if let Some(old_start_time) = session.duration.start {
+            log::info!("Removing time_to_session entry {:?}", old_start_time);
+            SessionDateTime(old_start_time).remove_from_source(source)
+                    .expect("Session should have time_to_session entry if start is not None");
+        }
+
+        for exercise_id in lift_info_ids {
+            let exercise_id = exercise_id.clone();
+            source.exercise_id_to_session.remove(&exercise_id).ok_or(())?;
+        }
+
         source.session_infos.remove(self).map(|_| ()).ok_or(())
     }
 }

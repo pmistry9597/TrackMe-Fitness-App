@@ -36,6 +36,7 @@ pub fn run() {
                 get_all_session_ids,
                 get_session_ui_info,
                 add_session,
+                remove_session,
                 set_active_session,
                 get_active_session,
                 set_session_time,
