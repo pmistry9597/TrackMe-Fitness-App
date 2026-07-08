@@ -67,7 +67,7 @@ export default function Home() {
             }
         }
         load();
-    }, [triggerUpdate])
+    }, [updateFlag])
 
     return (viewingSessionId === null) ?
             <Box sx={{width: '100%', minHeight: "100vh", zIndex: 100, 

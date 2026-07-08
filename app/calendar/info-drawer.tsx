@@ -1,4 +1,5 @@
-import { Box, Button, Card, Chip, SwipeableDrawer, TextField, Typography, useTheme } from "@mui/material";
+import { Box, Button, Card, Chip, Fab, SwipeableDrawer, TextField, Typography, useTheme } from "@mui/material";
+import DeleteIcon from '@mui/icons-material/Delete';
 import dayjs from "dayjs";
 import { UUID } from "crypto";
 import { SessionCalendarEvent } from "@/types/core_types";
@@ -101,16 +102,26 @@ export default function InfoDrawer(props: InfoDrawerProps) {
                 renderStats(props)
             }
 
-            <Button 
-                variant="contained" 
-                color={color}
-                onClick={() => {
-                    if (props.selectedEvent !== null) {
-                        props.setViewingSessionId(props.selectedEvent?.sessionId);
-                    }
-                }}
-            >
-                View Workout</Button>
+            <Box>
+                <Fab
+                    sx={{
+                        mr: 2,
+                    }}
+                    color="error"
+                >
+                    <DeleteIcon />
+                </Fab>
+                <Button 
+                    variant="contained" 
+                    color={color}
+                    onClick={() => {
+                        if (props.selectedEvent !== null) {
+                            props.setViewingSessionId(props.selectedEvent?.sessionId);
+                        }
+                    }}
+                >
+                    View Workout</Button>
+            </Box>
 
         </Box>
     </SwipeableDrawer>

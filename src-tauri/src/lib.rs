@@ -7,7 +7,7 @@ use std::sync::Mutex;
 
 use commands::*;
 use app_data::AppData;
-use tauri::Manager;
+use tauri::{Manager};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
