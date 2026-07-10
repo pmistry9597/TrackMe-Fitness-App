@@ -8,7 +8,7 @@ import InfoIcon from '@mui/icons-material/Info';
 import AddIcon from '@mui/icons-material/Add';
 import '@fontsource/orbitron/400.css';
 import '@fontsource/orbitron/700.css';
-import LiftDisplay from "./lift-display";
+import LiftDisplay from "./lift-display/lift-display";
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useState } from "react";
 import { SelectWorkout } from "./select_workout";

@@ -8,6 +8,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import TimelineIcon from '@mui/icons-material/Timeline';
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from '@tauri-apps/api/core';
 import { UUID } from "crypto";
@@ -50,6 +51,8 @@ export default function LiftDisplay(props: LiftDisplayProps) {
     }, [editActive, props.liftSets]);
     // const liftSetsEditInput = useMemo(() => structuredClone(props.liftSets), [editActive]);
 
+    const [trendsOpen, setTrendsOpen] = useState(false);
+
     const [toDelete, setToDelete] = useState(false);
 
     return <Card sx={{...activeCardSx, pt: 2, pl: 3, pr: 3, pb: 6, borderRadius: "20px", width: "100%"}}>
@@ -57,7 +60,7 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                     <Box gridColumn="span 2">
                         <Typography variant="subtitle1">{props.name}</Typography>
                     </Box>
-                    <Box flexGrow={3} position="relative" height="100%" display="flex" flexDirection="column">
+                    <Box flexGrow={3} position="relative" height="100%" display="flex" flexDirection="column" alignItems="start">
                         <Box height="1em" />
                         <Box display="flex" flexDirection="row" alignItems="center">
                             <Box onClick={() => setEditActive((prev) => !prev)} 
@@ -120,7 +123,23 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                                 </Box>
                             </Backdrop>
                         </Box>
-
+                        <Box
+                            onClick={() => {
+                                setTrendsOpen(prev => !prev);
+                            }} 
+                            sx={{
+                                mt: 2,
+                                p: "5px",
+                                borderRadius: "100px",
+                                boxShadow: trendsOpen ? `0 0 3px 3px ${appSecondary}` : '',
+                            }}
+                        >
+                            <TimelineIcon 
+                                sx={{
+                                    scale: 1.2,
+                                }}
+                            />
+                        </Box>
 
                     </Box>
 
