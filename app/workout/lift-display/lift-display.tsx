@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import { invoke } from '@tauri-apps/api/core';
 import { UUID } from "crypto";
 import { LiftSet } from "@/types/core_types";
+import TrendsDisplay from "./trends-display";
 
 export type LiftDisplayProps = {
     exerciseId: UUID,
@@ -203,8 +204,6 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                                                     })} /> 
                                                     : <ArrowDropUpIcon sx={{visibility: "hidden"}} />
                                                 }
-                                            {/* </TableCell>
-                                            <TableCell align="center" padding="none" sx={{textWrap: "nowrap"}}> */}
                                                 {i < (liftSetsEditInput.length - 1) ? // can only move down if not last
                                                     <ArrowDropDownIcon onClick={() => setLiftSetsEditInput((prev) => {
                                                         const curr = structuredClone(prev); 
@@ -215,13 +214,6 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                                                 }
                                                 
                                             </TableCell>
-                                            {/* <TableCell align="center" padding="none" sx={{textWrap: "nowrap"}}>
-                                                <CloseIcon onClick={() => setLiftSetsEditInput((prev) => {
-                                                        const curr = structuredClone(prev);
-                                                        curr.splice(i, 1);
-                                                        return curr;
-                                                    })} />
-                                            </TableCell> */}
                                             </> : <></>
                                         }
                                     </TableRow>
@@ -296,5 +288,11 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                     }
                     </Box>
                     </Box>
+
+                    <TrendsDisplay 
+                        isOpen={trendsOpen}
+                        setOpen={setTrendsOpen}
+                    />
+
                 </Card>
 }
