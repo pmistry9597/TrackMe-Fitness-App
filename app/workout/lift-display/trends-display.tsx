@@ -4,11 +4,12 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import dayjs from "dayjs";
 import { LineChart } from "@mui/x-charts";
-import { scalePoint } from "@mui/x-charts/internals";
+import { UUID } from "crypto";
 
 export type TrendsDisplayProps = {
     isOpen: boolean,
     setOpen: (newOpen: boolean) => void,
+    liftTypeId: UUID,
 };
 
 // TODO: remove these as this becomes actually state based

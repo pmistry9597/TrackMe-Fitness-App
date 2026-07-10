@@ -21,6 +21,7 @@ export type LiftDisplayProps = {
     liftSets: LiftSet[],
     weighted: boolean,
     active?: boolean,
+    liftTypeId: UUID,
     liftUpdatedCallback: () => void,
 };
 
@@ -292,6 +293,7 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                     <TrendsDisplay 
                         isOpen={trendsOpen}
                         setOpen={setTrendsOpen}
+                        liftTypeId={props.liftTypeId}
                     />
 
                 </Card>

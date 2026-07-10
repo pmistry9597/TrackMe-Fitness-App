@@ -32,6 +32,7 @@ export type LiftUIInfo = {
     name: string,
     sets: | {weighted?: LiftSet[]; unWeighted?: LiftSet[]},
     active: boolean,
+    liftTypeId: UUID,
 };
 
 export type DurationUpdate = {

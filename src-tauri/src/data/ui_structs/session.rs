@@ -1,29 +1,10 @@
-use std::{collections::HashSet};
+use std::collections::HashSet;
 
-use chrono::{DateTime, TimeDelta, Utc};
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
+use chrono::{DateTime, TimeDelta, Utc};
 
-use crate::data::{DataStore, ExerciseId, LiftCategoryId, LiftInfo, LiftSets, LiftTypeId, ResolveIdOnSource, SessionId, SessionInfo, SessionType};
-
-pub type MenuKey = LiftCategoryId;
-
-// Each menu item has data which the UI uses to either: fetch another menu or execute an action.
-#[derive(Debug, Serialize, Clone)]
-#[serde(rename_all = "camelCase")]
-pub enum MenuItem {
-    #[serde(rename_all = "camelCase")]
-    NewMenu{ name: String, menu_key: MenuKey },
-    #[serde(rename_all = "camelCase")]
-    Action{ lift_name: String, lift_type_id: LiftTypeId }, // Like leaf in a menu hierarchy, menu selection is done here and an action is executed.
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, Builder)]
-#[serde(rename_all = "camelCase")]
-pub struct DurationUpdate {
-    pub start_rfc3339: Option<String>,
-    pub end_rfc3339: Option<String>,
-}
+use crate::data::{DataStore, ExerciseId, LiftSets, ResolveIdOnSource, SessionId, SessionInfo, SessionType};
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -175,31 +156,3 @@ pub enum SessionEventType {
         distance: Option<f64>,
     },
 }
-
-#[derive(Debug, Serialize, Clone, Builder)]
-#[serde(rename_all = "camelCase")]
-pub struct LiftUIInfo {
-    exercise_id: ExerciseId,
-    name: String,
-    sets: LiftSets,
-    active: bool,
-}
-
-impl LiftUIInfo {
-    pub fn from_lift_info(lift_info: &LiftInfo, data_store: &DataStore) -> Self {
-        let lift_type = lift_info.lift_type_id.resolve(data_store)
-                .expect("Could not find lift type from lift type id during generation");
-        // let lift_type =
-
-        LiftUIInfoBuilder::default()
-            .name(lift_type.name.clone())
-            .sets(lift_info.sets.clone())
-            .exercise_id(lift_info.exercise_id.clone())
-            .active(false)
-            .build().unwrap()
-    }
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, Builder)]
-#[serde(rename_all = "camelCase")]
-pub struct LiftUIInfoInput { pub lift_type_id: LiftTypeId } // It begins....

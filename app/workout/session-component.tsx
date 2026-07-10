@@ -248,6 +248,7 @@ function mapLiftInfoToLiftDisplayInfo(info: LiftUIInfo, i: number, liftUpdated: 
                 liftSets={sets} 
                 weighted={weighted} 
                 active={info.active} 
+                liftTypeId={info.liftTypeId}
                 liftUpdatedCallback={liftUpdated} />   
 }
 
