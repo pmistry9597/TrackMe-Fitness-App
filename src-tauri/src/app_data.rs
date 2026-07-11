@@ -144,6 +144,35 @@ impl AppData {
                                 .build().unwrap()
                         ])
                     };
+        
+        let second_pull_up_info = LiftInfo {
+                        exercise_id: ExerciseId(Uuid::now_v7()),
+                        lift_type_id: pull_up_id,
+                        sets: LiftSets::UnWeighted(vec![
+                            LiftSetUnWeightedBuilder::default()
+                                .reps(4)
+                                .build().unwrap(),
+                            LiftSetUnWeightedBuilder::default()
+                                .reps(4)
+                                .build().unwrap()
+                        ])
+                    };
+
+        let third_pull_up_info = LiftInfo {
+                        exercise_id: ExerciseId(Uuid::now_v7()),
+                        lift_type_id: pull_up_id,
+                        sets: LiftSets::UnWeighted(vec![
+                            LiftSetUnWeightedBuilder::default()
+                                .reps(5)
+                                .build().unwrap(),
+                            LiftSetUnWeightedBuilder::default()
+                                .reps(5)
+                                .build().unwrap(),
+                            LiftSetUnWeightedBuilder::default()
+                                .reps(5)
+                                .build().unwrap(),
+                        ])
+                    };
 
         let session_infos = vec![
             // Lifts
@@ -162,11 +191,21 @@ impl AppData {
             SessionInfo {
                 session_id: SessionId(Uuid::now_v7()),
                 session_type: SessionType::Lift{
-                    lift_info_ids: vec![],
+                    lift_info_ids: vec![second_pull_up_info.exercise_id],
                 },
                 duration: Duration {
                     start: Some(DateTime::parse_from_rfc3339("2026-07-04T12:00:00Z").expect("Cannot parse start time?").into()),
                     end: Some(DateTime::parse_from_rfc3339("2026-07-04T16:00:00Z").expect("Cannot parse end time?").into()),
+                },
+            },
+            SessionInfo {
+                session_id: SessionId(Uuid::now_v7()),
+                session_type: SessionType::Lift{
+                    lift_info_ids: vec![third_pull_up_info.exercise_id],
+                },
+                duration: Duration {
+                    start: Some(DateTime::parse_from_rfc3339("2026-07-06T12:00:00Z").expect("Cannot parse start time?").into()),
+                    end: Some(DateTime::parse_from_rfc3339("2026-07-06T16:00:00Z").expect("Cannot parse end time?").into()),
                 },
             },
 
@@ -189,7 +228,9 @@ impl AppData {
             },
         ];
         let lift_infos = HashMap::from([
-            (single_pull_up_info.exercise_id, single_pull_up_info)
+            (single_pull_up_info.exercise_id, single_pull_up_info),
+            (second_pull_up_info.exercise_id, second_pull_up_info),
+            (third_pull_up_info.exercise_id, third_pull_up_info),
         ]);
         let session_infos: HashMap<SessionId, SessionInfo> = session_infos.into_iter().map(
             |info| (info.session_id, info)

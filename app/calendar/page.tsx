@@ -65,9 +65,9 @@ export default function Home() {
 
             if (sessionId !== null) {
                 setSelectedEvent(events[eventMap[sessionId]]);
-                console.log("Setting new selected event on useEffect for calendar session id from core")
-                console.log("new selected event:", events[eventMap[sessionId]])
-                console.log("event map:", eventMap)
+                // console.log("Setting new selected event on useEffect for calendar session id from core")
+                // console.log("new selected event:", events[eventMap[sessionId]])
+                // console.log("event map:", eventMap)
             }
         }
         load();

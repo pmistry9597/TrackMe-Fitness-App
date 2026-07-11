@@ -51,6 +51,7 @@ pub fn run() {
 
                 get_lift_trend_info,
                 get_lift_instance_before_time,
+                get_lift_instance_after_time,
             ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

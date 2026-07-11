@@ -40,9 +40,9 @@ export type LiftTrendUIInfo = {
 };
 
 export type LiftInstanceInfo = {
-    liftSets: LiftSet[],
+    content: {liftSets: LiftSet[],
     weighted: boolean,
-    sessionDatetime: string,
+    sessionDatetime: string,}|null,
 
     hasPrev: boolean,
     hasNext: boolean,

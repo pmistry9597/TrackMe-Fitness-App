@@ -19,12 +19,18 @@ pub struct LiftTrendUIInfo {
 #[derive(Debug, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct LiftInstanceInfo {
-    pub lift_sets: Vec<GenericLiftSetUI>,
-    pub weighted: bool,
-    pub session_datetime: SessionDateTime,
+    pub content: Option<LiftInstanceContent>,
 
     pub has_prev: bool,
     pub has_next: bool,
+}
+
+#[derive(Debug, Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct LiftInstanceContent {
+    pub lift_sets: Vec<GenericLiftSetUI>,
+    pub weighted: bool,
+    pub session_datetime: SessionDateTime,
 }
 
 #[derive(Debug, Serialize, Clone)]

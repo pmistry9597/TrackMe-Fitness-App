@@ -1,4 +1,4 @@
-import { Accordion, AccordionDetails, AccordionSummary, Box, Paper, SwipeableDrawer, Table, TableBody, TableCell, TableContainer, TableRow, TextField, Typography } from "@mui/material"
+import { Accordion, AccordionDetails, AccordionSummary, Box, Fab, Paper, SwipeableDrawer, Table, TableBody, TableCell, TableContainer, TableRow, TextField, Typography } from "@mui/material"
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -69,7 +69,7 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
 
             })
                 .catch((err) => console.log(`Error from rust core: ${err}`));
-            if (data != null) {
+            if (data != null || data === null) {
                 setLiftInstanceInfo(data);
             }
 
@@ -78,7 +78,7 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
         load();
     }, [liftTrendInfo, props.startTime])
     const sessionStartTime = useMemo(() => {
-        return dayjs(liftInstanceInfo?.sessionDatetime);
+        return dayjs(liftInstanceInfo?.content?.sessionDatetime);
     }, [liftInstanceInfo]);
 
     return <SwipeableDrawer
@@ -140,17 +140,43 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
                         display="flex"
                         justifyContent="center"
                         alignItems="center"
-                        p={3}
+                        // p={3}
+                        width="50px"
                     >
-                        <ChevronLeftIcon
+                        {liftInstanceInfo?.hasPrev ? 
+                        <Fab
+                            onClick={() => {
+                                invoke<LiftInstanceInfo>('get_lift_instance_before_time', {
+                                    // exerciseId: liftTrendInfo.liftInstanceMetaInfo?.exerciseId,
+                                    liftTypeId: props.liftTypeId,
+                                    time3339: liftInstanceInfo.content?.sessionDatetime ?? props.startTime, // Start time of the current session is used to find last instance of lift before this one
+
+                                })
+                                    .then((data) => {
+                                        if (data != null || data === null) {
+                                            setLiftInstanceInfo(data);
+                                        }
+                                    })
+                                    .catch((err) => console.log(`Error from rust core: ${err}`));
+                            }}
+                        ><ChevronLeftIcon
                             sx={{
                                 scale: 1.3,
                             }}
-                        />
+                        /></Fab> : <></>}
                     </Box>
-                        <Box
+                        {(liftInstanceInfo?.content === null) ? <Box 
                             width="60%"
                             display="flex"
+                            justifyContent="center"
+                            alignItems="center"
+                            flexDirection="column"
+                        >
+                           <Box> <Typography>Nothing here!</Typography> </Box>
+                        </Box> : <></>}
+                        <Box
+                            width="60%"
+                            display={(liftInstanceInfo?.content != null) ? "flex" : "none"}
                             justifyContent="center"
                             alignItems="center"
                             flexDirection="column"
@@ -169,13 +195,13 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
                         <TableContainer component={Paper} sx={{}}>
                             <Table size="small" sx={{border: "none", "& *" : {borderBottom: "None"}}}>
                                 <TableBody>
-                                    { liftInstanceInfo?.liftSets.map((set, i) => {
+                                    { liftInstanceInfo?.content?.liftSets.map((set, i) => {
                                         return <TableRow key={`trends_display_component_${liftTrendInfo.name}_liftset_${i}`}>
                                             <TableCell align="center" sx={{ display: "flex", flexDirection: "row", justifyContent: "center"}}>
                                                 <Typography variant="body2" sx={{p: "1px"}}>{ set.reps }</Typography>
                                             </TableCell>
                                             { // Weighted reps section
-                                                liftInstanceInfo.weighted ? <>
+                                                liftInstanceInfo.content?.weighted ? <>
                                                     <TableCell padding="none" align="center" sx={{pb: 0}}>
                                                         <Typography variant="body2">x</Typography>
                                                     </TableCell>
@@ -196,13 +222,31 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
                             display="flex"
                             justifyContent="center"
                             alignItems="center"
-                            p={3}
+                            // p={3}
+                            width="50px"
                         >
-                            <ChevronRightIcon 
+                            {liftInstanceInfo?.hasNext ? 
+                            
+                            <Fab
+                                onClick={() => {
+                                    invoke<LiftInstanceInfo>('get_lift_instance_after_time', {
+                                        // exerciseId: liftTrendInfo.liftInstanceMetaInfo?.exerciseId,
+                                        liftTypeId: props.liftTypeId,
+                                        time3339: liftInstanceInfo.content?.sessionDatetime ?? props.startTime, // Start time of the current session is used to find last instance of lift before this one
+
+                                    })
+                                        .then((data) => {
+                                            if (data != null || data === null) {
+                                                setLiftInstanceInfo(data);
+                                            }
+                                        })
+                                        .catch((err) => console.log(`Error from rust core: ${err}`));
+                                }}
+                            ><ChevronRightIcon 
                                 sx={{
                                     scale: 1.3,
                                 }}
-                            />
+                            /></Fab> : <></>}
                         </Box>
                     </Box>
                 </AccordionDetails>
