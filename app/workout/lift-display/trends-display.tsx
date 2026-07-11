@@ -2,23 +2,26 @@ import { Accordion, AccordionDetails, AccordionSummary, Box, Paper, SwipeableDra
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import dayjs from "dayjs";
+import dayjs, { Dayjs } from "dayjs";
 import { LineChart } from "@mui/x-charts";
 import { UUID } from "crypto";
+import { useEffect, useMemo, useState } from "react";
+import { LiftInstanceInfo, LiftTrendUIInfo } from "@/types/core_types";
+import { invoke } from '@tauri-apps/api/core';
 
 export type TrendsDisplayProps = {
     isOpen: boolean,
     setOpen: (newOpen: boolean) => void,
     liftTypeId: UUID,
+    startTime: Dayjs,
 };
 
 // TODO: remove these as this becomes actually state based
-const liftName = "Pull ups";
-const repsNWeights = [
-    [25, 45],
-    [45, 66],
-    [923, 2340],
-];
+// const repsNWeights = [
+//     [25, 45],
+//     [45, 66],
+//     [923, 2340],
+// ];
 const myReps = [
     { date: new Date('2026-05-01'), value: 10 },
     { date: new Date('2026-05-15'), value: 15 },
@@ -35,6 +38,49 @@ const myWeight = [
 ];
 
 export default function TrendsDisplay(props: TrendsDisplayProps) {
+    const [liftTrendInfo, setLiftTrendInfo] = useState<LiftTrendUIInfo>(
+        { 
+            name: "",
+        }
+    );
+    // const [sessionDatetime, setSessionDatetime] = useState<Date|null>(null);
+    useEffect(() => {
+        async function load() {
+            let data = await invoke<LiftTrendUIInfo>('get_lift_trend_info', {
+                liftTypeId: props.liftTypeId,
+            })
+                .catch((err) => console.log(`Error from rust core: ${err}`));
+            if (data != null) {
+                setLiftTrendInfo(data);
+            }
+
+            // console.log("Lift trend info:", data)
+        }
+        load();
+    }, []) 
+
+    const [liftInstanceInfo, setLiftInstanceInfo] = useState<LiftInstanceInfo|null>(null);
+    useEffect(() => {
+        async function load() {
+            let data = await invoke<LiftInstanceInfo>('get_lift_instance_before_time', {
+                // exerciseId: liftTrendInfo.liftInstanceMetaInfo?.exerciseId,
+                liftTypeId: props.liftTypeId,
+                time3339: props.startTime, // Start time of the current session is used to find last instance of lift before this one
+
+            })
+                .catch((err) => console.log(`Error from rust core: ${err}`));
+            if (data != null) {
+                setLiftInstanceInfo(data);
+            }
+
+            // console.log("Lift instance:", data)
+        }
+        load();
+    }, [liftTrendInfo, props.startTime])
+    const sessionStartTime = useMemo(() => {
+        return dayjs(liftInstanceInfo?.sessionDatetime);
+    }, [liftInstanceInfo]);
+
     return <SwipeableDrawer
         anchor="bottom"
         open={props.isOpen}
@@ -65,7 +111,7 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
         >
             <Box flexDirection="row" display="flex" alignItems="center" justifyContent="center" p={1} >
                 <Typography variant="h5" ml={1}>
-                    { liftName }
+                    { liftTrendInfo.name }
                 </Typography>
             </Box>
 
@@ -111,7 +157,8 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
                         >
                             <TextField
                                 label="Start Time"
-                                value={ dayjs('2022-04-17T15:30').format('MMMM DD, hh:mm A') }
+                                // value={ dayjs(liftTrendInfo.liftInstanceMetaInfo?.sessionDatetime).format('MMMM DD, hh:mm A') }
+                                value={sessionStartTime.format('MMMM DD, hh:mm A')}
                                 slotProps={{
                                     htmlInput: {
                                     readOnly: true,
@@ -122,25 +169,23 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
                         <TableContainer component={Paper} sx={{}}>
                             <Table size="small" sx={{border: "none", "& *" : {borderBottom: "None"}}}>
                                 <TableBody>
-                                    { repsNWeights.map((val, i) => {
-                                        const [reps, weight] = val;
-                                        return <TableRow key={`lift_info_component_${liftName}_liftset_${i}`}>
-
-                                        <TableCell align="center" sx={{ display: "flex", flexDirection: "row", justifyContent: "center"}}>
-                                            <Typography variant="body2" sx={{p: "1px"}}>{ reps }</Typography>
-                                        </TableCell>
-                                        { // Weighted reps section
-                                            true ? <>
-                                                <TableCell padding="none" align="center" sx={{pb: 0}}>
-                                                    <Typography variant="body2">x</Typography>
-                                                </TableCell>
-                                                <TableCell align="center" sx={{ textWrap: "nowrap", display: "flex", alignItems: "center", justifyContent: "center"}}>
-                                                    <Typography variant="body2" sx={{p: "1px"}}>{ weight }</Typography>
-                                                    <Typography variant="body2">lb</Typography>
-                                                </TableCell>
-                                            </> : <></>
-                                        }
-                                    </TableRow>
+                                    { liftInstanceInfo?.liftSets.map((set, i) => {
+                                        return <TableRow key={`trends_display_component_${liftTrendInfo.name}_liftset_${i}`}>
+                                            <TableCell align="center" sx={{ display: "flex", flexDirection: "row", justifyContent: "center"}}>
+                                                <Typography variant="body2" sx={{p: "1px"}}>{ set.reps }</Typography>
+                                            </TableCell>
+                                            { // Weighted reps section
+                                                liftInstanceInfo.weighted ? <>
+                                                    <TableCell padding="none" align="center" sx={{pb: 0}}>
+                                                        <Typography variant="body2">x</Typography>
+                                                    </TableCell>
+                                                    <TableCell align="center" sx={{ textWrap: "nowrap", display: "flex", alignItems: "center", justifyContent: "center"}}>
+                                                        <Typography variant="body2" sx={{p: "1px"}}>{ set.weightLb }</Typography>
+                                                        <Typography variant="body2">lb</Typography>
+                                                    </TableCell>
+                                                </> : <></>
+                                            }
+                                        </TableRow>
                                     }) }
                                     
                                 </TableBody>

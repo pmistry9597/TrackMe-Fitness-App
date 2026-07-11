@@ -45,12 +45,12 @@ impl LiftSets {
 #[derive(Serialize, Deserialize, Debug, Clone, Builder)]
 #[serde(rename_all = "camelCase")]
 pub struct LiftSetWeighted {
-    reps: i32,
-    weight_lb: i32,
+    pub reps: i32,
+    pub weight_lb: i32,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Builder)]
 #[serde(rename_all = "camelCase")]
 pub struct LiftSetUnWeighted {
-    reps: i32
+    pub reps: i32
 }

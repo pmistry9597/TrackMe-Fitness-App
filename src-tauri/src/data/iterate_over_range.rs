@@ -4,5 +4,5 @@ pub trait IterateOverRangeOnSource<'a> : Sized {
     type ValueType: 'a;
     type Source;
 
-    fn iterate_over(self, source: &'a Self::Source) -> Option<impl Iterator<Item = (&'a Self::KeyType, &'a Self::ValueType)>>;
+    fn iterate_over(self, source: &'a Self::Source) -> Option<impl DoubleEndedIterator<Item = (&'a Self::KeyType, &'a Self::ValueType)>>;
 }

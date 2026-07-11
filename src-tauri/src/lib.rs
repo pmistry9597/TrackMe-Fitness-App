@@ -48,6 +48,9 @@ pub fn run() {
                 pull_menu_from_key,
 
                 get_dash_ui_info,
+
+                get_lift_trend_info,
+                get_lift_instance_before_time,
             ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

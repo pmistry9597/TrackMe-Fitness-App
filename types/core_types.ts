@@ -35,6 +35,19 @@ export type LiftUIInfo = {
     liftTypeId: UUID,
 };
 
+export type LiftTrendUIInfo = {
+    name: string,
+};
+
+export type LiftInstanceInfo = {
+    liftSets: LiftSet[],
+    weighted: boolean,
+    sessionDatetime: string,
+
+    hasPrev: boolean,
+    hasNext: boolean,
+};
+
 export type DurationUpdate = {
     startRfc3339?: string | null,
     endRfc3339?: string | null,

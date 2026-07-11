@@ -14,7 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SelectWorkout } from "./select_workout";
 import { LiftUIInfo, LiftSet, SessionUIInfo, DurationUpdate } from "@/types/core_types";
 import { UUID } from "crypto";
-import dayjs from "dayjs";
+import dayjs, { Dayjs } from "dayjs";
 import duration from 'dayjs/plugin/duration'; 
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { SessionTypeName } from "@/types/internal";
@@ -174,7 +174,7 @@ export default function SessionComponent(props: SessionComponentProps) {
             </Box>
 
             <Stack direction="column" spacing="5px" height="100%" margin={3} width="100%">
-                {liftInfos?.map((info, i) => mapLiftInfoToLiftDisplayInfo(info, i, infoUpdatedCallback))}
+                {liftInfos?.map((info, i) => mapLiftInfoToLiftDisplayInfo(workoutStartTime, info, i, infoUpdatedCallback))}
 
                 { runningDistanceDisplay(props.sessionId, sessionUIInfo, infoUpdatedCallback) }
             </Stack>
@@ -237,7 +237,7 @@ export default function SessionComponent(props: SessionComponentProps) {
         </Box>
 }
 
-function mapLiftInfoToLiftDisplayInfo(info: LiftUIInfo, i: number, liftUpdated: () => void) {
+function mapLiftInfoToLiftDisplayInfo(workoutStartTime: Dayjs, info: LiftUIInfo, i: number, liftUpdated: () => void) {
     const weighted = "weighted" in info.sets;
     const sets = (weighted ? info.sets.weighted : info.sets.unWeighted) as LiftSet[];
     
@@ -249,7 +249,9 @@ function mapLiftInfoToLiftDisplayInfo(info: LiftUIInfo, i: number, liftUpdated: 
                 weighted={weighted} 
                 active={info.active} 
                 liftTypeId={info.liftTypeId}
-                liftUpdatedCallback={liftUpdated} />   
+                liftUpdatedCallback={liftUpdated} 
+                startTime={workoutStartTime}
+            />   
 }
 
 function liftsCompletedCard(sessionTypeName: SessionTypeName, sessionUIInfo: SessionUIInfo|null) {

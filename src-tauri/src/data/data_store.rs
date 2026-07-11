@@ -160,7 +160,7 @@ impl<'a, R> IterateOverRangeOnSource<'a> for R
     type ValueType = SessionId;
     type Source = DataStore;
 
-    fn iterate_over(self, source: &'a Self::Source) -> Option<impl Iterator<Item = (&'a Self::KeyType, &'a Self::ValueType)>> {
+    fn iterate_over(self, source: &'a Self::Source) -> Option<impl DoubleEndedIterator<Item = (&'a Self::KeyType, &'a Self::ValueType)>> {
         Some(source.time_to_session.range(self))
     }
 }

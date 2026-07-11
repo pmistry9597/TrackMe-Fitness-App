@@ -14,6 +14,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { UUID } from "crypto";
 import { LiftSet } from "@/types/core_types";
 import TrendsDisplay from "./trends-display";
+import { Dayjs } from "dayjs";
 
 export type LiftDisplayProps = {
     exerciseId: UUID,
@@ -22,6 +23,7 @@ export type LiftDisplayProps = {
     weighted: boolean,
     active?: boolean,
     liftTypeId: UUID,
+    startTime: Dayjs,
     liftUpdatedCallback: () => void,
 };
 
@@ -294,6 +296,7 @@ export default function LiftDisplay(props: LiftDisplayProps) {
                         isOpen={trendsOpen}
                         setOpen={setTrendsOpen}
                         liftTypeId={props.liftTypeId}
+                        startTime={props.startTime}
                     />
 
                 </Card>
