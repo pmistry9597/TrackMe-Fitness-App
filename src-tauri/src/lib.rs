@@ -23,36 +23,7 @@ pub fn run() {
             app.manage(Mutex::new(AppData::dummy()));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
-                get_all_lift_infos_for_session, 
-                add_set,
-                update_set,
-
-                add_lift,
-                remove_lift,
-
-                update_distance,
-                
-                get_all_session_ids,
-                get_session_ui_info,
-                add_session,
-                remove_session,
-                set_active_session,
-                get_active_session,
-                set_session_time,
-
-                get_calendar_session_id,
-                set_calendar_session_id,
-                generate_session_event_info,
-                
-                pull_menu_from_key,
-
-                get_dash_ui_info,
-
-                get_lift_trend_info,
-                get_lift_instance_before_time,
-                get_lift_instance_after_time,
-            ])
+        .invoke_handler(generate_tauri_handler())
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

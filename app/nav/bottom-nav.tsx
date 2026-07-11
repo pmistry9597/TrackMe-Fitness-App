@@ -106,11 +106,11 @@ export default function BottomNav() {
                     icon={<NavIcon label="Calendar" icon={<EventIcon sx={{scale: 1.0}} />} />}
                     onClick={() => router.push('/calendar')}
                 />
-                <BottomNavigationAction
+                {/* <BottomNavigationAction
                     label="Settings"
                     value="settings"
                     icon={<NavIcon label="Settings" icon={<TuneIcon sx={{scale: 1.0, mt: "-3px"}} />} />}
-                />
+                /> */}
                 <BottomNavigationAction 
                     component="div"
                     disableRipple={true}

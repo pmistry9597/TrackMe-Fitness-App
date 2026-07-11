@@ -17,11 +17,6 @@ export type TrendsDisplayProps = {
 };
 
 // TODO: remove these as this becomes actually state based
-// const repsNWeights = [
-//     [25, 45],
-//     [45, 66],
-//     [923, 2340],
-// ];
 const myReps = [
     { date: new Date('2026-05-01'), value: 10 },
     { date: new Date('2026-05-15'), value: 15 },
