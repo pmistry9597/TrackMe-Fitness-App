@@ -53,8 +53,8 @@ export type LiftChartInfo = {
     repsData: number[],
     weightData: number[]|null,
 
-    min3339: string,
-    max3339: string,
+    minRfc3339: string,
+    maxRfc3339: string,
 };
 
 export type DurationUpdate = {

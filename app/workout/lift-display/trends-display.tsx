@@ -73,7 +73,7 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
             }
 
             // console.log("Lift chart:", data)
-            // console.log("min and maxes:", liftChartInfo?.min3339, dayjs(liftChartInfo?.max3339))
+            // console.log("min and maxes:", liftChartInfo?.minRfc3339, dayjs(liftChartInfo?.maxRfc3339))
         }
         load();
     }, [props.liftTypeId])
@@ -91,11 +91,13 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
         return liftChartInfo?.xData.map((rfc3339) => new Date(rfc3339))
     }, [liftChartInfo])
     const minTime = useMemo(() => {
-        return dayjs(liftChartInfo?.min3339)
-    }, [liftChartInfo?.min3339]);
+        if (liftChartInfo?.minRfc3339 != null)
+            return dayjs(liftChartInfo?.minRfc3339);
+    }, [liftChartInfo]);
     const maxTime = useMemo(() => {
-        return dayjs(liftChartInfo?.max3339)
-    }, [liftChartInfo?.max3339]);
+        if (liftChartInfo?.maxRfc3339 != null)
+            return dayjs(liftChartInfo?.maxRfc3339);
+    }, [liftChartInfo]);
 
     return <SwipeableDrawer
         anchor="bottom"
@@ -300,8 +302,8 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
                                 data: xData,
                                 valueFormatter: (date) => date.toLocaleDateString('en-US', { month: 'short' }),
                                 tickNumber: 3,
-                                // min: minTime,
-                                // max: maxTime,
+                                min: minTime,
+                                max: maxTime,
                                 // min: new Date()
                             }
                         ]}
