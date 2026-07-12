@@ -319,10 +319,10 @@ function runningDistanceDisplay(sessionId: UUID|null, sessionUIInfo: SessionUIIn
 
 function notesDisplay(sessionId: UUID|null, sessionUIInfo: SessionUIInfo|null, infoUpdatedCallback: () => void) {
     // if (sessionId != null && sessionUIInfo != null && sessionUIInfo.sessionUiType.run != null) {
-    if (sessionId != null) {
+    if (sessionId != null && sessionUIInfo != null) {
         return <NotesDisplay
                     sessionId={sessionId}
-                    notes={""} 
+                    notes={sessionUIInfo?.notes} 
                     infoUpdatedCallback={infoUpdatedCallback}
                 />
     }

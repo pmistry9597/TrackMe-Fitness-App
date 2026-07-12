@@ -28,6 +28,7 @@ pub async fn add_session(add_session_type: AddSessionUIType, data: State<'_, Mut
     let session_info = SessionInfo {
         session_id: new_session_id,
         session_type: add_session_type.build_blank_session_type(),
+        notes: "".into(),
         duration: Duration{
             start: None,
             end: None,
@@ -62,6 +63,15 @@ pub async fn set_active_session(session_id: Option<SessionId>, data: State<'_, M
 pub async fn get_active_session(data: State<'_, Mutex<AppData>>) -> Result<Option<SessionId>, String> {
     let data = data.lock().unwrap();
     Ok(data.active_session_id)
+}
+
+#[tauri::command]
+pub async fn set_session_notes(notes: String, session_id: SessionId, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
+    let mut data = data.lock().unwrap();
+    
+    session_id.resolve_mut(&mut data.data_store).ok_or("Could not find session id")?
+        .notes = notes;
+    Ok(())
 }
 
 #[tauri::command]

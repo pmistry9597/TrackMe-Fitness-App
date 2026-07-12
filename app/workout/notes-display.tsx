@@ -55,15 +55,14 @@ export default function NotesDisplay(props: NotesDisplayProps) {
                             <Box p="5px" ml={2}>
                                 <CheckIcon 
                                     onClick={() => {
-                                        // TODO: update this for note taking
-                                        // invoke("update_distance", {
-                                        //     sessionId: props.sessionId,
-                                        //     newDistance: Number(distanceEditInput),
-                                        // })
-                                        // .then(() => {
-                                        //     props.infoUpdatedCallback();
-                                        //     setEditActive(false);})  
-                                        // .catch(err => console.log(`Error from update_set: ${err}`))
+                                        invoke("set_session_notes", {
+                                            sessionId: props.sessionId,
+                                            notes: notesEditInput,
+                                        })
+                                        .then(() => {
+                                            props.infoUpdatedCallback();
+                                            setEditActive(false);})  
+                                        .catch(err => console.log(`Error from set_session_notes: ${err}`))
                                     }}
                                     />
                             </Box>

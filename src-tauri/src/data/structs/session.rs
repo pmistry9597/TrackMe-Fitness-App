@@ -5,6 +5,7 @@ pub struct SessionInfo {
     pub session_id: SessionId,
     // pub lift_info_ids: Vec<ExerciseId>, // All lifts part of this session in order
     pub session_type: SessionType,
+    pub notes: String,
     
     pub duration: Duration,
 }

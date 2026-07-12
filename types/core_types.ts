@@ -64,6 +64,8 @@ export type DurationUpdate = {
 
 export type SessionUIInfo = {
     sessionId: UUID,
+    notes: string,
+    
     start: string,
     end: string,
     timeDeltaMs: number,

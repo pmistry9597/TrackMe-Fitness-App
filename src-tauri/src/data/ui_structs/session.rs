@@ -26,6 +26,7 @@ impl AddSessionUIType {
 pub struct SessionUIInfo {
     session_id: SessionId,
     // lift_info_ids: Vec<ExerciseId>,
+    notes: String,
 
     start: Option<DateTime<Utc>>,
     end: Option<DateTime<Utc>>,
@@ -94,6 +95,7 @@ impl SessionUIInfo {
         };
         Self {
             session_id: session_info.session_id.clone(),
+            notes: session_info.notes.clone(),
             start: session_info.duration.start,
             end: session_info.duration.end,
             time_delta_ms: session_info.duration.generate_timedelta().or(Some(TimeDelta::zero())).unwrap().num_milliseconds(),
