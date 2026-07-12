@@ -57,13 +57,13 @@ export default function Home() {
                         </Typography>
                         </Box> */}
                         <Box sx={{p: 0}}>
-                            <Stack spacing={5} justifyContent={"space-around"} direction="row" flexWrap="wrap" sx={{}}>
+                            <Stack spacing={2} justifyContent={"space-around"} direction="row" flexWrap="wrap" sx={{}}>
                                 <ExerciseCircular 
                                     label="Running"
                                     color="running"
                                     value={dashUiInfo.runCount / 7.0 * 100}
                                     labelValue={dashUiInfo.runCount}
-                                    icon={<DirectionsRunIcon sx={{scale: 2.0}} />}
+                                    icon={<DirectionsRunIcon sx={{scale: 1.5}} />}
                                     style={{}}
                                     />
                                 <ExerciseCircular 
