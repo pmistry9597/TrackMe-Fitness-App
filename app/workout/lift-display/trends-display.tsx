@@ -300,7 +300,7 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
                             {
                                 scaleType: "time",
                                 data: xData,
-                                valueFormatter: (date) => date.toLocaleDateString('en-US', { month: 'short' }),
+                                valueFormatter: (date) => date.toLocaleDateString('en-US', { month: 'short', day: '2-digit' }),
                                 tickNumber: 3,
                                 min: minTime,
                                 max: maxTime,
