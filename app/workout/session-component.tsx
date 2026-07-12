@@ -209,7 +209,7 @@ export default function SessionComponent(props: SessionComponentProps) {
                 </Backdrop>
             </Box>
             
-            <Stack direction="column" spacing="5px" height="100%" margin={3} width="100%">
+            <Stack direction="column" spacing="5px" height="100%" margin={3} width="100%" pb={10}>
                 { notesDisplay(props.sessionId, sessionUIInfo, infoUpdatedCallback) }
 
                 <Box sx={{mb: "100px", width: "100%"}}>

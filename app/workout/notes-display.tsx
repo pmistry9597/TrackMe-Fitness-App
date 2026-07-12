@@ -76,7 +76,8 @@ export default function NotesDisplay(props: NotesDisplayProps) {
                             <TextField 
                                     multiline
                                     fullWidth
-                                    rows={3}
+                                    minRows={3}
+                                    maxRows={30}
                                     value={notesEditInput} 
                                     onChange={(event) => setNotesEditInput((_prev) => {
                                         return event.target.value;
@@ -85,7 +86,7 @@ export default function NotesDisplay(props: NotesDisplayProps) {
                                         
                                     }} slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.body1, p: "1px", })}}} 
                                     id="standard-basic" variant="standard" />
-                            : <Typography variant="body1" sx={{p: "2px"}}>{notesEditInput}</Typography>
+                            : <Typography variant="body1" sx={{p: "2px", whiteSpace: "pre-wrap"}}>{notesEditInput}</Typography>
                         }
                     </Card>
                 </Box>
