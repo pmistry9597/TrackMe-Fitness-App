@@ -77,6 +77,7 @@ export default function Home() {
     }, [events, eventMap])
 
     const [view, setView] = useState<View>(Views.MONTH);
+    const [currentDate, setCurrentDate] = useState(new Date());
 
     return (viewingSessionId === null) ?
             <Box sx={{width: '100%', minHeight: "100vh", zIndex: 100, 
@@ -86,12 +87,16 @@ export default function Home() {
                     height="55dvh"
                     view={view}
                     setView={setView}
+                    currentDate={currentDate}
+                    setCurrentDate={setCurrentDate}
                     events={events} 
                     setSelectedEvent={setSelectedEvent}
                 />
                 
                 <CalendarPeriodReview
+                    updateFlag={updateFlag}
                     view={view}
+                    currentDate={currentDate}
                 />
 
                     <InfoDrawer

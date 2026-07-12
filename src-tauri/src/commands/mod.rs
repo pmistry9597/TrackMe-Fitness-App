@@ -3,12 +3,14 @@ mod dash;
 mod session;
 mod lift_scan;
 mod lift_trend;
+mod calendar;
 
 mod generate_handler;
 pub use generate_handler::*;
 
-pub use misc::*;
-pub use dash::*;
-pub use session::*;
-pub use lift_scan::*;
-pub use lift_trend::*;
+use misc::*;
+use dash::*;
+use session::*;
+use lift_scan::*;
+use lift_trend::*;
+use calendar::*;

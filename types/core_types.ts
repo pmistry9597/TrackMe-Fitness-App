@@ -108,3 +108,11 @@ export type SessionEventInfo = {
         distance: number,
     },
 };
+
+export type CalendarReviewInfo = {
+    runDistance: number,
+    runSessions: number,
+
+    totalLifts: number,
+    liftSessions: number,
+};

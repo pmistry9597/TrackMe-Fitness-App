@@ -23,6 +23,7 @@ pub fn generate_tauri_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bo
                 get_calendar_session_id,
                 set_calendar_session_id,
                 generate_session_event_info,
+                get_calendar_review,
                 
                 pull_menu_from_key,
 

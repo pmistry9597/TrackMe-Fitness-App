@@ -2,12 +2,36 @@ import { Box, Card, Paper, Stack, Typography } from "@mui/material";
 import DirectionsRunIcon from '@mui/icons-material/DirectionsRun';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import { View } from "react-big-calendar";
+import { useEffect, useState } from "react";
+import { CalendarReviewInfo } from "@/types/core_types";
+import { invoke } from '@tauri-apps/api/core';
 
 export type CalendarPeriodReviewProps = {
+    updateFlag: boolean,
     view: View,
+    currentDate: Date,
 };
 
 export default function CalendarPeriodReview(props: CalendarPeriodReviewProps) {
+    const [calendarReviewInfo, setCalendarReviewInfo] = useState<CalendarReviewInfo>({
+        runDistance: 0,
+        runSessions: 0,
+        totalLifts: 0,
+        liftSessions: 0,
+    });
+
+    useEffect(() => {
+        async function load() {
+            let data: CalendarReviewInfo = await invoke<CalendarReviewInfo>('get_calendar_review', {
+                calendarView: props.view,
+                selectedDate3339: props.currentDate.toISOString()
+            })
+                .catch((err) => console.log(`Error from rust core: ${err}`)) as CalendarReviewInfo;
+            setCalendarReviewInfo(data);
+        }
+        load();
+    }, [props.view, props.currentDate, props.updateFlag])
+
     return <Box
                 width="100%"
                 mt={1}
@@ -42,7 +66,7 @@ export default function CalendarPeriodReview(props: CalendarPeriodReviewProps) {
                         alignItems="center"
                     >
                         <Typography variant="h6" p={1}>
-                            15.5
+                            { calendarReviewInfo.runDistance }
                         </Typography>
                         <Typography variant="body2">
                             km ran
@@ -54,7 +78,7 @@ export default function CalendarPeriodReview(props: CalendarPeriodReviewProps) {
                         alignItems="center"
                     >
                         <Typography variant="h6" p={1}>
-                            4
+                            { calendarReviewInfo.runSessions }
                         </Typography>
                         <Typography variant="body2">
                             sessions completed
@@ -77,7 +101,7 @@ export default function CalendarPeriodReview(props: CalendarPeriodReviewProps) {
                         alignItems="center"
                     >
                         <Typography variant="h6" p={1}>
-                            7
+                            { calendarReviewInfo.totalLifts }
                         </Typography>
                         <Typography variant="body2">
                             Total Lifts
@@ -89,7 +113,7 @@ export default function CalendarPeriodReview(props: CalendarPeriodReviewProps) {
                         alignItems="center"
                     >
                         <Typography variant="h6" p={1}>
-                            4
+                            { calendarReviewInfo.liftSessions }
                         </Typography>
                         <Typography variant="body2">
                             sessions completed
