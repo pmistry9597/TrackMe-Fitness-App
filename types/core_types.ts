@@ -48,6 +48,15 @@ export type LiftInstanceInfo = {
     hasNext: boolean,
 };
 
+export type LiftChartInfo = {
+    xData: string[],
+    repsData: number[],
+    weightData: number[]|null,
+
+    min3339: string,
+    max3339: string,
+};
+
 export type DurationUpdate = {
     startRfc3339?: string | null,
     endRfc3339?: string | null,

@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use chrono::{DateTime, Utc};
 use tauri::State;
 
-use crate::{app_data::AppData, data::{DataStore, ExerciseId, IterateOverRangeOnSource, LiftSetUnWeighted, LiftSetWeighted, LiftSets, LiftTypeId, ResolveIdOnSource, SessionDateTime, SessionId, SessionType, lift_trend::{GenericLiftSetUI, LiftInstanceContent, LiftInstanceInfo, LiftTrendUIInfo}}};
+use crate::{app_data::AppData, data::{DataStore, ExerciseId, IterateOverRangeOnSource, LiftSetUnWeighted, LiftSetWeighted, LiftSets, LiftTypeId, ResolveIdOnSource, SessionDateTime, SessionId, SessionType, lift_scan::{GenericLiftSetUI, LiftInstanceContent, LiftInstanceInfo, LiftTrendUIInfo}}};
 
 #[tauri::command]
 pub async fn get_lift_instance_before_time(lift_type_id: LiftTypeId, time_3339: String, data: State<'_, Mutex<AppData>>) -> Result<LiftInstanceInfo, String> {
@@ -91,7 +91,7 @@ fn next_exercise_id_with_type_id(time: &SessionDateTime, lift_type_id: &LiftType
     })
 }
 
-fn check_session_by_datetime_matches_lift_type(lift_type_id: &LiftTypeId, datetime: &SessionDateTime, session_id: &SessionId, store: &DataStore) -> Option<(SessionDateTime, ExerciseId)> {
+pub fn check_session_by_datetime_matches_lift_type(lift_type_id: &LiftTypeId, datetime: &SessionDateTime, session_id: &SessionId, store: &DataStore) -> Option<(SessionDateTime, ExerciseId)> {
     if let SessionType::Lift { ref lift_info_ids } = 
         session_id.resolve(store).expect("Session id should be valid here")
         .session_type 

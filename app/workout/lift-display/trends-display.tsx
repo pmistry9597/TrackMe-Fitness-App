@@ -3,10 +3,10 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import dayjs, { Dayjs } from "dayjs";
-import { LineChart } from "@mui/x-charts";
+import { LineChart, LineSeries } from "@mui/x-charts";
 import { UUID } from "crypto";
 import { useEffect, useMemo, useState } from "react";
-import { LiftInstanceInfo, LiftTrendUIInfo } from "@/types/core_types";
+import { LiftChartInfo, LiftInstanceInfo, LiftTrendUIInfo } from "@/types/core_types";
 import { invoke } from '@tauri-apps/api/core';
 
 export type TrendsDisplayProps = {
@@ -15,22 +15,6 @@ export type TrendsDisplayProps = {
     liftTypeId: UUID,
     startTime: Dayjs,
 };
-
-// TODO: remove these as this becomes actually state based
-const myReps = [
-    { date: new Date('2026-05-01'), value: 10 },
-    { date: new Date('2026-05-15'), value: 15 },
-    { date: new Date('2026-06-01'), value: 20 },
-    { date: new Date('2026-06-20'), value: 25 },
-    { date: new Date('2026-07-01'), value: 30 },
-];
-const myWeight = [
-    { date: new Date('2026-05-01'), value: 45 },
-    { date: new Date('2026-05-15'), value: 45 },
-    { date: new Date('2026-06-01'), value: 20 },
-    { date: new Date('2026-06-20'), value: 25 },
-    { date: new Date('2026-07-01'), value: 45 },
-];
 
 export default function TrendsDisplay(props: TrendsDisplayProps) {
     const [liftTrendInfo, setLiftTrendInfo] = useState<LiftTrendUIInfo>(
@@ -75,6 +59,43 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
     const sessionStartTime = useMemo(() => {
         return dayjs(liftInstanceInfo?.content?.sessionDatetime);
     }, [liftInstanceInfo]);
+
+    const [liftChartInfo, setLiftChartInfo] = useState<LiftChartInfo|null>(null);
+    useEffect(() => {
+        async function load() {
+            let data = await invoke<LiftChartInfo>('get_chart_data', {
+                // exerciseId: liftTrendInfo.liftInstanceMetaInfo?.exerciseId,
+                liftTypeId: props.liftTypeId,
+            })
+                .catch((err) => console.log(`Error from rust core: ${err}`));
+            if (data != null || data === null) {
+                setLiftChartInfo(data);
+            }
+
+            // console.log("Lift chart:", data)
+            // console.log("min and maxes:", liftChartInfo?.min3339, dayjs(liftChartInfo?.max3339))
+        }
+        load();
+    }, [props.liftTypeId])
+    const series = useMemo(() => {
+        const arr = [];
+        if (liftChartInfo?.repsData != null) {
+            arr.push({ data: liftChartInfo?.repsData, label: "Avg Reps", yAxisId: "repsAxisId", curve: "natural", color: "red" },);
+        }
+        if (liftChartInfo?.weightData != null) {
+            arr.push({ data: liftChartInfo?.weightData, label: "Max Weight", yAxisId: "weightAxisId", curve: "natural", color: "blue" });
+        }
+        return arr;
+    }, [liftChartInfo]);
+    const xData = useMemo(() => {
+        return liftChartInfo?.xData.map((rfc3339) => new Date(rfc3339))
+    }, [liftChartInfo])
+    const minTime = useMemo(() => {
+        return dayjs(liftChartInfo?.min3339)
+    }, [liftChartInfo?.min3339]);
+    const maxTime = useMemo(() => {
+        return dayjs(liftChartInfo?.max3339)
+    }, [liftChartInfo?.max3339]);
 
     return <SwipeableDrawer
         anchor="bottom"
@@ -246,7 +267,8 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
                     </Box>
                 </AccordionDetails>
             </Accordion>
-
+            
+            { (liftChartInfo != null) ? 
             <Accordion
                 sx={{
                     width: "100%",
@@ -261,6 +283,7 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
                         Trends
                     </Typography>
                 </AccordionSummary>
+                
                 <AccordionDetails>
                     <LineChart
                         sx={{
@@ -274,24 +297,23 @@ export default function TrendsDisplay(props: TrendsDisplayProps) {
                         xAxis={[
                             {
                                 scaleType: "time",
-                                data: myReps.map(d => d.date),
+                                data: xData,
                                 valueFormatter: (date) => date.toLocaleDateString('en-US', { month: 'short' }),
                                 tickNumber: 3,
-                                min: new Date('2026-05-01'),
-                                max: new Date('2026-07-02'),
+                                // min: minTime,
+                                // max: maxTime,
+                                // min: new Date()
                             }
                         ]}
                         yAxis={[
                             { id: "repsAxisId" },
                             { id: "weightAxisId", position: "right" },
                         ]}
-                        series={[
-                            { data: myReps.map(d => d.value), label: "Reps", yAxisId: "repsAxisId", curve: "natural", color: "red" },
-                            { data: myWeight.map(d => d.value), label: "Weight", yAxisId: "weightAxisId", curve: "natural", color: "blue" }
-                        ]}
+                        series={series as LineSeries[]}
                     />
                 </AccordionDetails>
-            </Accordion>
+            </Accordion> : <></>
+            }
 
         </Box>
     </SwipeableDrawer>
