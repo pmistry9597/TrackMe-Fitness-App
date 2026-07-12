@@ -20,6 +20,7 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 import { SessionTypeName } from "@/types/internal";
 import { useSessionTypeName, useTitleToColorMap, useTitleToIconMap } from "@/util/utils";
 import DistanceDisplay from "./distance-display";
+import NotesDisplay from "./notes-display";
 
 dayjs.extend(duration); 
 dayjs.extend(relativeTime);
@@ -207,33 +208,37 @@ export default function SessionComponent(props: SessionComponentProps) {
                         
                 </Backdrop>
             </Box>
+            
+            <Stack direction="column" spacing="5px" height="100%" margin={3} width="100%">
+                { notesDisplay(props.sessionId, sessionUIInfo, infoUpdatedCallback) }
 
-            <Box sx={{mb: "100px", width: "100%"}}>
-            <Card sx={{width: "100%", p: 4, display: "flex", flexDirection: "column", alignItems: "center"}}>
-                <Box display="flex" flexDirection="row" justifyContent="center">
-                    <InfoIcon sx={{mr: 2}} />
-                    <Typography textAlign="center" variant="h6">Workout Summary</Typography>
-                </Box>
-                
-                <Box sx={{pt: 2, display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-around", height: "100%"}}>
-                    {
-                        liftsCompletedCard(sessionTypeName, sessionUIInfo)
-                    }
-                    <Box p={2} />
-                    <Box flexDirection="column" alignItems="center">
-                        <Box padding={1}><Typography fontFamily="Orbitron" variant="h4">
-                            { 
-                                sessionUIInfo ? dayjs.duration(sessionUIInfo.timeDeltaMs).format("HH:mm") : "00:00"
-                            }
-                        </Typography></Box>
-                        <Box><Typography variant="subtitle2" align="center">Workout duration</Typography></Box>
+                <Box sx={{mb: "100px", width: "100%"}}>
+                <Card sx={{width: "100%", p: 4, display: "flex", flexDirection: "column", alignItems: "center"}}>
+                    <Box display="flex" flexDirection="row" justifyContent="center">
+                        <InfoIcon sx={{mr: 2}} />
+                        <Typography textAlign="center" variant="h6">Workout Summary</Typography>
                     </Box>
+                    
+                    <Box sx={{pt: 2, display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-around", height: "100%"}}>
+                        {
+                            liftsCompletedCard(sessionTypeName, sessionUIInfo)
+                        }
+                        <Box p={2} />
+                        <Box flexDirection="column" alignItems="center">
+                            <Box padding={1}><Typography fontFamily="Orbitron" variant="h4">
+                                { 
+                                    sessionUIInfo ? dayjs.duration(sessionUIInfo.timeDeltaMs).format("HH:mm") : "00:00"
+                                }
+                            </Typography></Box>
+                            <Box><Typography variant="subtitle2" align="center">Workout duration</Typography></Box>
+                        </Box>
+                    </Box>
+                    {
+                        areasWorkedCard(sessionTypeName, sessionUIInfo)
+                    }
+                </Card>
                 </Box>
-                {
-                    areasWorkedCard(sessionTypeName, sessionUIInfo)
-                }
-            </Card>
-            </Box>
+            </Stack>
         </Box>
 }
 
@@ -309,5 +314,16 @@ function runningDistanceDisplay(sessionId: UUID|null, sessionUIInfo: SessionUIIn
             distance={sessionUIInfo.sessionUiType.run.distance} 
             infoUpdatedCallback={infoUpdatedCallback}
         />
+    }
+}
+
+function notesDisplay(sessionId: UUID|null, sessionUIInfo: SessionUIInfo|null, infoUpdatedCallback: () => void) {
+    // if (sessionId != null && sessionUIInfo != null && sessionUIInfo.sessionUiType.run != null) {
+    if (sessionId != null) {
+        return <NotesDisplay
+                    sessionId={sessionId}
+                    notes={""} 
+                    infoUpdatedCallback={infoUpdatedCallback}
+                />
     }
 }

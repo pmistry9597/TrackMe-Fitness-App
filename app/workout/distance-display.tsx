@@ -2,7 +2,6 @@ import { Box, Card, TextField, Typography, useTheme } from "@mui/material";
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
 import { useEffect, useMemo, useState } from "react";
 import { UUID } from "crypto";
 import { invoke } from '@tauri-apps/api/core';
@@ -19,12 +18,15 @@ export default function DistanceDisplay(props: DistanceDisplayProps) {
     const appSecondary = theme.palette.appSecondary.main;
 
     const [distanceEditInput, setDistanceEditInput] = useState("");
-    useEffect(() => {
+    function resetDistance() {
         if (props.distance == null) {
             setDistanceEditInput("0.0");
         } else {
             setDistanceEditInput(String(props.distance));
         }
+    }
+    useEffect(() => {
+        resetDistance()
     }, [props.distance])
 
     const isActive = true;
@@ -38,7 +40,11 @@ export default function DistanceDisplay(props: DistanceDisplayProps) {
                 <Box flexGrow={3} position="relative" height="100%" display="flex" flexDirection="column">
                     <Box height="1em" />
                     <Box display="flex" flexDirection="row" alignItems="center">
-                        <Box onClick={() => setEditActive((prev) => !prev)} 
+                        <Box 
+                                        onClick={() => {
+                                            setEditActive((prev) => !prev);
+                                            resetDistance();
+                                        }} 
                                         alignSelf="flex-start" 
                                         sx={{p: "5px", borderRadius: '100px', 
                                             // border: `3px solid ${editActive ? customSecondary : 'rgba(1,1,1,0)'}`
