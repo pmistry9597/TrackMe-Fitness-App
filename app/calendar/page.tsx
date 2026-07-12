@@ -1,5 +1,6 @@
 "use client"
 import { Box } from "@mui/material";
+
 import MaterialCalendar from "./calendar";
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useState } from "react";
@@ -7,6 +8,8 @@ import { UUID } from "crypto";
 import { SessionCalendarEvent } from "@/types/core_types";
 import InfoDrawer from "./info-drawer";
 import SessionComponent from "../workout/session-component";
+import CalendarPeriodReview from "./calendar-period-review";
+import { View, Views } from "react-big-calendar";
 
 export default function Home() {
     const [updateFlag, setUpdateFlag] = useState(false);
@@ -73,14 +76,24 @@ export default function Home() {
         load();
     }, [events, eventMap])
 
+    const [view, setView] = useState<View>(Views.MONTH);
+
     return (viewingSessionId === null) ?
             <Box sx={{width: '100%', minHeight: "100vh", zIndex: 100, 
                 padding: "20px", 
                 display: "flex", flexDirection: "column", alignItems: "center"}}>
                 <MaterialCalendar 
+                    height="55dvh"
+                    view={view}
+                    setView={setView}
                     events={events} 
                     setSelectedEvent={setSelectedEvent}
                 />
+                
+                <CalendarPeriodReview
+                    view={view}
+                />
+
                     <InfoDrawer
                         selectedEvent={selectedEvent}
                         setSelectedEvent={setSelectedEvent}

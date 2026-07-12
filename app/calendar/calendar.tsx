@@ -122,11 +122,14 @@ const MaterialToolbar = (setLabel: (newLabel: string) => void,
 
 // 3. Main Calendar Component
 type MuiCalendarProps = {
+  height: string,
+  view: View,
+  setView: (view: View) => void,
   events: SessionCalendarEvent[],
   setSelectedEvent: (event: SessionCalendarEvent) => void,
 };
 
-export default function MaterialCalendar({ events, setSelectedEvent }: MuiCalendarProps) {
+export default function MaterialCalendar({ events, setSelectedEvent, height, view, setView }: MuiCalendarProps) {
   const theme = useTheme();
   const titleToColorMap = useTitleToColorMap(theme);
 
@@ -155,12 +158,11 @@ export default function MaterialCalendar({ events, setSelectedEvent }: MuiCalend
   };
 
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [view, setView] = useState<View>(Views.MONTH);
   const [label, setLabel] = useState("");
 
   // CSS Overrides to apply Material Design theme system to structural classes
   const calendarStyles = {
-    height: '75vh',
+    height,
     fontFamily: theme.typography.fontFamily,
     width: "95vw",
     '& .rbc-header': {
@@ -240,7 +242,6 @@ export default function MaterialCalendar({ events, setSelectedEvent }: MuiCalend
           <Stack direction="row" justifyContent="center" alignItems="center">
               <Box sx={{pl: 2}}>
               <Typography align="center" color="textPrimary" variant="h6">
-                  {/* Current Lifting */}
                   { label }
               </Typography>
               </Box>
