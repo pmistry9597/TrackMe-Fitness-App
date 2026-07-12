@@ -1,16 +1,16 @@
 # TrackMe Fitness App
 
-Let's **get fit** and **learn some software** at the same time!
+Let's **get fit** and **develop our software skills** at the same time!
 
 ## Proposed Features
 
-- [ ] Adding a gym workout (without live tracking of time)
-- [ ] Calendar of all workouts
-- [ ] Tracking a gym workout (duration, rest tracking, etc)
-- [ ] Adding a run workout and its tracking
-- [ ] Dashboard display reflecting current record
+- [x] Adding a gym workout (without live tracking of time)
+- [x] Calendar of all workouts
+- [x] Adding a run workout and its tracking
+- [x] Dashboard display reflecting current record
 
 ## Milestones
 
-- [ ] Simple recording
-- [ ] Following targets
+- [x] Simple recording
+- [ ] Persistent storage on phone
+- [ ] Onlinen storage -> accounts, JWT
