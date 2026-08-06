@@ -1,10 +1,10 @@
 use std::sync::Mutex;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use tauri::{AppHandle, State};
 use uuid::Uuid;
 
-use crate::{app_data::AppData, data::{AddIdOnSource, AddSessionUIType, DataStore, Duration, DurationUpdate, RemoveIdOnSource, ResolveIdOnSource, SessionDateTime, SessionEventInfo, SessionId, SessionInfo, SessionUIInfo}};
+use crate::{app_data::AppData, data::{AddIdOnSource, AddSessionUIType, DataStore, Duration, DurationUpdate, DurationUpdateEndOrElapsed, RemoveIdOnSource, ResolveIdOnSource, SessionDateTime, SessionEventInfo, SessionId, SessionInfo, SessionUIInfo}};
 
 #[tauri::command]
 pub async fn get_all_session_ids(data: State<'_, Mutex<AppData>>) -> Result<Vec<SessionId>, String> {
@@ -80,11 +80,27 @@ pub async fn set_session_time(duration: DurationUpdate, session_id: SessionId, d
         match &rfc3339 {
             None => Ok(None),
             Some(rfc3339) => Ok(Some(DateTime::parse_from_rfc3339(&rfc3339)
-                    .or::<String>(Err("Could not parse start time".into())) ?.into())),
+                    .or::<String>(Err("Could not parse time".into())) ?.into())),
         }
     }
     let start_time = parse_time(&duration.start_rfc3339) ?;
-    let end_time = parse_time(&duration.end_rfc3339) ?;
+    // let end_time = parse_time(&duration.end_rfc3339) ?;
+    let end_time = match duration.end_or_elapsed {
+        Some(end_or_elapsed) => {
+            match end_or_elapsed {
+                DurationUpdateEndOrElapsed::EndRfc3339(rfc3339) => {
+                    Some(DateTime::parse_from_rfc3339(&rfc3339)
+                            .or::<String>(Err("Could not parse time".into())) ?.into())
+                },
+                DurationUpdateEndOrElapsed::ElapsedMins(mins) => {
+                    let start_time = start_time.ok_or("Can no longer set end time without start time") ?;
+                    let delta = TimeDelta::minutes(mins);
+                    Some(start_time + delta)
+                },
+            }
+        },
+        None => None,
+    };
 
     fn update_time_to_session_entry_if_new(session_id: SessionId, old_start_time: Option<DateTime<Utc>>, new_start_time: Option<DateTime<Utc>>, source: &mut DataStore) {
         if let Some(new_start_time) = new_start_time {
@@ -109,12 +125,19 @@ pub async fn set_session_time(duration: DurationUpdate, session_id: SessionId, d
             
             let session = session_id.resolve_mut(&mut data.data_store).expect("Could not find session id??");
 
-            if let Some(_) = start_time {
+            if let Some(new_start_time_val) = start_time {
+                if let Some(_) = end_time {
+                    session.duration.end = end_time;
+                } else {
+                    if let Some(_) = session.duration.end {
+                        session.duration.end = Some(new_start_time_val + session.duration.generate_timedelta().unwrap());
+                    }
+                }
                 session.duration.start = start_time;
             }
-            if let Some(_) = end_time {
-                session.duration.end = end_time;
-            }
+            // if let Some(_) = end_time {
+            //     session.duration.end = end_time;
+            // }
         },
     };
 

@@ -20,5 +20,14 @@ pub enum MenuItem {
 #[serde(rename_all = "camelCase")]
 pub struct DurationUpdate {
     pub start_rfc3339: Option<String>,
-    pub end_rfc3339: Option<String>,
+    pub end_or_elapsed: Option<DurationUpdateEndOrElapsed>,
+}
+
+#[derive(Debug, Serialize, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DurationUpdateEndOrElapsed {
+    #[serde(rename_all = "camelCase")]
+    EndRfc3339(String),
+    #[serde(rename_all = "camelCase")]
+    ElapsedMins(i64),
 }

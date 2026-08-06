@@ -21,6 +21,7 @@ import { SessionTypeName } from "@/types/internal";
 import { useSessionTypeName, useTitleToColorMap, useTitleToIconMap } from "@/util/utils";
 import DistanceDisplay from "./distance-display";
 import NotesDisplay from "./notes-display";
+import DurationPicker from "../util/duration-picker";
 
 dayjs.extend(duration); 
 dayjs.extend(relativeTime);
@@ -46,7 +47,7 @@ export default function SessionComponent(props: SessionComponentProps) {
     }
 
     const [workoutStartTime, setWorkoutStartTime] = useState(dayjs());
-    const [workoutEndTime, setWorkoutEndTime] = useState(dayjs());
+    const [workoutTotalMins, setWorkoutTotalMins] = useState(0);
 
     const [sessionUIInfo, setSessionUIInfo] = useState<SessionUIInfo | null>(null);
     useEffect(() => {
@@ -59,8 +60,8 @@ export default function SessionComponent(props: SessionComponentProps) {
                 if (data.start !== null) {
                     setWorkoutStartTime(dayjs(data.start));
                 }
-                if (data.end !== null) {
-                    setWorkoutEndTime(dayjs(data.end));
+                if (data.totalMins !== null) {
+                    setWorkoutTotalMins(data.totalMins);
                 }
             }
         }
@@ -129,10 +130,16 @@ export default function SessionComponent(props: SessionComponentProps) {
                         <QueryBuilderIcon />
                         <Typography variant="h6" ml={2}>Duration</Typography>
                     </Box>
-                    <Box pt={2} display="flex" flexDirection="column" alignItems="center">                    
+                    <Box pt={2} display="flex" flexDirection="column" alignItems="center"> 
+                    <Typography variant="subtitle1" pl={0} mt={0} mb={1}>
+                        Start Time
+                    </Typography>                   
                     <LocalizationProvider dateAdapter={AdapterDayjs}>
                         <MobileDateTimePicker 
-                                label="Start Time" 
+                                sx={{
+                                    width: "100%",
+                                }}
+                                label="Date & Time" 
                                 value={workoutStartTime} 
                                 onChange={(newVal) => {
                                     setWorkoutStartTime(dayjs(newVal));
@@ -151,24 +158,24 @@ export default function SessionComponent(props: SessionComponentProps) {
                                     infoUpdatedCallback();
                                 }}
                             />
-                        <MobileDateTimePicker 
-                                label="End Time"  
-                                value={workoutEndTime} 
-                                onChange={(newVal) => {
-                                    setWorkoutEndTime(dayjs(newVal));
-                                }}
-                                onClose={() => {
-                                    let durationUpdate: DurationUpdate = {
-                                        // startRfc3339: null,
-                                        endRfc3339: workoutEndTime.toISOString(),
-                                    };
-                                    invoke("set_session_time", {
-                                        duration: durationUpdate,
-                                        sessionId: sessionUIInfo?.sessionId,
-                                    });
-                                    infoUpdatedCallback();
-                                }}
-                            />
+                        <Typography variant="body1" pl={0} mt={2} mb={2}>
+                            Elapsed Time
+                        </Typography>
+                        <DurationPicker 
+                            totalMins={workoutTotalMins}
+                            onChange={(newTotalMins) => {
+                                let durationUpdate: DurationUpdate = {
+                                    startRfc3339: workoutStartTime.toISOString(),
+                                    endOrElapsed: { elapsedMins: newTotalMins }
+                                };
+                                invoke("set_session_time", {
+                                    duration: durationUpdate,
+                                    sessionId: sessionUIInfo?.sessionId,
+                                });
+
+                                infoUpdatedCallback();
+                            }}
+                        />
                     </LocalizationProvider>
                     </Box>
                 </Card>

@@ -59,7 +59,11 @@ export type LiftChartInfo = {
 
 export type DurationUpdate = {
     startRfc3339?: string | null,
-    endRfc3339?: string | null,
+    // endRfc3339?: string | null,
+    endOrElapsed?: {
+        endRfc3339?: string,
+        elapsedMins?: number,
+    },
 };
 
 export type SessionUIInfo = {
@@ -68,6 +72,7 @@ export type SessionUIInfo = {
     
     start: string,
     end: string,
+    totalMins: number,
     timeDeltaMs: number,
 
     sessionUiType: SessionUiType,

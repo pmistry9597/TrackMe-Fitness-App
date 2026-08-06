@@ -30,6 +30,7 @@ pub struct SessionUIInfo {
 
     start: Option<DateTime<Utc>>,
     end: Option<DateTime<Utc>>,
+    total_mins: i64,
     time_delta_ms: i64,
 
     session_ui_type: SessionUIType,
@@ -92,13 +93,17 @@ impl SessionUIInfo {
             SessionType::Run { distance } => {
                 SessionUIType::Run { distance }
             },
+
         };
+
+        let time_delta = session_info.duration.generate_timedelta().or(Some(TimeDelta::zero())).unwrap();
         Self {
             session_id: session_info.session_id.clone(),
             notes: session_info.notes.clone(),
             start: session_info.duration.start,
             end: session_info.duration.end,
-            time_delta_ms: session_info.duration.generate_timedelta().or(Some(TimeDelta::zero())).unwrap().num_milliseconds(),
+            total_mins: time_delta.num_minutes(),
+            time_delta_ms: time_delta.num_milliseconds(),
 
             session_ui_type,
         }
