@@ -128,5 +128,6 @@ export default function Home() {
                     },
                 }}
                 sessionId={viewingSessionId}
+                upperInfoUpdatedCallback={triggerUpdate}
             />
 }

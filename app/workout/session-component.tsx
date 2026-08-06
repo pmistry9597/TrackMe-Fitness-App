@@ -32,6 +32,7 @@ export type SessionComponentProps = {
         text: string,
         onClick: () => void,
     },
+    upperInfoUpdatedCallback?: () => void,
 };
 
 export default function SessionComponent(props: SessionComponentProps) {
@@ -43,7 +44,10 @@ export default function SessionComponent(props: SessionComponentProps) {
 
     const [infosUpdated, setInfosUpdated] = useState(false);
     function infoUpdatedCallback() {
-        setInfosUpdated(infosUpdated => !infosUpdated)
+        setInfosUpdated(infosUpdated => !infosUpdated);
+        if (!!props.upperInfoUpdatedCallback) {
+            props.upperInfoUpdatedCallback();
+        }
     }
 
     const [workoutStartTime, setWorkoutStartTime] = useState(dayjs());
