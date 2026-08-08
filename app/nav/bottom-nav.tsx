@@ -2,7 +2,6 @@
 import BottomNavigation from '@mui/material/BottomNavigation';
 import BottomNavigationAction from '@mui/material/BottomNavigationAction';
 import SpeedIcon from '@mui/icons-material/Speed';
-import TuneIcon from '@mui/icons-material/Tune';
 import EventIcon from '@mui/icons-material/Event';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import DirectionsRunIcon from '@mui/icons-material/DirectionsRun';
@@ -13,9 +12,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { UUID } from 'crypto';
 import { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
-import { act, ReactNode, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { SessionUIInfo } from '@/types/core_types';
-import { SessionTypeName } from '@/types/internal';
 import { useSessionTypeName, useTitleToColorMap, useTitleToIconMap } from '@/util/utils';
 
 type SessionAction = {
@@ -61,9 +59,13 @@ export default function BottomNav() {
     const theme = useTheme();
 
     useEffect(() => {
-        listen<UUID>("active_session_was_set", event => {
+        const unlisten = listen<UUID>("active_session_was_set", event => {
             setActiveSessionId(event.payload);
         });
+
+        return () => {
+            unlisten.then(f => f());
+        }
     }, [])
 
     const [sessionUIInfo, setSessionUIInfo] = useState<SessionUIInfo | null>(null);

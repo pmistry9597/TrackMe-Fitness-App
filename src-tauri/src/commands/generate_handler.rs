@@ -33,5 +33,7 @@ pub fn generate_tauri_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bo
                 get_lift_instance_before_time,
                 get_lift_instance_after_time,
                 get_chart_data,
+
+                is_app_loaded,
             ]
 }

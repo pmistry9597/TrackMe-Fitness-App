@@ -10,6 +10,8 @@ pub struct AppData {
 
     pub active_session_id: Option<SessionId>,
     pub calendar_session_id: Option<SessionId>, // If a session is being viewed within the calendar
+
+    pub loaded: bool, // If app in useable state or splash
 }
 
 impl AppData {
@@ -277,7 +279,7 @@ impl AppData {
                 .lift_categories(lift_categories)
                 .build().expect("Couldn't build data store??");
 
-        Self { data_store, active_session_id: None, calendar_session_id: None, }
+        Self { data_store, active_session_id: None, calendar_session_id: None, loaded: false, }
     }
 
     // pub fn print_contents(&self) {

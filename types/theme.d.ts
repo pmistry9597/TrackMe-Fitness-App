@@ -41,3 +41,11 @@ declare module '@mui/material/Button' {
         bjj: true;
     }
 }
+
+declare module '@mui/material/SvgIcon' {
+    interface SvgIconPropsColorOverrides {
+        running: true;
+        lifting: true;
+        bjj: true;
+    }
+}

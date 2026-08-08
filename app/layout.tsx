@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+"use client"
 import { Geist, Geist_Mono, Qahiri } from "next/font/google";
 import "./globals.css";
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v13-appRouter";
@@ -9,6 +9,11 @@ import '@fontsource/roboto/300.css';
 import '@fontsource/roboto/400.css';
 import '@fontsource/roboto/500.css';
 import '@fontsource/roboto/700.css';
+import Splash from "./splash";
+import { useEffect, useState } from "react";
+
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -20,33 +25,42 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const yourmomsHouse = Qahiri({
-  variable: "--yourmoms-house",
-  weight: ["400"],
-});
-
-export const metadata: Metadata = {
-  title: "Fitness Tracker Webapp",
-  description: "Front end for Tauri Android App",
-};
-
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+
+  const [isLoaded, setIsLoaded] = useState(false);
+  useEffect(() => {
+    invoke<boolean>("is_app_loaded", {})
+        .then((val) => setIsLoaded(val))
+        .catch(err => console.log(`Error from rust core: ${err}`))
+  }, [])
+  useEffect(() => {
+    const unlisten = listen<boolean>("loaded_updated", event => {
+        setIsLoaded(event.payload);
+    });
+
+    return () => {
+        unlisten.then(f => f());
+    };
+  }, [])
+
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} 
-      ${yourmomsHouse.variable}`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
         <AppRouterCacheProvider>
-          <ThemeWrap>
-            {children}
-          </ThemeWrap>
+            {isLoaded ? 
+                <ThemeWrap> { children } </ThemeWrap> : 
+                <ThemeWrap> <Splash /> </ThemeWrap>
+            }
         </AppRouterCacheProvider>
-        <ThemeWrap>
-          <BottomNav />
-        </ThemeWrap>
+        {isLoaded ? 
+            <ThemeWrap>
+            <BottomNav />
+            </ThemeWrap> : <></>
+        }
       </body>
     </html>
   );
