@@ -26,6 +26,7 @@ tauri-plugin-log = "2"
 derive_builder = "0.20.2"
 chrono = { version = "0.4.45", features= ["serde"] }
 tokio = { version = "1", features = ["full"] }
+sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite", "uuid"] }
 
 [dependencies.uuid]
 version = "1.23.1"

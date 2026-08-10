@@ -261,7 +261,7 @@ export default function MaterialCalendar(props: MuiCalendarProps) {
             timeGutterFormat: () => '',
           }}
           step={120}
-          timeslots={1}
+          timeslots={10}
           // min={minTime} // Start grid at 8 AM
           // max={maxTime} // End grid at 6 PM
           defaultDate={new Date(2026, 5, 1)}
