@@ -4,6 +4,9 @@ use derive_builder::Builder;
 
 use crate::data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, SessionDateTime, SessionId, SessionInfo, SessionType};
 
+pub type LiftCategoryMap = HashMap<LiftCategoryId, LiftCategory>;
+pub type LiftTypeMap = HashMap<LiftTypeId, LiftType>;
+
 #[derive(Clone, Builder, Debug)]
 pub struct DataStore {
     session_infos: HashMap<SessionId, SessionInfo>,
@@ -14,9 +17,9 @@ pub struct DataStore {
 
     // Data that does not change throughout app usage:
 
-    lift_types: HashMap<LiftTypeId, LiftType>, // Woohoo took a long time to get to storing data in a sophisticated way.
+    lift_types: LiftTypeMap, // Woohoo took a long time to get to storing data in a sophisticated way.
 
-    lift_categories: HashMap<LiftCategoryId, LiftCategory>,
+    lift_categories: LiftCategoryMap,
 }
 
 impl DataStore {

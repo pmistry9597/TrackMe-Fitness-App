@@ -1,8 +1,9 @@
+use tauri::State;
 use uuid::Uuid;
 use sqlx::{ SqlitePool, FromRow };
 
-use std::collections::{ HashMap };
-use crate::data::{ LiftTypeId, LiftType, LiftIsWeighted, LiftCategoryId, LiftCategory, CategoryMember };
+use std::{sync::Mutex};
+use crate::{app_data::AppData, data::{ CategoryMember, LiftCategory, LiftCategoryId, LiftCategoryMap, LiftIsWeighted, LiftType, LiftTypeId, LiftTypeMap }};
 
 #[derive(Debug)]
 pub enum LoadError {
@@ -15,21 +16,27 @@ impl From<sqlx::Error> for LoadError {
     }
 }
 
-pub async fn local_sql_load() -> Result<(), LoadError> {
+pub async fn local_sql_load(app_data: State<'_, Mutex<AppData>>) -> Result<(), LoadError> {
     log::info!("Loading from local SQL db");
     let pool = SqlitePool::connect("sqlite:storage.db?mode=rw").await?;
 
-    let lift_types = lift_types_load(&pool).await?;
-    let mut lift_categories = lift_categories_load(&pool).await?;
-    link_lift_types_under_categories(&mut lift_categories, &lift_types)?;
 
-    println!("Lift types: {:?}", lift_types);
-    println!("Lift categories: {:?}", lift_categories);
+    let (lift_types, lift_categories) = 
+            tokio::try_join!(lift_types_load(&pool), lift_categories_load(&pool))?;
+
+    let (lift_categories, lift_types) = 
+        tokio::task::spawn_blocking(|| link_lift_types_under_categories(lift_categories, lift_types))
+            .await.expect("Tokio should not fail here")?;
+
+    // NOTE: load above two maps here
+    let mut data = app_data.lock().unwrap();
+    data.test_data_store_new_entries(lift_types, lift_categories);
+    // data.dummy_data_store();
 
     Ok(())
 }
 
-async fn lift_types_load(pool: &SqlitePool) -> Result<HashMap<LiftTypeId, LiftType>, LoadError> {
+async fn lift_types_load(pool: &SqlitePool) -> Result<LiftTypeMap, LoadError> {
     log::info!("Loading lift types");
     let lift_type_entries: Vec<SqlEntryLiftType> = sqlx::query_as(
         "SELECT
@@ -51,8 +58,8 @@ async fn lift_types_load(pool: &SqlitePool) -> Result<HashMap<LiftTypeId, LiftTy
     .map_err(Into::<LoadError>::into)?;
 
     // Goes directly into datastore
-    let lift_types: HashMap<LiftTypeId, LiftType> = {
-        let mut lift_types_map: HashMap<LiftTypeId, LiftType> = lift_type_entries.into_iter()
+    let lift_types = tokio::task::spawn_blocking(|| -> Result<LiftTypeMap, LoadError> {
+        let mut lift_types_map: LiftTypeMap = lift_type_entries.into_iter()
             .map(|e| e.into_but_empty())
             .map(|lt| (lt.lift_type_id, lt))
             .collect();
@@ -64,8 +71,8 @@ async fn lift_types_load(pool: &SqlitePool) -> Result<HashMap<LiftTypeId, LiftTy
                 .push(LiftCategoryId(lift_category_id));
         }
 
-        lift_types_map
-    };
+        Ok(lift_types_map)
+    }).await.expect("Tokio join should not fail here")?;
 
     Ok(lift_types)
 }
@@ -93,7 +100,7 @@ impl SqlEntryLiftType {
     }
 }
 
-async fn lift_categories_load(pool: &SqlitePool) -> Result<HashMap<LiftCategoryId, LiftCategory>, LoadError> {
+async fn lift_categories_load(pool: &SqlitePool) -> Result<LiftCategoryMap, LoadError> {
     log::info!("Loading lift categories");
     let lift_category_entries: Vec<SqlEntryLiftCategory> = sqlx::query_as(
         "SELECT
@@ -108,14 +115,16 @@ async fn lift_categories_load(pool: &SqlitePool) -> Result<HashMap<LiftCategoryI
     let lift_category_hierarchies: Vec<LiftCategoryHierarchy> = sqlx::query_as(
         "SELECT
             *
-        FROM lift_category_hierarchy"
+        FROM lift_category_hierarchy
+        ORDER BY created_at"
     )
     .fetch_all(pool)
     .await
     .map_err(Into::<LoadError>::into)?;
 
-    let lift_categories: HashMap<LiftCategoryId, LiftCategory> = {
-        let mut lift_categories_map: HashMap<LiftCategoryId, LiftCategory> = lift_category_entries.into_iter()
+    let lift_categories = tokio::task::spawn_blocking(|| -> Result<LiftCategoryMap, LoadError> 
+    {
+        let mut lift_categories_map: LiftCategoryMap = lift_category_entries.into_iter()
             .map(|e| e.into_but_empty())
             .map(|lc| (lc.category_id, lc))
             .collect();
@@ -129,8 +138,8 @@ async fn lift_categories_load(pool: &SqlitePool) -> Result<HashMap<LiftCategoryI
                 ));
         }
 
-        lift_categories_map
-    };
+        Ok(lift_categories_map)
+    }).await.expect("Tokio should not fail here")?;
 
     Ok(lift_categories)
 }
@@ -156,8 +165,8 @@ impl SqlEntryLiftCategory {
     }
 }
 
-fn link_lift_types_under_categories(lift_categories: &mut HashMap<LiftCategoryId, LiftCategory>, 
-    lift_types: &HashMap<LiftTypeId, LiftType>) -> Result<(), LoadError> {
+fn link_lift_types_under_categories(mut lift_categories: LiftCategoryMap, 
+    lift_types: LiftTypeMap) -> Result<(LiftCategoryMap, LiftTypeMap), LoadError> {
     for (lift_type_id, lift_type) in lift_types.iter() {
         for lift_category_id in lift_type.categories.iter() {
             lift_categories.get_mut(lift_category_id)
@@ -167,5 +176,5 @@ fn link_lift_types_under_categories(lift_categories: &mut HashMap<LiftCategoryId
         }
     }
 
-    Ok(())
+    Ok((lift_categories, lift_types))
 }

@@ -8,11 +8,12 @@ use tauri::{ State, AppHandle, Emitter, Manager };
 use crate::app_data::AppData;
 
 pub async fn initialize_app(app_handle: AppHandle) {
-    let delayed = sleep(Duration::from_secs(2)); // We keep the loading screen on for a minimum amount of time
+    let delayed = tokio::spawn(sleep(Duration::from_secs(2))); // We keep the loading screen on for a minimum amount of time
 
-    sql_load::local_sql_load().await.expect("Sql loading failed??");
+    let app_data: State<Mutex<AppData>> = app_handle.state();
+    sql_load::local_sql_load(app_data).await.expect("Sql loading failed??");
 
-    delayed.await;
+    let _ = delayed.await;
 
     let app_data: State<Mutex<AppData>> = app_handle.state();
     let mut data = app_data.lock().unwrap();

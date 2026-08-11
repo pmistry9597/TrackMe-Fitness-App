@@ -1,9 +1,9 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use chrono::DateTime;
 use tauri::{AppHandle, Emitter};
 use uuid::Uuid;
 
-use crate::data::{CategoryMember, DataStore, DataStoreBuilder, Duration, ExerciseId, LiftCategory, LiftCategoryId, LiftInfo, LiftIsWeighted, LiftSetUnWeightedBuilder, LiftSets, LiftType, LiftTypeId, LiftUIInfo, RemoveIdOnSource, ResolveIdOnSource, SessionDateTime, SessionId, SessionInfo, SessionType};
+use crate::data::{CategoryMember, DataStore, DataStoreBuilder, Duration, ExerciseId, LiftCategory, LiftCategoryId, LiftCategoryMap, LiftInfo, LiftIsWeighted, LiftSetUnWeightedBuilder, LiftSets, LiftType, LiftTypeId, LiftTypeMap, LiftUIInfo, RemoveIdOnSource, ResolveIdOnSource, SessionDateTime, SessionId, SessionInfo, SessionType};
 
 pub struct AppData {
     pub data_store: DataStore,
@@ -16,6 +16,32 @@ pub struct AppData {
 
 impl AppData {
     pub fn dummy() -> Self {
+        let data_store = DataStoreBuilder::default()
+                .exercise_id_to_session(HashMap::new())
+                .time_to_session(BTreeMap::new())
+                .session_infos(HashMap::new())
+                .lift_infos(HashMap::new())
+                .lift_types(HashMap::new())
+                .lift_categories(HashMap::new())
+                .build().expect("Couldn't build data store??");
+
+        Self { data_store, active_session_id: None, calendar_session_id: None, loaded: false, }
+    }
+
+    pub fn test_data_store_new_entries(&mut self, lift_types: LiftTypeMap, lift_categories: LiftCategoryMap) {
+        let data_store = DataStoreBuilder::default()
+                .exercise_id_to_session(HashMap::new())
+                .time_to_session(BTreeMap::new())
+                .session_infos(HashMap::new())
+                .lift_infos(HashMap::new())
+                .lift_types(lift_types)
+                .lift_categories(lift_categories)
+                .build().expect("Couldn't build data store??");
+        
+        self.data_store = data_store;
+    }
+
+    pub fn dummy_data_store(&mut self) {
         use CategoryMember::*;
         let lats_id = LiftCategoryId(Uuid::now_v7());
         let chest_id = LiftCategoryId(Uuid::now_v7());
@@ -279,7 +305,8 @@ impl AppData {
                 .lift_categories(lift_categories)
                 .build().expect("Couldn't build data store??");
 
-        Self { data_store, active_session_id: None, calendar_session_id: None, loaded: false, }
+        self.data_store = data_store;
+        // Self { data_store, active_session_id: None, calendar_session_id: None, loaded: false, }
     }
 
     // pub fn print_contents(&self) {
