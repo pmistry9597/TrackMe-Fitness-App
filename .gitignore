@@ -3,6 +3,8 @@
 /stuff-to-read
 *.png
 *.ico
+/src-tauri/resources
+/src-tauri/gen
 
 # dependencies
 /node_modules
