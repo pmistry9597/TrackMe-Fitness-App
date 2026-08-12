@@ -1,22 +1,13 @@
 use std::{fs, path::PathBuf};
 
+use serde::Serialize;
 use tauri::{AppHandle, Manager, path::BaseDirectory};
 use tauri_plugin_fs::FsExt;
 
-#[derive(Debug)]
+#[derive(Debug, Serialize, Clone)]
 pub enum ResourceLoadError {
-    TauriError(tauri::Error),
-    IOError(std::io::Error),
-}
-impl From<tauri::Error> for ResourceLoadError {
-    fn from(value: tauri::Error) -> Self {
-        Self::TauriError(value)
-    }
-}
-impl From<std::io::Error> for ResourceLoadError {
-    fn from(value: std::io::Error) -> Self {
-        Self::IOError(value)
-    }
+    TauriError(String),
+    IOError(String),
 }
 
 pub struct ResourcesValues {
@@ -24,19 +15,31 @@ pub struct ResourcesValues {
 }
 
 pub async fn load_resources(app_handle: &AppHandle) -> Result<ResourcesValues, ResourceLoadError> {
-    let app_data_dir = app_handle.path().app_data_dir()?;
+    let app_data_dir = app_handle.path().app_data_dir()
+            .map_err(|_| ResourceLoadError::TauriError("Cannot get app_data_dir path".into()))?;
 
-    fs::create_dir_all(&app_data_dir)?;
+    fs::create_dir_all(&app_data_dir)
+        .map_err(|_| ResourceLoadError::IOError("Cannot create app directories".into()))?;
     let writable_db_path = app_data_dir.join("storage.db");
+
+    // NOTE: remove this once we want true persisting data storage
+    if writable_db_path.exists() {
+        fs::remove_file(&writable_db_path)
+            .map_err(|_| ResourceLoadError::IOError("Failed to remove previous storage.db for debug reasons".into()))?;
+    }
 
     if !writable_db_path.exists() {
         let resource_db_path = app_handle.path()
-            .resolve("db/storage.db", BaseDirectory::Resource)?;
+            .resolve("resources/storage.db", BaseDirectory::Resource)
+            .map_err(|_| ResourceLoadError::TauriError("Cannot resolve tauri resource path".into()))?;
 
         let db_bytes = app_handle
             .fs()
-            .read(&resource_db_path)?;
-        fs::write(&writable_db_path, db_bytes)?;
+            .read(&resource_db_path)
+            .map_err(|_| ResourceLoadError::IOError("Cannot read resource bytes".into()))?;
+
+        fs::write(&writable_db_path, db_bytes)
+            .map_err(|_| ResourceLoadError::IOError("Cannot write resource bytes".into()))?;
     }
 
     let resources_values = ResourcesValues {

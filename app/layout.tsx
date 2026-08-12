@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import FloatingBanner from "./alert_banner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -47,9 +48,28 @@ export default function RootLayout({
     };
   }, [])
 
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState("There's nothing to see here!");
+  useEffect(() => {
+    const unlisten = listen<any>("status_update", event => {
+        console.log("Status:", JSON.stringify(event.payload))
+        setMessage(JSON.stringify(event.payload));
+        setOpen(true);
+    });
+
+    return () => {
+        unlisten.then(f => f());
+    };
+  }, [])
+
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
+        <FloatingBanner 
+          open={open}
+          setOpen={setOpen}
+          message={message}
+        />
         <AppRouterCacheProvider>
             {isLoaded ? 
                 <ThemeWrap> { children } </ThemeWrap> : 
