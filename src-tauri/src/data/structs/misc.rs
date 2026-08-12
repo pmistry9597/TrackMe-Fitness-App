@@ -6,6 +6,8 @@ use crate::data::{LiftSets};
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
 pub struct ExerciseId(pub Uuid);
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
+pub struct RunId(pub Uuid);
+#[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
 pub struct LiftTypeId(pub Uuid);
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
 pub struct SessionId(pub Uuid);

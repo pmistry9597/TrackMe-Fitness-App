@@ -16,7 +16,7 @@ impl AddSessionUIType {
     pub fn build_blank_session_type(&self) -> SessionType {
         match self {
             Self::Lift => SessionType::Lift { lift_info_ids: vec![] },
-            Self::Run => SessionType::Run { distance: None },
+            Self::Run => SessionType::Run { run_id: None },
         }
     }
 }
@@ -90,8 +90,8 @@ impl SessionUIInfo {
 
                 SessionUIType::Lift { lift_count, set_count, category_names, lift_info_ids, }
             },
-            SessionType::Run { distance } => {
-                SessionUIType::Run { distance }
+            SessionType::Run { run_id } => {
+                SessionUIType::Run { distance: run_id.map(|id| id.resolve(source).expect("Cannot resolve id??").distance).flatten() }
             },
 
         };
@@ -159,7 +159,7 @@ pub enum SessionEventType {
         category_names: Vec<String>,
     },
     #[serde(rename_all = "camelCase")]
-    Run{
+    Run {
         distance: Option<f64>,
     },
 }

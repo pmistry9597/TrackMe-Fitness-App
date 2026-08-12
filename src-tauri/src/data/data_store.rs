@@ -2,7 +2,7 @@ use std::{collections::{BTreeMap, HashMap}, ops::RangeBounds};
 
 use derive_builder::Builder;
 
-use crate::data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, SessionDateTime, SessionId, SessionInfo, SessionType};
+use crate::data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionId, SessionInfo, SessionType};
 
 pub type LiftCategoryMap = HashMap<LiftCategoryId, LiftCategory>;
 pub type LiftTypeMap = HashMap<LiftTypeId, LiftType>;
@@ -14,6 +14,7 @@ pub struct DataStore {
     time_to_session: BTreeMap<SessionDateTime, SessionId>,
 
     lift_infos: HashMap<ExerciseId, LiftInfo>,
+    run_infos: HashMap<RunId, RunInfo>,
 
     // Data that does not change throughout app usage:
 
@@ -32,7 +33,7 @@ impl DataStore {
             SessionType::Lift { lift_info_ids } => {
                 lift_info_ids.retain(|v| v != exercise_id);
             },
-            SessionType::Run { distance: _ } => {
+            SessionType::Run { run_id: _ } => {
                 panic!("Why removing exercise id from a run??")
             },
         };
@@ -54,7 +55,7 @@ impl DataStore {
                 // lift_info_ids.retain(|v| v != exercise_id)
                 lift_info_ids.push(exercise_id.clone());
             },
-            SessionType::Run { distance: _ } => {
+            SessionType::Run { run_id: _ } => {
                 panic!("Why removing exercise id from a run??")
             },
         };
@@ -109,6 +110,25 @@ impl ResolveIdOnSource for ExerciseId {
     }
     fn resolve_mut<'a>(&self, source: &'a mut Self::Source) -> Option<&'a mut Self::DataType> {
         source.lift_infos.get_mut(self)
+    }
+}
+impl ResolveIdOnSource for RunId {
+    type DataType = RunInfo;
+    type Source = DataStore;
+
+    fn resolve<'a>(&self, source: &'a Self::Source) -> Option<&'a Self::DataType> {
+        source.run_infos.get(self)
+    }
+    fn resolve_mut<'a>(&self, source: &'a mut Self::Source) -> Option<&'a mut Self::DataType> {
+        source.run_infos.get_mut(self)
+    }
+}
+impl AddIdOnSource for RunId {
+    type DataType = RunInfo;
+    type Source = DataStore;
+
+    fn add_to_source(&self, data: Self::DataType, source: &mut Self::Source) {
+        source.run_infos.insert(*self, data);
     }
 }
 

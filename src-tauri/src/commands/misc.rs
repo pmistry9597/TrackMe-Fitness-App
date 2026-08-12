@@ -4,7 +4,7 @@ use uuid::Uuid;
 use tauri::State;
 
 use crate::data::CategoryMember::{AnotherCategory, Leaf};
-use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, SessionId, SessionType};
+use crate::data::{AddIdOnSource, ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, RunId, RunInfo, SessionId, SessionType};
 
 use crate::app_data::AppData;
 
@@ -84,8 +84,16 @@ pub async fn update_distance(new_distance: f64, session_id: SessionId, data: Sta
     let mut data = data.lock().unwrap();
 
     let session = session_id.resolve_mut(&mut data.data_store).ok_or("Could not find corresponding session id") ?;
-    if let SessionType::Run { ref mut distance } = session.session_type {
-        *distance = Some(new_distance);
+    if let SessionType::Run { ref mut run_id } = session.session_type {
+        if let Some(id) = run_id.clone() {
+            let info = id.resolve_mut(&mut data.data_store).expect("No run info with id??");
+            info.distance = Some(new_distance);
+        } else {
+            let new_info = RunInfo { distance: Some(new_distance) };
+            let new_run_id = RunId ( Uuid::now_v7() );
+            *run_id = Some(new_run_id);
+            new_run_id.add_to_source(new_info, &mut data.data_store);
+        }
         Ok(())
     } else {
         Err("Session does not have a distance".into())

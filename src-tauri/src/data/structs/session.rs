@@ -1,4 +1,4 @@
-use crate::data::{Duration, ExerciseId, SessionId};
+use crate::data::{Duration, ExerciseId, RunId, SessionId};
 
 #[derive(Clone, Debug)]
 pub struct SessionInfo {
@@ -12,6 +12,6 @@ pub struct SessionInfo {
 
 #[derive(Clone, Debug)]
 pub enum SessionType {
-    Lift{ lift_info_ids: Vec<ExerciseId>, },
-    Run{ distance: Option<f64>, },
+    Lift { lift_info_ids: Vec<ExerciseId>, },
+    Run { run_id: Option<RunId>, }
 }

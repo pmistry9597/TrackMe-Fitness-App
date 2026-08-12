@@ -48,7 +48,8 @@ pub async fn get_calendar_review(calendar_view: CalendarView, selected_date_3339
             let session = session_id.resolve(&data.data_store).expect("session id should be valid");
             
             match &session.session_type {
-                SessionType::Run { distance } => {
+                SessionType::Run { run_id } => {
+                    let distance = run_id.map(|id| id.resolve(&data.data_store).expect("Cannot resolve id??").distance).flatten();
                     acc.run_distance += distance.unwrap_or(0.0);
                     acc.run_sessions += 1;
                 },

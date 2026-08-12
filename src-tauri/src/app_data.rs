@@ -21,6 +21,7 @@ impl AppData {
                 .time_to_session(BTreeMap::new())
                 .session_infos(HashMap::new())
                 .lift_infos(HashMap::new())
+                .run_infos(HashMap::new())
                 .lift_types(HashMap::new())
                 .lift_categories(HashMap::new())
                 .build().expect("Couldn't build data store??");
@@ -34,6 +35,7 @@ impl AppData {
                 .time_to_session(BTreeMap::new())
                 .session_infos(HashMap::new())
                 .lift_infos(HashMap::new())
+                .run_infos(HashMap::new())
                 .lift_types(lift_types)
                 .lift_categories(lift_categories)
                 .build().expect("Couldn't build data store??");
@@ -243,7 +245,7 @@ impl AppData {
             // Runs
             SessionInfo {
                 session_id: SessionId(Uuid::now_v7()),
-                session_type: SessionType::Run { distance: None, },
+                session_type: SessionType::Run { run_id: None, },
                 notes: "".into(),
                 duration: Duration {
                     start: Some(DateTime::parse_from_rfc3339("2026-06-30T10:00:00Z").expect("Cannot parse start time?").into()),
@@ -252,7 +254,7 @@ impl AppData {
             },
             SessionInfo {
                 session_id: SessionId(Uuid::now_v7()),
-                session_type: SessionType::Run { distance: Some(5.6), },
+                session_type: SessionType::Run { run_id: None },
                 notes: "".into(),
                 duration: Duration {
                     start: Some(DateTime::parse_from_rfc3339("2026-06-28T10:00:00Z").expect("Cannot parse start time?").into()),
@@ -277,7 +279,7 @@ impl AppData {
                         SessionType::Lift { ref lift_info_ids } => {
                             Some(lift_info_ids.iter().map(|exercise_id| (exercise_id.clone(), session_id.clone())))
                         },
-                        SessionType::Run { distance: _ } => {
+                        SessionType::Run { run_id: _ } => {
                             None
                         },
                     }
@@ -329,7 +331,7 @@ impl AppData {
                 )
                 .collect()
             },
-            Run { distance: _ } => { panic!("Why is run session being asked for lift infos?") },
+            Run { run_id: _ } => { panic!("Why is run session being asked for lift infos?") },
         }
     }
 

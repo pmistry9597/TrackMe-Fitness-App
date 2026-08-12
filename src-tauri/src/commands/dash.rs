@@ -24,7 +24,7 @@ pub async fn get_dash_ui_info(data: State<'_, Mutex<AppData>>) -> Result<DashUII
                     if let Some(start_time) = session.duration.start {
                         if start_time.date_naive().weekday() == week_day {
                             match session.session_type {
-                                SessionType::Run { distance: _ } => run_count += 1,
+                                SessionType::Run { run_id: _ } => run_count += 1,
                                 SessionType::Lift { lift_info_ids: _ } => lift_count += 1,
                             };
                         }
