@@ -41,6 +41,7 @@ export default function WeekActivityChart(props: WeekActivityChartProps) {
             { // Background placeholder
                 data: [3,3,3,3,3,3,3],
                 color: "rgba(200,200,200,0.1)",
+                valueFormatter: (_) => null 
             },
             {
                 id: 'series-1',

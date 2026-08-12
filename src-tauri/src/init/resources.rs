@@ -31,15 +31,15 @@ pub async fn load_resources(app_handle: &AppHandle) -> Result<ResourcesValues, R
     if !writable_db_path.exists() {
         let resource_db_path = app_handle.path()
             .resolve("resources/storage.db", BaseDirectory::Resource)
-            .map_err(|_| ResourceLoadError::TauriError("Cannot resolve tauri resource path".into()))?;
+            .map_err(|_| ResourceLoadError::TauriError("Cannot resolve storage.db resource path".into()))?;
 
         let db_bytes = app_handle
             .fs()
             .read(&resource_db_path)
-            .map_err(|_| ResourceLoadError::IOError("Cannot read resource bytes".into()))?;
+            .map_err(|_| ResourceLoadError::IOError("Cannot read resource bytes for storage.db".into()))?;
 
         fs::write(&writable_db_path, db_bytes)
-            .map_err(|_| ResourceLoadError::IOError("Cannot write resource bytes".into()))?;
+            .map_err(|_| ResourceLoadError::IOError("Cannot write resource bytes into app data for storage.db".into()))?;
     }
 
     let resources_values = ResourcesValues {
