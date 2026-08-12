@@ -17,28 +17,28 @@ import { listen } from '@tauri-apps/api/event';
 import FloatingBanner from "./alert_banner";
 
 const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+    variable: "--font-geist-sans",
+    subsets: ["latin"],
 });
 
 const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+    variable: "--font-geist-mono",
+    subsets: ["latin"],
 });
 
 export default function RootLayout({
-  children,
+    children,
 }: Readonly<{
-  children: React.ReactNode;
+    children: React.ReactNode;
 }>) {
 
-  const [isLoaded, setIsLoaded] = useState(false);
-  useEffect(() => {
-    invoke<boolean>("is_app_loaded", {})
-        .then((val) => setIsLoaded(val))
-        .catch(err => console.log(`Error from rust core: ${err}`))
-  }, [])
-  useEffect(() => {
+    const [isLoaded, setIsLoaded] = useState(false);
+    useEffect(() => {
+        invoke<boolean>("is_app_loaded", {})
+            .then((val) => setIsLoaded(val))
+            .catch(err => console.log(`Error from rust core: ${err}`))
+    }, [])
+    useEffect(() => {
     const unlisten = listen<boolean>("loaded_updated", event => {
         setIsLoaded(event.payload);
     });
