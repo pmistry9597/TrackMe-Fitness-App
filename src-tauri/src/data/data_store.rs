@@ -8,6 +8,7 @@ pub type LiftCategoryMap = HashMap<LiftCategoryId, LiftCategory>;
 pub type LiftTypeMap = HashMap<LiftTypeId, LiftType>;
 pub type SessionInfoMap = HashMap<SessionId, SessionInfo>;
 pub type RunInfoMap = HashMap<RunId, RunInfo>;
+pub type LiftInfoMap = HashMap<ExerciseId, LiftInfo>;
 pub type TimeToSessionMap = BTreeMap<SessionDateTime, SessionId>;
 
 #[derive(Clone, Builder, Debug)]
@@ -16,7 +17,7 @@ pub struct DataStore {
     exercise_id_to_session: HashMap<ExerciseId, SessionId>,
     time_to_session: TimeToSessionMap,
 
-    lift_infos: HashMap<ExerciseId, LiftInfo>,
+    lift_infos: LiftInfoMap,
     run_infos: RunInfoMap,
 
     // Data that does not change throughout app usage:
