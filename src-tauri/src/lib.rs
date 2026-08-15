@@ -22,7 +22,7 @@ pub fn run() {
                         .build(),
                 )?;
             }
-            app.manage(Mutex::new(AppData::dummy()));
+            app.manage(Mutex::new(AppData::default_empty()));
             
             tauri::async_runtime::spawn(init::initialize_app(app.handle().clone()));
 
