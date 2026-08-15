@@ -19,14 +19,15 @@ type ScanningFn = fn(&SessionDateTime, &LiftTypeId, &DataStore) -> Option<(Sessi
 // type ScanningFn = impl Fn(&SessionDateTime, &LiftTypeId, &DataStore) -> Option<(SessionDateTime, ExerciseId)>;
 fn get_lift_instance_from_scanning_fn(scanning_fn: ScanningFn, lift_type_id: LiftTypeId, time_3339: String, data: State<'_, Mutex<AppData>>) -> Result<LiftInstanceInfo, String> {
     let data = data.lock().unwrap();
+    let data_store = data.data_store.get().expect("Store should be initialized");
 
     let time: DateTime<Utc> = DateTime::parse_from_rfc3339(&time_3339).or::<String>(Err("Could not parse given time".into())) ?.into();
     let time = SessionDateTime(time);
-    let lift_instance = scanning_fn(&time, &lift_type_id, &data.data_store);
+    let lift_instance = scanning_fn(&time, &lift_type_id, data_store);
 
     let instance_info = if let Some((session_datetime, exercise_id)) = lift_instance {
         let (weighted, lift_sets) = {
-            let lift_sets = exercise_id.resolve(&data.data_store).ok_or("Could not resolve exercise id") ?
+            let lift_sets = exercise_id.resolve(data_store).ok_or("Could not resolve exercise id") ?
                 .sets.clone();
             match lift_sets {
                 LiftSets::Weighted(sets) => {
@@ -42,8 +43,8 @@ fn get_lift_instance_from_scanning_fn(scanning_fn: ScanningFn, lift_type_id: Lif
             }
         };
 
-        let has_prev = last_exercise_id_with_type_id(&session_datetime, &lift_type_id, &data.data_store).is_some();
-        let has_next = next_exercise_id_with_type_id(&session_datetime, &lift_type_id, &data.data_store).is_some();
+        let has_prev = last_exercise_id_with_type_id(&session_datetime, &lift_type_id, data_store).is_some();
+        let has_next = next_exercise_id_with_type_id(&session_datetime, &lift_type_id, data_store).is_some();
         LiftInstanceInfo {
             content: Some(LiftInstanceContent{
                 lift_sets,
@@ -54,8 +55,8 @@ fn get_lift_instance_from_scanning_fn(scanning_fn: ScanningFn, lift_type_id: Lif
             has_next,
         }
     } else { 
-        let has_prev = last_exercise_id_with_type_id(&time, &lift_type_id, &data.data_store).is_some();
-        let has_next = next_exercise_id_with_type_id(&time, &lift_type_id, &data.data_store).is_some();
+        let has_prev = last_exercise_id_with_type_id(&time, &lift_type_id, data_store).is_some();
+        let has_next = next_exercise_id_with_type_id(&time, &lift_type_id, data_store).is_some();
         LiftInstanceInfo {
             content: None,
             has_prev,
@@ -68,8 +69,9 @@ fn get_lift_instance_from_scanning_fn(scanning_fn: ScanningFn, lift_type_id: Lif
 #[tauri::command]
 pub async fn get_lift_trend_info(lift_type_id: LiftTypeId, data: State<'_, Mutex<AppData>>) -> Result<LiftTrendUIInfo, String> {
     let data = data.lock().unwrap();
+    let data_store = data.data_store.get().expect("Store should be initialized");
 
-    let name = lift_type_id.resolve(&data.data_store).ok_or("Could not resolve with given lift type id") ?
+    let name = lift_type_id.resolve(data_store).ok_or("Could not resolve with given lift type id") ?
         .name.clone();
 
     Ok(LiftTrendUIInfo {

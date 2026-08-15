@@ -8,13 +8,14 @@ use crate::{app_data::AppData, data::{IterateOverRangeOnSource, ResolveIdOnSourc
 #[tauri::command]
 pub async fn get_dash_ui_info(data: State<'_, Mutex<AppData>>) -> Result<DashUIInfo, String> {
     let data = data.lock().unwrap();
+    let data_store = data.data_store.get().expect("Store should be initialized");
 
     let now = chrono::Local::now().to_utc();
     let week_start = SessionDateTime(begin_week_datetime_from(&now));
     let week_end = SessionDateTime(end_week_datetime_from(&now));
 
-    let sessions_this_week: Vec<_> = (week_start..week_end).iterate_over(&data.data_store).expect("Cannot iterate over week??")
-            .map(|(_datetime, session_id)| session_id.resolve(&data.data_store).unwrap())
+    let sessions_this_week: Vec<_> = (week_start..week_end).iterate_over(data_store).expect("Cannot iterate over week??")
+            .map(|(_datetime, session_id)| session_id.resolve(data_store).unwrap())
             .collect();
 
     let (runs_per_week_day, lifts_per_week_day): (Vec<_>, Vec<_>) = week_day_iterator()

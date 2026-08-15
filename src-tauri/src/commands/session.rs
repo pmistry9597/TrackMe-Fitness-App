@@ -9,20 +9,24 @@ use crate::{app_data::AppData, data::{AddIdOnSource, AddSessionUIType, DataStore
 #[tauri::command]
 pub async fn get_all_session_ids(data: State<'_, Mutex<AppData>>) -> Result<Vec<SessionId>, String> {
     let data = data.lock().unwrap();
-    Ok(data.data_store.get_all_session_ids())
+    let data_store = data.data_store.get().expect("Store should be initialized");
+
+    Ok(data_store.get_all_session_ids())
 }
 
 #[tauri::command]
 pub async fn get_session_ui_info(session_id: SessionId, data: State<'_, Mutex<AppData>>) -> Result<SessionUIInfo, String> {
     let data = data.lock().unwrap();
-    let session_id = session_id.resolve(&data.data_store)
+    let data_store = data.data_store.get().expect("Store should be initialized");
+    let session_id = session_id.resolve(data_store)
             .ok_or("Could not find corresponding session id") ?;
-    Ok(SessionUIInfo::from_session_info(session_id, &data.data_store))
+    Ok(SessionUIInfo::from_session_info(session_id, data_store))
 }
 
 #[tauri::command]
 pub async fn add_session(add_session_type: AddSessionUIType, data: State<'_, Mutex<AppData>>) -> Result<SessionId, String> {
     let mut data = data.lock().unwrap();
+    let data_store = data.data_store.get_mut().expect("Store should be initialized");
 
     let new_session_id = SessionId( Uuid::now_v7() );
     let session_info = SessionInfo {
@@ -34,7 +38,7 @@ pub async fn add_session(add_session_type: AddSessionUIType, data: State<'_, Mut
             end: None,
         },
     };
-    new_session_id.add_to_source(session_info, &mut data.data_store);
+    new_session_id.add_to_source(session_info, data_store);
 
     Ok(new_session_id)
 }
@@ -44,8 +48,9 @@ pub async fn remove_session(session_id: SessionId, data: State<'_, Mutex<AppData
     let mut data = data.lock().unwrap();
 
     data.replace_active_session(None, &app);
-
-    session_id.remove_from_source(&mut data.data_store).or(Err("Failed to remove session id".into()))
+    
+    let data_store = data.data_store.get_mut().expect("Store should be initialized");
+    session_id.remove_from_source(data_store).or(Err("Failed to remove session id".into()))
 }
 
 #[tauri::command]
@@ -68,8 +73,9 @@ pub async fn get_active_session(data: State<'_, Mutex<AppData>>) -> Result<Optio
 #[tauri::command]
 pub async fn set_session_notes(notes: String, session_id: SessionId, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
     let mut data = data.lock().unwrap();
+    let data_store = data.data_store.get_mut().expect("Store should be initialized");
     
-    session_id.resolve_mut(&mut data.data_store).ok_or("Could not find session id")?
+    session_id.resolve_mut(data_store).ok_or("Could not find session id")?
         .notes = notes;
     Ok(())
 }
@@ -117,13 +123,14 @@ pub async fn set_session_time(duration: DurationUpdate, session_id: SessionId, d
     match (start_time, end_time) {
         (None, None) => {},
         (start_time, end_time) => {
-            let mut data = data.lock().unwrap();           
+            let mut data = data.lock().unwrap();
+            let data_store = data.data_store.get_mut().expect("Store should be initialized");       
 
-            let session = session_id.resolve(&data.data_store).expect("Could not find session id??");
+            let session = session_id.resolve(data_store).expect("Could not find session id??");
             let old_start_time = session.duration.start;
-            update_time_to_session_entry_if_new(session_id, old_start_time, start_time, &mut data.data_store);
+            update_time_to_session_entry_if_new(session_id, old_start_time, start_time, data_store);
             
-            let session = session_id.resolve_mut(&mut data.data_store).expect("Could not find session id??");
+            let session = session_id.resolve_mut(data_store).expect("Could not find session id??");
 
             if let Some(new_start_time_val) = start_time {
                 if let Some(_) = end_time {
@@ -147,10 +154,11 @@ pub async fn set_session_time(duration: DurationUpdate, session_id: SessionId, d
 #[tauri::command]
 pub async fn generate_session_event_info(session_id: SessionId, data: State<'_, Mutex<AppData>>) -> Result<Option<SessionEventInfo>, String> {
     let data = data.lock().unwrap();
+    let data_store = data.data_store.get().expect("Store should be initialized");
 
-    let session = session_id.resolve(&data.data_store).expect("Could not find session id??");
+    let session = session_id.resolve(data_store).expect("Could not find session id??");
 
-    Ok(SessionEventInfo::from_session_info(session, &data.data_store))
+    Ok(SessionEventInfo::from_session_info(session, data_store))
 }
 
 #[tauri::command]

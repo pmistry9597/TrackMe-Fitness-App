@@ -6,7 +6,7 @@ use tauri::State;
 use sqlx::{ SqlitePool };
 
 use std::{path::PathBuf, sync::Mutex};
-use crate::{app_data::AppData, init::sql_load::{lift_types_and_categories::{lift_categories_load, lift_types_load, link_lift_types_under_categories}, session::load_sessions}};
+use crate::{app_data::AppData, data::DataStoreBuilder, init::sql_load::{lift_types_and_categories::{lift_categories_load, lift_types_load, link_lift_types_under_categories}, session::load_sessions}};
 
 #[derive(Debug, Serialize, Clone)]
 pub enum SQLLoadError {
@@ -33,8 +33,19 @@ pub async fn local_sql_load(app_data: State<'_, Mutex<AppData>>, storage_db_path
 
     let (session_infos, exercise_id_to_session, time_to_session, lift_infos, run_infos) = load_sessions(&lift_types, &pool).await?;
 
-    let mut data = app_data.lock().unwrap();
-    data.insert_data_store_entries(session_infos, exercise_id_to_session, time_to_session, lift_infos, run_infos, lift_types, lift_categories);
+    let data = app_data.lock().unwrap();
+    let data_store = DataStoreBuilder::default()
+                .exercise_id_to_session(exercise_id_to_session)
+                .time_to_session(time_to_session)
+                .session_infos(session_infos)
+                .lift_infos(lift_infos)
+                .run_infos(run_infos)
+                .lift_types(lift_types)
+                .lift_categories(lift_categories)
+                .sqlx_pool(pool)
+                .build().expect("Couldn't build data store??");
+    data.data_store.set(data_store).expect("Datastore should not fail to load structs already successfully created");
+    // data.insert_data_store_entries(pool, session_infos, exercise_id_to_session, time_to_session, lift_infos, run_infos, lift_types, lift_categories);
 
     Ok(())
 }

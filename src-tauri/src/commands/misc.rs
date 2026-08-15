@@ -11,19 +11,21 @@ use crate::app_data::AppData;
 #[tauri::command]
 pub async fn pull_menu_from_key(menu_key: MenuKey, data: State<'_, Mutex<AppData>>) -> Result<Vec<MenuItem>, String> {
     let data = data.lock().unwrap();
+    let data_store = data.data_store.get().expect("Store should be initialized");
+
     // use CategoryMember::*;
-    let items: Vec<_> = menu_key.resolve(&data.data_store).ok_or("Could not find given menu_key") ?
+    let items: Vec<_> = menu_key.resolve(data_store).ok_or("Could not find given menu_key") ?
             .members.iter()
             .map(|member| {
                     match member {
                     AnotherCategory(cat_id) => 
                             MenuItem::NewMenu { 
-                                name: cat_id.resolve(&data.data_store).unwrap().name.clone(), 
+                                name: cat_id.resolve(data_store).unwrap().name.clone(), 
                                 menu_key: cat_id.clone(), 
                             },
                     Leaf(lift_type_id) => 
                             MenuItem::Action {
-                                lift_name: lift_type_id.resolve(&data.data_store).unwrap().name.clone(),
+                                lift_name: lift_type_id.resolve(data_store).unwrap().name.clone(),
                                 lift_type_id: lift_type_id.clone(),
                             }
                 }
@@ -58,13 +60,14 @@ pub async fn update_set(exercise_id: ExerciseId, lift_sets: LiftSets, data: Stat
 #[tauri::command]
 pub async fn add_lift(input: LiftUIInfoInput, session_id: SessionId, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
     let mut data = data.lock().unwrap();
+    let data_store = data.data_store.get_mut().expect("Store should be initialized");
     // data.add_lift(input.build(Uuid::now_v7()));
 
     let LiftUIInfoInput { lift_type_id } = input;
-    let lift_type = lift_type_id.resolve(&data.data_store).ok_or("Could not find lift_type with given id")?;
+    let lift_type = lift_type_id.resolve(data_store).ok_or("Could not find lift_type with given id")?;
     let lift_instance = LiftInfo::from_lift_type(ExerciseId(Uuid::now_v7()), &lift_type);
     // data.add_lift(lift_instance, &session_id);
-    data.data_store.add_lift(lift_instance, &session_id).or(Err("Could not add lift")) ?;
+    data_store.add_lift(lift_instance, &session_id).or(Err("Could not add lift")) ?;
 
     // println!("Add lift: we got a uuid: {:?}", lift_type_id);
     Ok(())
@@ -73,8 +76,9 @@ pub async fn add_lift(input: LiftUIInfoInput, session_id: SessionId, data: State
 #[tauri::command]
 pub async fn remove_lift(exercise_id: ExerciseId, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
     let mut data = data.lock().unwrap();
+    let data_store = data.data_store.get_mut().expect("Store should be initialized");
 
-    data.data_store.remove_exercise_id(&exercise_id).or(Err("Could not remove the given exercise_id".into()))
+    data_store.remove_exercise_id(&exercise_id).or(Err("Could not remove the given exercise_id".into()))
 }
 
 // --------------------- Running commands
@@ -82,17 +86,18 @@ pub async fn remove_lift(exercise_id: ExerciseId, data: State<'_, Mutex<AppData>
 #[tauri::command]
 pub async fn update_distance(new_distance: f64, session_id: SessionId, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
     let mut data = data.lock().unwrap();
+    let data_store = data.data_store.get_mut().expect("Store should be initialized");
 
-    let session = session_id.resolve_mut(&mut data.data_store).ok_or("Could not find corresponding session id") ?;
+    let session = session_id.resolve_mut(data_store).ok_or("Could not find corresponding session id") ?;
     if let SessionType::Run { ref mut run_id } = session.session_type {
         if let Some(id) = run_id.clone() {
-            let info = id.resolve_mut(&mut data.data_store).expect("No run info with id??");
+            let info = id.resolve_mut(data_store).expect("No run info with id??");
             info.distance = Some(new_distance);
         } else {
             let new_run_id = RunId ( Uuid::now_v7() );
             let new_info = RunInfo { run_id: new_run_id, distance: Some(new_distance) };
             *run_id = Some(new_run_id);
-            new_run_id.add_to_source(new_info, &mut data.data_store);
+            new_run_id.add_to_source(new_info, data_store);
         }
         Ok(())
     } else {

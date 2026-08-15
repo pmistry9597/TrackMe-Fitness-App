@@ -8,6 +8,7 @@ use crate::{app_data::AppData, commands::check_session_by_datetime_matches_lift_
 #[tauri::command]
 pub async fn get_chart_data(lift_type_id: LiftTypeId, data: State<'_, Mutex<AppData>>) -> Result<LiftChartInfo, String> {
     let data = data.lock().unwrap();
+    let data_store = data.data_store.get().expect("Store should be initialized");
 
     let delta = TimeDelta::days(30 * 6);
     let now: DateTime<Utc> = chrono::Local::now().into();
@@ -15,12 +16,12 @@ pub async fn get_chart_data(lift_type_id: LiftTypeId, data: State<'_, Mutex<AppD
     let past_point = now - delta;
     let (reps_avgs, weight_lb_maxs): (Vec<_>, Vec<_>) = 
         SessionDateTime::from_range(past_point..now)
-            .iterate_over(&data.data_store).expect("Cannot produce an iterator over previous sessions??")
+            .iterate_over(data_store).expect("Cannot produce an iterator over previous sessions??")
             .filter_map(|(session_datetime, session_id)| {
-                check_session_by_datetime_matches_lift_type(&lift_type_id, session_datetime, session_id, &data.data_store)
+                check_session_by_datetime_matches_lift_type(&lift_type_id, session_datetime, session_id, data_store)
             })
             .map(|(_session_datetime, exercise_id)| {
-                let sets = &exercise_id.resolve(&data.data_store).expect("Exercise id should be valid here")
+                let sets = &exercise_id.resolve(data_store).expect("Exercise id should be valid here")
                     .sets;
                 let (reps_avg, weight_lb_max) = match sets {
                     LiftSets::Weighted(sets) => {
@@ -43,12 +44,12 @@ pub async fn get_chart_data(lift_type_id: LiftTypeId, data: State<'_, Mutex<AppD
             .unzip();
     let session_datetimes: Vec<_> = 
         SessionDateTime::from_range(past_point..now)
-            .iterate_over(&data.data_store).expect("Cannot produce an iterator over previous sessions??")
+            .iterate_over(data_store).expect("Cannot produce an iterator over previous sessions??")
             .map(|(SessionDateTime(datetime), _session_id)| *datetime)
             .collect();
 
     // let x_data = session_date
-    let is_weighted = &lift_type_id.resolve(&data.data_store).expect("Cannot resolve lift type at this point??")
+    let is_weighted = &lift_type_id.resolve(data_store).expect("Cannot resolve lift type at this point??")
             .is_weighted;
     let is_weighted = matches!(*is_weighted, LiftIsWeighted::Weighted);
 

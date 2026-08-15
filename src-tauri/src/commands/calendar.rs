@@ -41,15 +41,17 @@ pub async fn get_calendar_review(calendar_view: CalendarView, selected_date_3339
         lift_sessions: 0,
     };
 
+    let data_store = data.data_store.get().expect("Store should be initialized");
+
     let review_info = (period_start..period_end)
-        .iterate_over(&data.data_store)
+        .iterate_over(data_store)
         .expect("Can not iterate over range??")
         .fold(init_info, |mut acc, (_session_datetime, session_id)| {
-            let session = session_id.resolve(&data.data_store).expect("session id should be valid");
+            let session = session_id.resolve(data_store).expect("session id should be valid");
             
             match &session.session_type {
                 SessionType::Run { run_id } => {
-                    let distance = run_id.map(|id| id.resolve(&data.data_store).expect("Cannot resolve id??").distance).flatten();
+                    let distance = run_id.map(|id| id.resolve(data_store).expect("Cannot resolve id??").distance).flatten();
                     acc.run_distance += distance.unwrap_or(0.0);
                     acc.run_sessions += 1;
                 },

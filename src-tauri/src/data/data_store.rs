@@ -1,6 +1,7 @@
 use std::{collections::{BTreeMap, HashMap}, ops::RangeBounds};
 
 use derive_builder::Builder;
+use sqlx::SqlitePool;
 
 use crate::data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionId, SessionInfo, SessionType};
 
@@ -26,6 +27,8 @@ pub struct DataStore {
     lift_types: LiftTypeMap, // Woohoo took a long time to get to storing data in a sophisticated way.
 
     lift_categories: LiftCategoryMap,
+
+    sqlx_pool: SqlitePool,
 }
 
 impl DataStore {
