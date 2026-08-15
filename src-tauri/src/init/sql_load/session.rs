@@ -86,13 +86,15 @@ async fn load_lift_infos(lift_types: &LiftTypeMap, lift_sessions: &Vec<SessionId
     };
 
     let session_to_lift_info_ids = {
-        let mut map = HashMap::new();
+        let mut map: SessionToLiftInfoIdMap = lift_sessions.iter()
+            .map(|id| (*id, vec![]))
+            .collect();
 
         for entry in &lift_info_entries {
             let session_id = SessionId(entry.session_id);
-            if !map.contains_key(&session_id) {
-                map.insert(session_id, vec![]);
-            }
+            // if !map.contains_key(&session_id) {
+            //     map.insert(session_id, vec![]);
+            // }
 
             map.get_mut(&session_id).expect("Session id should exist already")
                 .push(ExerciseId(entry.id));

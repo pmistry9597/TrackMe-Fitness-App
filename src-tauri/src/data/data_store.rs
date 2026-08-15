@@ -45,9 +45,23 @@ impl DataStore {
                 panic!("Why removing exercise id from a run??")
             },
         };
-        // session.;
+        
+        log::info!("Removing lift info from SQLx");
+        let handle = tokio::runtime::Handle::current();
+        let pool = self.sqlx_pool.clone();
+        let exercise_id_inner = exercise_id.0;
+        let thread_handle = std::thread::spawn(move || -> Result<(), ()> {
+            handle.block_on(async {
+                sqlx::query("DELETE FROM lift_infos WHERE id = $1")
+                    .bind(&exercise_id_inner)
+                    .execute(&pool)
+                    .await
+                    .or::<()>(Err(()))
+            }).map(|_r| ())
+        });
+        thread_handle.join().expect("Should not fail to spin off sqlx query here")?;
 
-        self.exercise_id_to_session.remove(exercise_id).ok_or(())?;
+        self.exercise_id_to_session.remove(&exercise_id).ok_or(())?;
 
         Ok(())
     }
