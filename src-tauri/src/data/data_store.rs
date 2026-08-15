@@ -9,12 +9,13 @@ pub type LiftTypeMap = HashMap<LiftTypeId, LiftType>;
 pub type SessionInfoMap = HashMap<SessionId, SessionInfo>;
 pub type RunInfoMap = HashMap<RunId, RunInfo>;
 pub type LiftInfoMap = HashMap<ExerciseId, LiftInfo>;
+pub type ExerciseIdToSessionMap = HashMap<ExerciseId, SessionId>;
 pub type TimeToSessionMap = BTreeMap<SessionDateTime, SessionId>;
 
 #[derive(Clone, Builder, Debug)]
 pub struct DataStore {
     session_infos: SessionInfoMap,
-    exercise_id_to_session: HashMap<ExerciseId, SessionId>,
+    exercise_id_to_session: ExerciseIdToSessionMap,
     time_to_session: TimeToSessionMap,
 
     lift_infos: LiftInfoMap,

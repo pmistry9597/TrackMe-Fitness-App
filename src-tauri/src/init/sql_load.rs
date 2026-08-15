@@ -31,10 +31,10 @@ pub async fn local_sql_load(app_data: State<'_, Mutex<AppData>>, storage_db_path
         tokio::task::spawn_blocking(|| link_lift_types_under_categories(lift_categories, lift_types))
             .await.expect("Tokio should not fail here")?;
 
-    let (session_infos, time_to_session, lift_infos, run_infos) = load_sessions(&lift_types, &pool).await?;
+    let (session_infos, exercise_id_to_session, time_to_session, lift_infos, run_infos) = load_sessions(&lift_types, &pool).await?;
 
     let mut data = app_data.lock().unwrap();
-    data.test_data_store_new_entries(session_infos, time_to_session, lift_infos, run_infos, lift_types, lift_categories);
+    data.test_data_store_new_entries(session_infos, exercise_id_to_session, time_to_session, lift_infos, run_infos, lift_types, lift_categories);
     // data.dummy_data_store();
 
     Ok(())

@@ -4,9 +4,9 @@ use chrono::{DateTime, Utc};
 use sqlx::{SqlitePool, prelude::FromRow};
 use uuid::Uuid;
 
-use crate::{data::{Duration, ExerciseId, LiftInfo, LiftInfoMap, LiftSets, LiftTypeId, LiftTypeMap, RunId, RunInfo, RunInfoMap, SessionDateTime, SessionId, SessionInfo, SessionInfoMap, SessionType, TimeToSessionMap}, init::sql_load::SQLLoadError};
+use crate::{data::{Duration, ExerciseId, ExerciseIdToSessionMap, LiftInfo, LiftInfoMap, LiftSets, LiftTypeId, LiftTypeMap, RunId, RunInfo, RunInfoMap, SessionDateTime, SessionId, SessionInfo, SessionInfoMap, SessionType, TimeToSessionMap}, init::sql_load::SQLLoadError};
 
-pub async fn load_sessions(lift_types: &LiftTypeMap, pool: &SqlitePool) -> Result<(SessionInfoMap, TimeToSessionMap, LiftInfoMap, RunInfoMap), SQLLoadError> {
+pub async fn load_sessions(lift_types: &LiftTypeMap, pool: &SqlitePool) -> Result<(SessionInfoMap, ExerciseIdToSessionMap, TimeToSessionMap, LiftInfoMap, RunInfoMap), SQLLoadError> {
     log::info!("Loading sessions");
     let session_entries: Vec<SqlEntrySession> = sqlx::query_as(
         "SELECT
@@ -20,7 +20,7 @@ pub async fn load_sessions(lift_types: &LiftTypeMap, pool: &SqlitePool) -> Resul
     // if !lift_sessions.is_empty() { todo!("Add lift session lookup and filling pls!") }
 
     let run_infos = load_run_infos(&run_info_ids, pool).await?;
-    let (lift_infos, session_to_lift_info_ids) = load_lift_infos(&lift_types, &lift_sessions, pool).await?;
+    let (lift_infos, session_to_lift_info_ids, exercise_id_to_session) = load_lift_infos(&lift_types, &lift_sessions, pool).await?;
 
     let session_infos: SessionInfoMap = session_entries.iter()
         .map(|e| {
@@ -47,7 +47,7 @@ pub async fn load_sessions(lift_types: &LiftTypeMap, pool: &SqlitePool) -> Resul
         .map(|(id, info)| (SessionDateTime(info.duration.start.unwrap()), *id))
         .collect();
 
-    Ok((session_infos, time_to_session, lift_infos, run_infos))
+    Ok((session_infos, exercise_id_to_session, time_to_session, lift_infos, run_infos))
 }
 
 #[derive(FromRow)]
@@ -63,7 +63,7 @@ struct SqlEntrySession {
 
 type SessionToLiftInfoIdMap = HashMap<SessionId, Vec<ExerciseId>>; // If a session is lift type, all lift infos under it are stored here
 
-async fn load_lift_infos(lift_types: &LiftTypeMap, lift_sessions: &Vec<SessionId>, pool: &SqlitePool) -> Result<(LiftInfoMap, SessionToLiftInfoIdMap), SQLLoadError> {
+async fn load_lift_infos(lift_types: &LiftTypeMap, lift_sessions: &Vec<SessionId>, pool: &SqlitePool) -> Result<(LiftInfoMap, SessionToLiftInfoIdMap, ExerciseIdToSessionMap), SQLLoadError> {
     let question_operator_str = std::iter::repeat("?")
             .take(lift_sessions.len())
             .collect::<Vec<_>>()
@@ -99,11 +99,14 @@ async fn load_lift_infos(lift_types: &LiftTypeMap, lift_sessions: &Vec<SessionId
         map
     };
 
+    let exercise_id_to_session_map: ExerciseIdToSessionMap = lift_info_entries.iter()
+        .map(|entry| (ExerciseId(entry.id), SessionId(entry.session_id)))
+        .collect();
     let lift_infos: LiftInfoMap = lift_info_entries.into_iter()
         .map(|entry| (ExerciseId(entry.id), entry.into_lift_info(lift_types)))
         .collect();
 
-    Ok((lift_infos, session_to_lift_info_ids))
+    Ok((lift_infos, session_to_lift_info_ids, exercise_id_to_session_map))
 }
 
 #[derive(FromRow)]
