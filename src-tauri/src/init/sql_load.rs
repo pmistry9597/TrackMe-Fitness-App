@@ -1,19 +1,21 @@
 mod lift_types_and_categories;
+mod session;
 
+use serde::Serialize;
 use tauri::State;
 use sqlx::{ SqlitePool };
 
 use std::{path::PathBuf, sync::Mutex};
-use crate::{app_data::AppData, init::sql_load::lift_types_and_categories::{lift_categories_load, lift_types_load, link_lift_types_under_categories}};
+use crate::{app_data::AppData, init::sql_load::{lift_types_and_categories::{lift_categories_load, lift_types_load, link_lift_types_under_categories}, session::load_sessions}};
 
-#[derive(Debug)]
+#[derive(Debug, Serialize, Clone)]
 pub enum SQLLoadError {
-    SQLxError(sqlx::Error),
+    SQLxError(String),
     MissingEntry(String),
 }
 impl From<sqlx::Error> for SQLLoadError {
     fn from(sqlx_err: sqlx::Error) -> Self {
-        Self::SQLxError(sqlx_err)
+        Self::SQLxError(sqlx_err.to_string())
     }
 }
 
@@ -21,7 +23,6 @@ pub async fn local_sql_load(app_data: State<'_, Mutex<AppData>>, storage_db_path
     log::info!("Loading from local SQL db");
     let storage_db_path_url = format!("sqlite:{}?mode=rw", storage_db_path.to_string_lossy());
     let pool = SqlitePool::connect(&storage_db_path_url).await?;
-    // let pool = SqlitePool::connect("sqlite:storage.db?mode=rw").await?;
 
     let (lift_types, lift_categories) = 
             tokio::try_join!(lift_types_load(&pool), lift_categories_load(&pool))?;
@@ -30,9 +31,10 @@ pub async fn local_sql_load(app_data: State<'_, Mutex<AppData>>, storage_db_path
         tokio::task::spawn_blocking(|| link_lift_types_under_categories(lift_categories, lift_types))
             .await.expect("Tokio should not fail here")?;
 
-    // NOTE: load above two maps here
+    let (session_infos, time_to_session, run_infos) = load_sessions(&pool).await?;
+
     let mut data = app_data.lock().unwrap();
-    data.test_data_store_new_entries(lift_types, lift_categories);
+    data.test_data_store_new_entries(session_infos, time_to_session, run_infos, lift_types, lift_categories);
     // data.dummy_data_store();
 
     Ok(())

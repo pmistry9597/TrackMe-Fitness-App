@@ -18,7 +18,8 @@ pub async fn initialize_app(app_handle: AppHandle) {
         else { return };
 
     let app_data: State<Mutex<AppData>> = app_handle.state();
-    let Ok(()) = sql_load::local_sql_load(app_data, resources_values.storage_db_path).await
+    let Ok(()) = emit_if_error(
+        sql_load::local_sql_load(app_data, resources_values.storage_db_path).await, &app_handle)
         else { return };
 
     let delayed = tokio::spawn(sleep(Duration::from_secs(1))); // NOTE: remove this later when we no longer need to debug, allow UI to load fully for error messages
@@ -31,6 +32,7 @@ where
     E: std::fmt::Debug + Serialize + Clone,
 {
     if let Err(ref err) = result {
+        log::error!("Error during initialization: {:?}", err);
         app_handle.emit("status_update", err).expect("Could not emit loaded event??");
     }
     result.map_err(|_| ())

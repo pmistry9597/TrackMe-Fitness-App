@@ -6,15 +6,18 @@ use crate::data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCateg
 
 pub type LiftCategoryMap = HashMap<LiftCategoryId, LiftCategory>;
 pub type LiftTypeMap = HashMap<LiftTypeId, LiftType>;
+pub type SessionInfoMap = HashMap<SessionId, SessionInfo>;
+pub type RunInfoMap = HashMap<RunId, RunInfo>;
+pub type TimeToSessionMap = BTreeMap<SessionDateTime, SessionId>;
 
 #[derive(Clone, Builder, Debug)]
 pub struct DataStore {
-    session_infos: HashMap<SessionId, SessionInfo>,
+    session_infos: SessionInfoMap,
     exercise_id_to_session: HashMap<ExerciseId, SessionId>,
-    time_to_session: BTreeMap<SessionDateTime, SessionId>,
+    time_to_session: TimeToSessionMap,
 
     lift_infos: HashMap<ExerciseId, LiftInfo>,
-    run_infos: HashMap<RunId, RunInfo>,
+    run_infos: RunInfoMap,
 
     // Data that does not change throughout app usage:
 

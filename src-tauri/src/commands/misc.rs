@@ -89,8 +89,8 @@ pub async fn update_distance(new_distance: f64, session_id: SessionId, data: Sta
             let info = id.resolve_mut(&mut data.data_store).expect("No run info with id??");
             info.distance = Some(new_distance);
         } else {
-            let new_info = RunInfo { distance: Some(new_distance) };
             let new_run_id = RunId ( Uuid::now_v7() );
+            let new_info = RunInfo { run_id: new_run_id, distance: Some(new_distance) };
             *run_id = Some(new_run_id);
             new_run_id.add_to_source(new_info, &mut data.data_store);
         }
