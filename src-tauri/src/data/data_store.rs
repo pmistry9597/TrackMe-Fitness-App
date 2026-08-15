@@ -1,7 +1,7 @@
 use std::{collections::{BTreeMap, HashMap}, ops::RangeBounds};
 
 use derive_builder::Builder;
-use sqlx::SqlitePool;
+use sqlx::{SqlitePool};
 
 use crate::data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionId, SessionInfo, SessionType};
 
@@ -221,6 +221,22 @@ impl RemoveIdOnSource for SessionId {
             let exercise_id = exercise_id.clone();
             source.exercise_id_to_session.remove(&exercise_id).ok_or(())?;
         }
+
+        log::info!("Session removal from SQLx");
+
+        let handle = tokio::runtime::Handle::current();
+        let session_id = self.0;
+        let pool = source.sqlx_pool.clone();
+        let thread_handle = std::thread::spawn(move || -> Result<(), ()> {
+            handle.block_on(async {
+                sqlx::query("DELETE FROM sessions WHERE id = $1")
+                    .bind(session_id)
+                    .execute(&pool)
+                    .await
+                    .or::<()>(Err(()))
+            }).map(|_r| ())
+        });
+        thread_handle.join().expect("Should not fail to spin off sqlx query here")?;
 
         source.session_infos.remove(self).map(|_| ()).ok_or(())
     }
