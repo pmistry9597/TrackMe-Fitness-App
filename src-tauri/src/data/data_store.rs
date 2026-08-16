@@ -32,6 +32,10 @@ pub struct DataStore {
 }
 
 impl DataStore {
+    pub fn get_sqlx_pool(&self) -> &SqlitePool {
+        &self.sqlx_pool
+    }
+
     pub fn remove_exercise_id(&mut self, exercise_id: &ExerciseId) -> Result<(), ()> {
         self.lift_infos.remove(exercise_id).map(|_| ()).ok_or(())?;
 
@@ -107,7 +111,30 @@ impl AddIdOnSource for SessionId {
     type Source = DataStore;
 
     fn add_to_source(&self, data: Self::DataType, source: &mut Self::Source) {
-        source.session_infos.insert(*self, data);
+        source.session_infos.insert(*self, data.clone());
+
+        log::info!("Adding session to SQLx");
+        let handle = tokio::runtime::Handle::current();
+        let pool = source.sqlx_pool.clone();
+        let id = self.0;
+        let is_lift = matches!(data.session_type, SessionType::Lift { .. });
+        let run_info_id = if let 
+                SessionType::Run { run_id } = data.session_type 
+                { run_id.map(|id| id.0) } else { None };
+        let thread_handle = std::thread::spawn(move || -> Result<_, _> {
+            handle.block_on(async {
+                sqlx::query(
+                    "INSERT INTO sessions (id, notes, start, end, run_info_id, is_lift) VALUES(?, ?, ?, ?, ?, ?)"
+                )
+                .bind(id).bind(data.notes).bind(data.duration.start)
+                .bind(data.duration.end).bind(run_info_id).bind(is_lift)
+                .execute(&pool)
+                .await
+                // .or::<()>(Err(()))
+            })
+        });
+        thread_handle.join().expect("Should not fail to spin off sqlx query here")
+            .expect("SQL add should not fail");
     }
 }
 
@@ -150,7 +177,26 @@ impl AddIdOnSource for RunId {
     type Source = DataStore;
 
     fn add_to_source(&self, data: Self::DataType, source: &mut Self::Source) {
-        source.run_infos.insert(*self, data);
+        source.run_infos.insert(*self, data.clone());
+
+        log::info!("Adding run info to SQLx");
+        let handle = tokio::runtime::Handle::current();
+        let pool = source.sqlx_pool.clone();
+        let id = data.run_id.0;
+        let distance = data.distance;
+        let thread_handle = std::thread::spawn(move || -> Result<_, _> {
+            handle.block_on(async {
+                sqlx::query(
+                    "INSERT INTO run_infos (id, distance) VALUES(?, ?)"
+                )
+                .bind(id).bind(distance)
+                .execute(&pool)
+                .await
+                // .or::<()>(Err(()))
+            })
+        });
+        thread_handle.join().expect("Should not fail to spin off sqlx query here")
+            .expect("SQL add should not fail");
     }
 }
 
@@ -225,10 +271,16 @@ impl RemoveIdOnSource for SessionId {
             vec![]
         };
 
+        let session_type = session.session_type.clone();
+
         if let Some(old_start_time) = session.duration.start {
             log::info!("Removing time_to_session entry {:?}", old_start_time);
             SessionDateTime(old_start_time).remove_from_source(source)
                     .expect("Session should have time_to_session entry if start is not None");
+        }
+
+        if let SessionType::Run { run_id: Some(inner_run_id) } = session_type {
+            source.run_infos.remove(&inner_run_id);
         }
 
         for exercise_id in lift_info_ids {

@@ -4,7 +4,7 @@ use uuid::Uuid;
 use tauri::State;
 
 use crate::data::CategoryMember::{AnotherCategory, Leaf};
-use crate::data::{AddIdOnSource, ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, RunId, RunInfo, SessionId, SessionType};
+use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, RunId, SessionId, SessionType};
 
 use crate::app_data::AppData;
 
@@ -93,11 +93,34 @@ pub async fn update_distance(new_distance: f64, session_id: SessionId, data: Sta
         if let Some(id) = run_id.clone() {
             let info = id.resolve_mut(data_store).expect("No run info with id??");
             info.distance = Some(new_distance);
+
+            log::info!("Updating distance in SQLx");
+            let handle = tokio::runtime::Handle::current();
+            let pool = data_store.get_sqlx_pool().clone();
+            let distance = Some(new_distance);
+            let RunId(run_id_inner) = id;
+            let thread_handle = std::thread::spawn(move || -> Result<_, _> {
+                handle.block_on(async {
+                    sqlx::query(
+                        "UPDATE run_infos 
+                        SET distance = ?
+                        WHERE id = ?"
+                    )
+                    .bind(distance)
+                    .bind(run_id_inner)
+                    .execute(&pool)
+                    .await
+                    // .or::<()>(Err(()))
+                })
+            });
+            thread_handle.join().expect("Should not fail to spin off sqlx query here")
+                .expect("SQL update of run should not fail");
         } else {
-            let new_run_id = RunId ( Uuid::now_v7() );
-            let new_info = RunInfo { run_id: new_run_id, distance: Some(new_distance) };
-            *run_id = Some(new_run_id);
-            new_run_id.add_to_source(new_info, data_store);
+            return Err("Run info should already be attached by this point".into());
+            // let new_run_id = RunId ( Uuid::now_v7() );
+            // let new_info = RunInfo { run_id: new_run_id, distance: Some(new_distance) };
+            // *run_id = Some(new_run_id);
+            // new_run_id.add_to_source(new_info, data_store);
         }
         Ok(())
     } else {

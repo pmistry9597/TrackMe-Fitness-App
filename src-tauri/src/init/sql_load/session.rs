@@ -30,8 +30,8 @@ pub async fn load_sessions(lift_types: &LiftTypeMap, pool: &SqlitePool) -> Resul
                 notes: e.notes.clone(),
 
                 duration: Duration {
-                    start: Some(e.start),
-                    end: Some(e.end),
+                    start: e.start,
+                    end: e.end,
                 },
 
                 session_type: match e.run_info_id {
@@ -44,7 +44,7 @@ pub async fn load_sessions(lift_types: &LiftTypeMap, pool: &SqlitePool) -> Resul
         .map(|info| (info.session_id, info))
         .collect();
     let time_to_session: TimeToSessionMap = session_infos.iter()
-        .map(|(id, info)| (SessionDateTime(info.duration.start.unwrap()), *id))
+        .filter_map(|(id, info)| info.duration.start.map(|start_time| (SessionDateTime(start_time), *id)))
         .collect();
 
     Ok((session_infos, exercise_id_to_session, time_to_session, lift_infos, run_infos))
@@ -55,8 +55,8 @@ struct SqlEntrySession {
     id: Uuid,
     notes: String,
     
-    start: DateTime<Utc>,
-    end: DateTime<Utc>,
+    start: Option<DateTime<Utc>>,
+    end: Option<DateTime<Utc>>,
 
     run_info_id: Option<Uuid>,
 }
