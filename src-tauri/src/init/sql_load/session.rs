@@ -126,13 +126,15 @@ async fn load_lift_infos(lift_types: &LiftTypeMap, lift_sessions: &Vec<SessionId
         query.fetch_all(pool).await?
     };
     let lift_info_id_to_sets: ExerciseIdToSetsMap = {
-        let mut map = HashMap::new();
+        let mut map: ExerciseIdToSetsMap = lift_info_entries.iter()
+            .map(|entry| (ExerciseId(entry.id), vec![]))
+            .collect();
         
         for entry in lift_set_entries {
             let lift_info_id = ExerciseId(entry.lift_info_id);
-            if !map.contains_key(&lift_info_id) {
-                map.insert(lift_info_id, vec![]);
-            }
+            // if !map.contains_key(&lift_info_id) {
+            //     map.insert(lift_info_id, vec![]);
+            // }
             map.get_mut(&lift_info_id).expect("Exercise id should be present")
                 .push(entry);
         }

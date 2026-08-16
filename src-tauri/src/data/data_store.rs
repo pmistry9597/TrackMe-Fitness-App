@@ -71,7 +71,7 @@ impl DataStore {
     }
     pub fn add_lift(&mut self, lift_info: LiftInfo, session_id: &SessionId) -> Result<(), ()> {
         let exercise_id = lift_info.exercise_id.clone();
-        self.lift_infos.insert(exercise_id.clone(), lift_info);
+        self.lift_infos.insert(exercise_id.clone(), lift_info.clone());
 
         let session = session_id.resolve_mut(self).ok_or(()) ?;
             // .lift_info_ids.push(exercise_id.clone());
@@ -87,6 +87,29 @@ impl DataStore {
         };
 
         self.exercise_id_to_session.insert(exercise_id, *session_id);
+
+        log::info!("Adding lift info in SQLx");
+            let handle = tokio::runtime::Handle::current();
+            let pool = self.get_sqlx_pool().clone();
+            let ExerciseId(lift_info_id) = exercise_id;
+            let LiftTypeId(lift_type_id_inner) = lift_info.lift_type_id;
+            let SessionId(session_id_inner) = *session_id;
+            let thread_handle = std::thread::spawn(move || -> Result<_, _> {
+                handle.block_on(async {
+                    sqlx::query(
+                        "INSERT INTO lift_infos 
+                            (id, lift_type_id, session_id) VALUES(?, ?, ?)"
+                    )
+                    .bind(lift_info_id)
+                    .bind(lift_type_id_inner)
+                    .bind(session_id_inner)
+                    .execute(&pool)
+                    .await
+                    // .or::<()>(Err(()))
+                })
+            });
+            thread_handle.join().expect("Should not fail to spin off sqlx query here")
+                .expect("SQL adding of lift should not fail");
 
         Ok(())
     }
