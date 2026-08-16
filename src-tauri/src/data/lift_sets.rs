@@ -9,6 +9,13 @@ pub enum LiftSets {
 }
 
 impl LiftSets {
+    pub fn len(&self) -> usize {
+        match self {
+            Self::UnWeighted(sets) => { sets.len() },
+            Self::Weighted(sets) => { sets.len() },
+        }
+    }
+
     // Checks if mismatching types from added sets.
     pub fn add(&mut self, new_sets: LiftSets) -> Result<(), ()> {
         use LiftSets::*;
