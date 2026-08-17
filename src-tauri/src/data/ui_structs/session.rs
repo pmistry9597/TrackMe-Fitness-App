@@ -12,14 +12,6 @@ pub enum AddSessionUIType {
     Lift,
     Run,
 }
-impl AddSessionUIType {
-    pub fn build_blank_session_type(&self) -> SessionType {
-        match self {
-            Self::Lift => SessionType::Lift { lift_info_ids: vec![] },
-            Self::Run => SessionType::Run { run_id: None },
-        }
-    }
-}
 
 #[derive(Debug, Serialize, Clone, Builder)]
 #[serde(rename_all = "camelCase")]
