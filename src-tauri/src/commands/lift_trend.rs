@@ -10,16 +10,19 @@ pub async fn get_chart_data(lift_type_id: LiftTypeId, data: State<'_, Mutex<AppD
     let data = data.lock().unwrap();
     let data_store = data.data_store.get().expect("Store should be initialized");
 
-    let delta = TimeDelta::days(30 * 6);
+    let delta = TimeDelta::days(30 * 6); // Approximately 6 months past
     let now: DateTime<Utc> = chrono::Local::now().into();
-    
+
     let past_point = now - delta;
-    let (reps_avgs, weight_lb_maxs): (Vec<_>, Vec<_>) = 
-        SessionDateTime::from_range(past_point..now)
+    let datetime_to_sessions: Vec<_> = SessionDateTime::from_range(past_point..now)
             .iterate_over(data_store).expect("Cannot produce an iterator over previous sessions??")
             .filter_map(|(session_datetime, session_id)| {
                 check_session_by_datetime_matches_lift_type(&lift_type_id, session_datetime, session_id, data_store)
             })
+            .collect();
+    
+    let (reps_avgs, weight_lb_maxs): (Vec<_>, Vec<_>) = 
+        datetime_to_sessions.iter()
             .map(|(_session_datetime, exercise_id)| {
                 let sets = &exercise_id.resolve(data_store).expect("Exercise id should be valid here")
                     .sets;
@@ -42,9 +45,7 @@ pub async fn get_chart_data(lift_type_id: LiftTypeId, data: State<'_, Mutex<AppD
                 (reps_avg, weight_lb_max)
             })
             .unzip();
-    let session_datetimes: Vec<_> = 
-        SessionDateTime::from_range(past_point..now)
-            .iterate_over(data_store).expect("Cannot produce an iterator over previous sessions??")
+    let session_datetimes: Vec<_> = datetime_to_sessions.iter()
             .map(|(SessionDateTime(datetime), _session_id)| *datetime)
             .collect();
 
