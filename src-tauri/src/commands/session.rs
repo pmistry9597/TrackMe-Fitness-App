@@ -180,6 +180,8 @@ pub async fn set_session_time(duration: DurationUpdate, session_id: SessionId, d
             }
             
             log::info!("Updating time in SQLx");
+            let start_time_update = session.duration.start;
+            let end_time_update = session.duration.end;
             let handle = tokio::runtime::Handle::current();
             let pool = data_store.get_sqlx_pool().clone();
             let thread_handle = std::thread::spawn(move || -> Result<_, _> {
@@ -189,7 +191,7 @@ pub async fn set_session_time(duration: DurationUpdate, session_id: SessionId, d
                         SET start = $1, end = $2
                         WHERE id = $3"
                     )
-                    .bind(start_time).bind(end_time)
+                    .bind(start_time_update).bind(end_time_update)
                     .bind(session_id.0)
                     .execute(&pool)
                     .await
