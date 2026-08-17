@@ -1,5 +1,5 @@
 use std::sync::Mutex;
-use chrono::Datelike;
+use chrono::{Datelike, Local};
 use serde::Serialize;
 use tauri::{State};
 
@@ -14,6 +14,8 @@ pub async fn get_dash_ui_info(data: State<'_, Mutex<AppData>>) -> Result<DashUII
     let week_start = SessionDateTime(begin_week_datetime_from(&now));
     let week_end = SessionDateTime(end_week_datetime_from(&now));
 
+    // println!("week bounds: {:?} {:?}", week_start, week_end);
+
     let sessions_this_week: Vec<_> = (week_start..week_end).iterate_over(data_store).expect("Cannot iterate over week??")
             .map(|(_datetime, session_id)| session_id.resolve(data_store).unwrap())
             .collect();
@@ -23,7 +25,8 @@ pub async fn get_dash_ui_info(data: State<'_, Mutex<AppData>>) -> Result<DashUII
             sessions_this_week.iter().fold((0, 0), 
                 |(mut run_count, mut lift_count), session| {
                     if let Some(start_time) = session.duration.start {
-                        if start_time.date_naive().weekday() == week_day {
+                        let local_start_time = start_time.with_timezone(&Local);
+                        if local_start_time.date_naive().weekday() == week_day {
                             match session.session_type {
                                 SessionType::Run { run_id: _ } => run_count += 1,
                                 SessionType::Lift { lift_info_ids: _ } => lift_count += 1,
