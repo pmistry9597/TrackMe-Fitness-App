@@ -3,7 +3,7 @@ use std::{collections::{BTreeMap, HashMap}, ops::RangeBounds};
 use derive_builder::Builder;
 use sqlx::{SqlitePool};
 
-use crate::{data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionId, SessionInfo, SessionType}, sync::Syncer};
+use crate::{data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionId, SessionInfo, SessionType}, sync::{AddSessionBuilder, SyncOperation, Syncer}};
 
 pub type LiftCategoryMap = HashMap<LiftCategoryId, LiftCategory>;
 pub type LiftTypeMap = HashMap<LiftTypeId, LiftType>;
@@ -137,27 +137,21 @@ impl AddIdOnSource for SessionId {
 
     fn add_to_source(&self, data: Self::DataType, source: &mut Self::Source) {
         source.session_infos.insert(*self, data.clone());
-
-        log::info!("Adding session to SQLx");
+        
         let handle = tokio::runtime::Handle::current();
-        let pool = source.sqlx_pool.clone();
-        let id = self.0;
-        let is_lift = matches!(data.session_type, SessionType::Lift { .. });
-        let run_info_id = if let 
-                SessionType::Run { run_id } = data.session_type 
-                { run_id.map(|id| id.0) } else { None };
+        let syncer = source.get_syncer().clone();
         let thread_handle = std::thread::spawn(move || -> Result<_, _> {
-            handle.block_on(async {
-                sqlx::query(
-                    "INSERT INTO sessions (id, notes, start, end, run_info_id, is_lift) VALUES(?, ?, ?, ?, ?, ?)"
-                )
-                .bind(id).bind(data.notes).bind(data.duration.start)
-                .bind(data.duration.end).bind(run_info_id).bind(is_lift)
-                .execute(&pool)
-                .await
-                // .or::<()>(Err(()))
-            })
-        });
+                handle.block_on(async {
+                    AddSessionBuilder::default()
+                        .session_id(data.session_id)
+                        .session(data)
+                        .build().unwrap()
+                        .execute(&syncer)
+                        .await
+                        .or::<()>(Err(()))
+                })
+            }
+        );
         thread_handle.join().expect("Should not fail to spin off sqlx query here")
             .expect("SQL add should not fail");
     }

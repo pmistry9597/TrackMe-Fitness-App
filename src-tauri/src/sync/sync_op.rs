@@ -13,6 +13,7 @@ pub trait SyncOperation : Sized {
     }
 }
 
+#[derive(Debug)]
 pub enum SyncError {
     SQLxError(String),
 }

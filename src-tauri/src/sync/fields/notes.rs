@@ -10,7 +10,7 @@ pub struct SetNotes {
 
 impl SyncOperation for SetNotes {
     async  fn logging_msg(&self) -> &str {
-        "Updating notes in SQLx"
+        "Updating notes"
     }
 
     async fn execute_local(&self, syncer: &Syncer) -> Result<(), SyncError> {
