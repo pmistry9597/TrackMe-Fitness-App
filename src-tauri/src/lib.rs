@@ -3,6 +3,7 @@ mod app_data;
 mod data;
 mod util;
 mod init;
+mod sync;
 
 use std::{sync::Mutex};
 

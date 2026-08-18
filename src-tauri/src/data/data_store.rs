@@ -3,7 +3,7 @@ use std::{collections::{BTreeMap, HashMap}, ops::RangeBounds};
 use derive_builder::Builder;
 use sqlx::{SqlitePool};
 
-use crate::data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionId, SessionInfo, SessionType};
+use crate::{data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionId, SessionInfo, SessionType}, sync::Syncer};
 
 pub type LiftCategoryMap = HashMap<LiftCategoryId, LiftCategory>;
 pub type LiftTypeMap = HashMap<LiftTypeId, LiftType>;
@@ -27,14 +27,16 @@ pub struct DataStore {
     lift_types: LiftTypeMap, // Woohoo took a long time to get to storing data in a sophisticated way.
 
     lift_categories: LiftCategoryMap,
-
-    sqlx_pool: SqlitePool,
+    
+    sqlx_pool: SqlitePool, // TODO: delete!
+    syncer: Syncer,
 }
 
 impl DataStore {
     pub fn get_sqlx_pool(&self) -> &SqlitePool {
         &self.sqlx_pool
     }
+    pub fn get_syncer(&self) -> &Syncer { &self.syncer }
 
     pub fn remove_exercise_id(&mut self, exercise_id: &ExerciseId) -> Result<(), ()> {
         self.lift_infos.remove(exercise_id).map(|_| ()).ok_or(())?;

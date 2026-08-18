@@ -4,7 +4,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use tauri::{AppHandle, State};
 use uuid::Uuid;
 
-use crate::{app_data::AppData, data::{AddIdOnSource, AddSessionUIType, DataStore, Duration, DurationUpdate, DurationUpdateEndOrElapsed, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionEventInfo, SessionId, SessionInfo, SessionType, SessionUIInfo}};
+use crate::{app_data::AppData, data::{AddIdOnSource, AddSessionUIType, DataStore, Duration, DurationUpdate, DurationUpdateEndOrElapsed, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionEventInfo, SessionId, SessionInfo, SessionType, SessionUIInfo}, sync::{SetNotesBuilder, SyncOperation}};
 
 #[tauri::command]
 pub async fn get_all_session_ids(data: State<'_, Mutex<AppData>>) -> Result<Vec<SessionId>, String> {
@@ -82,32 +82,44 @@ pub async fn get_active_session(data: State<'_, Mutex<AppData>>) -> Result<Optio
 
 #[tauri::command]
 pub async fn set_session_notes(notes: String, session_id: SessionId, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
-    let mut data = data.lock().unwrap();
-    let data_store = data.data_store.get_mut().expect("Store should be initialized");
+    let syncer = {
+        let mut data = data.lock().unwrap();
+        let data_store = data.data_store.get_mut().expect("Store should be initialized");
+        
+        session_id.resolve_mut(data_store).ok_or("Could not find session id")?
+            .notes = notes.clone();
+        
+        data_store.get_syncer().clone()
+    };
     
-    session_id.resolve_mut(data_store).ok_or("Could not find session id")?
-        .notes = notes.clone();
+    SetNotesBuilder::default()
+        .notes(notes)
+        .session_id(session_id)
+        .build().expect("Failed to construct SetNotes operation struct??")
+        .execute(&syncer)
+        .await ?;
 
-    log::info!("Updating notes in SQLx");
-    let handle = tokio::runtime::Handle::current();
-    let pool = data_store.get_sqlx_pool().clone();
-    let SessionId(session_id_inner) = session_id;
-    let thread_handle = std::thread::spawn(move || -> Result<_, _> {
-        handle.block_on(async {
-            sqlx::query(
-                "UPDATE sessions 
-                SET notes = ?
-                WHERE id = ?"
-            )
-            .bind(notes)
-            .bind(session_id_inner)
-            .execute(&pool)
-            .await
-            // .or::<()>(Err(()))
-        })
-    });
-    thread_handle.join().expect("Should not fail to spin off sqlx query here")
-        .expect("SQL update of session should not fail");
+
+    // log::info!("Updating notes in SQLx");
+    // let handle = tokio::runtime::Handle::current();
+    // let pool = data_store.get_sqlx_pool().clone();
+    // let SessionId(session_id_inner) = session_id;
+    // let thread_handle = std::thread::spawn(move || -> Result<_, _> {
+    //     handle.block_on(async {
+    //         sqlx::query(
+    //             "UPDATE sessions 
+    //             SET notes = ?
+    //             WHERE id = ?"
+    //         )
+    //         .bind(notes)
+    //         .bind(session_id_inner)
+    //         .execute(&pool)
+    //         .await
+    //         // .or::<()>(Err(()))
+    //     })
+    // });
+    // thread_handle.join().expect("Should not fail to spin off sqlx query here")
+    //     .expect("SQL update of session should not fail");
 
     Ok(())
 }
