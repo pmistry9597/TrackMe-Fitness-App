@@ -4,9 +4,10 @@ use uuid::Uuid;
 use tauri::State;
 
 use crate::data::CategoryMember::{AnotherCategory, Leaf};
-use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, RunId, SessionId, SessionType};
+use crate::data::{ExerciseId, LiftInfo, LiftSets, LiftUIInfo, LiftUIInfoInput, MenuItem, MenuKey, ResolveIdOnSource, SessionId, SessionType};
 
 use crate::app_data::AppData;
+use crate::sync::{SyncOperation, UpdateRunInfoBuilder};
 
 #[tauri::command]
 pub async fn pull_menu_from_key(menu_key: MenuKey, data: State<'_, Mutex<AppData>>) -> Result<Vec<MenuItem>, String> {
@@ -85,42 +86,32 @@ pub async fn remove_lift(exercise_id: ExerciseId, data: State<'_, Mutex<AppData>
 
 #[tauri::command]
 pub async fn update_distance(new_distance: f64, session_id: SessionId, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
-    let mut data = data.lock().unwrap();
-    let data_store = data.data_store.get_mut().expect("Store should be initialized");
+    let session_type = {
+        let data = data.lock().unwrap();
+        let data_store = data.data_store.get().expect("Store should be initialized");
 
-    let session = session_id.resolve_mut(data_store).ok_or("Could not find corresponding session id") ?;
-    if let SessionType::Run { ref mut run_id } = session.session_type {
+        let session = session_id.resolve(data_store).ok_or("Could not find corresponding session id") ?;
+        session.session_type.clone()
+    };
+    if let SessionType::Run { run_id } = session_type {
         if let Some(id) = run_id.clone() {
-            let info = id.resolve_mut(data_store).expect("No run info with id??");
-            info.distance = Some(new_distance);
+            let syncer = {
+                let mut data = data.lock().unwrap();
+                let data_store = data.data_store.get_mut().unwrap();
+                let info = id.resolve_mut(data_store).expect("No run info with id??");
+                info.distance = Some(new_distance);
 
-            log::info!("Updating distance in SQLx");
-            let handle = tokio::runtime::Handle::current();
-            let pool = data_store.get_sqlx_pool().clone();
-            let distance = Some(new_distance);
-            let RunId(run_id_inner) = id;
-            let thread_handle = std::thread::spawn(move || -> Result<_, _> {
-                handle.block_on(async {
-                    sqlx::query(
-                        "UPDATE run_infos 
-                        SET distance = ?
-                        WHERE id = ?"
-                    )
-                    .bind(distance)
-                    .bind(run_id_inner)
-                    .execute(&pool)
-                    .await
-                    // .or::<()>(Err(()))
-                })
-            });
-            thread_handle.join().expect("Should not fail to spin off sqlx query here")
-                .expect("SQL update of run should not fail");
+                data_store.get_syncer().clone()
+            };
+
+            UpdateRunInfoBuilder::default()
+                .distance(new_distance)
+                .run_id(id)
+                .build().unwrap()
+                .execute(&syncer)
+                .await?;
         } else {
             return Err("Run info should already be attached by this point".into());
-            // let new_run_id = RunId ( Uuid::now_v7() );
-            // let new_info = RunInfo { run_id: new_run_id, distance: Some(new_distance) };
-            // *run_id = Some(new_run_id);
-            // new_run_id.add_to_source(new_info, data_store);
         }
         Ok(())
     } else {

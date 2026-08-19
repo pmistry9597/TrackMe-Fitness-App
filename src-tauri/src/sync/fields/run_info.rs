@@ -26,3 +26,29 @@ impl<'r> SyncOperation for AddRunInfo<'r> {
         Ok(())
     }
 }
+
+#[derive(Builder)]
+pub struct UpdateRunInfo {
+    run_id: RunId,
+    distance: f64,
+}
+
+impl SyncOperation for UpdateRunInfo {
+    async fn logging_msg(&self) -> &str {
+        "Updating run info"
+    }
+
+    async  fn execute_local(&self, syncer: &Syncer) -> Result<(), SyncError> {
+        sqlx::query(
+                "UPDATE run_infos 
+                SET distance = ?
+                WHERE id = ?"
+            )
+            .bind(self.distance)
+            .bind(self.run_id.0)
+            .execute(syncer.get_sqlx_pool())
+            .await?;
+        
+        Ok(())
+    }
+}
