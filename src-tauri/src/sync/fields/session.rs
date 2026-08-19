@@ -3,18 +3,18 @@ use derive_builder::Builder;
 use crate::{data::{SessionId, SessionInfo, SessionType}, sync::{sync_op::{SyncError, SyncOperation}, syncer::Syncer}};
 
 #[derive(Builder)]
-pub struct AddSession {
+pub struct AddSession<'s> {
     session_id: SessionId,
-    session: SessionInfo,
+    session: &'s SessionInfo,
 }
 
-impl SyncOperation for AddSession {
+impl<'s> SyncOperation for AddSession<'s> {
     async  fn logging_msg(&self) -> &str {
         "Adding session"
     }
 
     async fn execute_local(&self, syncer: &Syncer) -> Result<(), SyncError> {
-        let session = &self.session;
+        let session = self.session;
         let is_lift = matches!(session.session_type, SessionType::Lift { .. });
         let run_info_id = if let 
                 SessionType::Run { run_id } = session.session_type 

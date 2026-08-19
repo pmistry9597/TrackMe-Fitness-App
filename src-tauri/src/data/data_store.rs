@@ -3,7 +3,7 @@ use std::{collections::{BTreeMap, HashMap}, ops::RangeBounds};
 use derive_builder::Builder;
 use sqlx::{SqlitePool};
 
-use crate::{data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionId, SessionInfo, SessionType}, sync::{AddSessionBuilder, SyncOperation, Syncer}};
+use crate::{data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionId, SessionInfo, SessionType}, sync::{AddLiftInfoBuilder, AddSessionBuilder, RemoveLiftInfoBuilder, SyncOperation, Syncer}};
 
 pub type LiftCategoryMap = HashMap<LiftCategoryId, LiftCategory>;
 pub type LiftTypeMap = HashMap<LiftTypeId, LiftType>;
@@ -52,15 +52,15 @@ impl DataStore {
             },
         };
         
-        log::info!("Removing lift info from SQLx");
         let handle = tokio::runtime::Handle::current();
-        let pool = self.sqlx_pool.clone();
-        let exercise_id_inner = exercise_id.0;
+        let syncer = self.get_syncer().clone();
+        let exercise_id = *exercise_id;
         let thread_handle = std::thread::spawn(move || -> Result<(), ()> {
             handle.block_on(async {
-                sqlx::query("DELETE FROM lift_infos WHERE id = $1")
-                    .bind(&exercise_id_inner)
-                    .execute(&pool)
+                RemoveLiftInfoBuilder::default()
+                    .exercise_id(exercise_id)
+                    .build().unwrap()
+                    .execute(&syncer)
                     .await
                     .or::<()>(Err(()))
             }).map(|_r| ())
@@ -90,28 +90,25 @@ impl DataStore {
 
         self.exercise_id_to_session.insert(exercise_id, *session_id);
 
-        log::info!("Adding lift info in SQLx");
-            let handle = tokio::runtime::Handle::current();
-            let pool = self.get_sqlx_pool().clone();
-            let ExerciseId(lift_info_id) = exercise_id;
-            let LiftTypeId(lift_type_id_inner) = lift_info.lift_type_id;
-            let SessionId(session_id_inner) = *session_id;
-            let thread_handle = std::thread::spawn(move || -> Result<_, _> {
-                handle.block_on(async {
-                    sqlx::query(
-                        "INSERT INTO lift_infos 
-                            (id, lift_type_id, session_id) VALUES(?, ?, ?)"
-                    )
-                    .bind(lift_info_id)
-                    .bind(lift_type_id_inner)
-                    .bind(session_id_inner)
-                    .execute(&pool)
+        let handle = tokio::runtime::Handle::current();
+        // let ExerciseId(lift_info_id) = exercise_id;
+        // let LiftTypeId(lift_type_id_inner) = lift_info.lift_type_id;
+        // let SessionId(session_id_inner) = *session_id;
+        let syncer = self.get_syncer().clone();
+        let session_id = session_id.clone();
+        let thread_handle = std::thread::spawn(move || -> Result<_, _> {
+            handle.block_on(async {
+                AddLiftInfoBuilder::default()
+                    .lift_info(&lift_info)
+                    .session_id(session_id)
+                    .build().unwrap()
+                    .execute(&syncer)
                     .await
-                    // .or::<()>(Err(()))
-                })
-            });
-            thread_handle.join().expect("Should not fail to spin off sqlx query here")
-                .expect("SQL adding of lift should not fail");
+                    .or::<()>(Err(()))
+            })
+        });
+        thread_handle.join().expect("Should not fail to spin off sqlx query here")
+            .expect("SQL adding of lift should not fail");
 
         Ok(())
     }
@@ -144,7 +141,7 @@ impl AddIdOnSource for SessionId {
                 handle.block_on(async {
                     AddSessionBuilder::default()
                         .session_id(data.session_id)
-                        .session(data)
+                        .session(&data)
                         .build().unwrap()
                         .execute(&syncer)
                         .await
