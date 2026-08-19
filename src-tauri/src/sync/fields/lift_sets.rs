@@ -2,13 +2,6 @@ use derive_builder::Builder;
 
 use crate::{data::{ExerciseId, LiftSets}, sync::{SyncOperation, Syncer, sync_op::SyncError}};
 
-#[derive(Builder)]
-pub struct AddSets {
-    lift_sets: LiftSets,
-    prior_lift_set_len: usize,
-    lift_info_id: ExerciseId,
-}
-
 struct SqlEntryLiftSet {
     reps: i32,
     weight: Option<i32>,
@@ -17,12 +10,21 @@ struct SqlEntryLiftSet {
     order_idx: i32, 
 }
 
+#[derive(Builder)]
+pub struct AddSets {
+    lift_sets: LiftSets,
+    prior_lift_set_len: Option<usize>,
+    lift_info_id: ExerciseId,
+}
+
 impl SyncOperation for AddSets {
     async  fn logging_msg(&self) -> &str {
         "Adding lift set"
     }
 
     async fn execute_local(&self, syncer: &Syncer) -> Result<(), SyncError> {
+        let prior_lift_set_len = self.prior_lift_set_len.unwrap_or_else(|| 0);
+
         let entries: Vec<SqlEntryLiftSet> = match &self.lift_sets {
             LiftSets::UnWeighted(sets) => {
                 sets.iter().enumerate().map(|(idx, set)| {
@@ -30,7 +32,7 @@ impl SyncOperation for AddSets {
                         reps: set.reps,
                         weight: None,
                         // lift_info_id: lift_info_id,
-                        order_idx: (idx + self.prior_lift_set_len) as i32,
+                        order_idx: (idx + prior_lift_set_len) as i32,
                     }
                 }).collect()
             },
@@ -40,7 +42,7 @@ impl SyncOperation for AddSets {
                         reps: set.reps,
                         weight: Some(set.weight_lb),
                         // lift_info_id: lift_info_id,
-                        order_idx: (idx + self.prior_lift_set_len) as i32,
+                        order_idx: (idx + prior_lift_set_len) as i32,
                     }
                 }).collect()
             },
@@ -62,6 +64,28 @@ impl SyncOperation for AddSets {
         }
         
         query.execute(syncer.get_sqlx_pool())
+            .await?;
+
+        Ok(())
+    }
+}
+
+#[derive(Builder)]
+pub struct DeleteSets {
+    lift_info_id: ExerciseId,
+}
+
+impl SyncOperation for DeleteSets {
+    async fn logging_msg(&self) -> &str {
+        "Deleting sets"
+    }
+
+    async fn execute_local(&self, syncer: &Syncer) -> Result<(), SyncError> {
+        sqlx::query(
+                "DELETE FROM lift_sets WHERE lift_info_id = ?"
+            )
+            .bind(self.lift_info_id.0)
+            .execute(syncer.get_sqlx_pool())
             .await?;
 
         Ok(())
