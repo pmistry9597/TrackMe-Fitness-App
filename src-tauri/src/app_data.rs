@@ -81,11 +81,8 @@ impl AppData {
 
         let syncer = data_store.get_syncer().clone();
         let exercise_id = exercise_id.clone();
-        // log::info!("Deleting lift sets in SQLx");
         let handle = tokio::runtime::Handle::current();
         let lift_sets_cloned = lift_sets.clone();
-        // let pool = data_store.get_sqlx_pool().clone();
-        // let ExerciseId(lift_info_id) = *exercise_id;
         let thread_handle = std::thread::spawn(move || -> Result<(), ()> {
             handle.block_on(async {
                 DeleteSetsBuilder::default()
@@ -110,67 +107,6 @@ impl AppData {
         thread_handle.join().expect("Should not fail to spin off sqlx query here")
             .expect("SQL delete of lift sets should not fail");
 
-        // log::info!("Adding lift sets in SQLx");
-        // let handle = tokio::runtime::Handle::current();
-        // let pool = data_store.get_sqlx_pool().clone();
-        // let ExerciseId(lift_info_id) = exercise_id;
-        // let lift_sets_cloned = lift_sets.clone();
-        // struct SqlEntryLiftSet {
-        //     reps: i32,
-        //     weight: Option<i32>,
-
-        //     // lift_info_id: Uuid,
-        //     order_idx: i32, 
-        // }
-        // let thread_handle = std::thread::spawn(move || -> Result<_, _> {
-        //     handle.block_on(async {
-        //         let entries: Vec<SqlEntryLiftSet> = match lift_sets {
-        //             LiftSets::UnWeighted(sets) => {
-        //                 sets.iter().enumerate().map(|(idx, set)| {
-        //                     SqlEntryLiftSet {
-        //                         reps: set.reps,
-        //                         weight: None,
-        //                         // lift_info_id: lift_info_id,
-        //                         order_idx: idx as i32,
-        //                     }
-        //                 }).collect()
-        //             },
-        //             LiftSets::Weighted(sets) => {
-        //                 sets.iter().enumerate().map(|(idx, set)| {
-        //                     SqlEntryLiftSet {
-        //                         reps: set.reps,
-        //                         weight: Some(set.weight_lb),
-        //                         // lift_info_id: lift_info_id,
-        //                         order_idx: idx as i32,
-        //                     }
-        //                 }).collect()
-        //             },
-        //         };
-        //         let rows_operator = std::iter::repeat("(?, ?, ?, ?)".into())
-        //             .take(entries.len())
-        //             .collect::<Vec<String>>()
-        //             .join(", ");
-        //         let query_str = format!("INSERT INTO lift_sets (reps, weight, lift_info_id, order_idx) VALUES {}", rows_operator);
-
-        //         let mut query = sqlx::query(&query_str);
-        //         // .bind(lift_info_id)
-        //         for single_entry in entries {
-        //             query = query
-        //                 .bind(single_entry.reps)
-        //                 .bind(single_entry.weight)
-        //                 .bind(lift_info_id)
-        //                 .bind(single_entry.order_idx);
-        //         }
-                
-        //         query.execute(&pool)
-        //             .await
-        //         // .or::<()>(Err(()))
-        //     })
-        // });
-        // thread_handle.join().expect("Should not fail to spin off sqlx query here")
-        //     .expect("SQL add of lift sets should not fail");
-
-        //  self.lift_infos.get_mut(exercise_id)
         exercise_id.resolve_mut(data_store)
             .ok_or("Could not find corresponding lift in records") ?
             .sets.update(lift_sets_cloned)

@@ -42,7 +42,6 @@ pub async fn local_sql_load(app_data: State<'_, Mutex<AppData>>, storage_db_path
                 .run_infos(run_infos)
                 .lift_types(lift_types)
                 .lift_categories(lift_categories)
-                .sqlx_pool(pool.clone())
                 .syncer(SyncerBuilder::default()
                     .pool(pool)
                     .build()

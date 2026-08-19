@@ -1,7 +1,6 @@
 use std::{collections::{BTreeMap, HashMap}, ops::RangeBounds};
 
 use derive_builder::Builder;
-use sqlx::{SqlitePool};
 
 use crate::{data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionId, SessionInfo, SessionType}, sync::{AddLiftInfoBuilder, AddRunInfoBuilder, AddSessionBuilder, DeleteSessionBuilder, RemoveLiftInfoBuilder, SyncOperation, Syncer}};
 
@@ -28,14 +27,10 @@ pub struct DataStore {
 
     lift_categories: LiftCategoryMap,
     
-    sqlx_pool: SqlitePool, // TODO: delete!
     syncer: Syncer,
 }
 
 impl DataStore {
-    pub fn get_sqlx_pool(&self) -> &SqlitePool {
-        &self.sqlx_pool
-    }
     pub fn get_syncer(&self) -> &Syncer { &self.syncer }
 
     pub fn remove_exercise_id(&mut self, exercise_id: &ExerciseId) -> Result<(), ()> {
@@ -210,32 +205,6 @@ impl AddIdOnSource for RunId {
             .expect("SQL add should not fail");
     }
 }
-
-// impl AddIdOnSource for ExerciseId {
-//     type DataType = LiftInfo;
-//     type Source = DataStore;
-
-//     fn add_to_source(&self, data: Self::DataType, source: &mut Self::Source) {
-//         source.lift_infos.insert(self.clone(), data);
-//     }
-// }
-// impl RemoveIdOnSource for ExerciseId {
-//     type DataType = LiftInfo;
-//     type Source = DataStore;
-
-//     fn remove_from_source(&self, source: &mut Self::Source) -> Result<(), ()> {
-//         source.lift_infos.remove(self).map(|_| ()).ok_or(())?;
-//         // source.order.retain(|v| v != self);
-
-//         // let session_id = source.exercise_id_to_session.get(self).expect("Could not find session for exercise id??").clone();
-//         // let session = session_id.resolve_mut(source).unwrap();
-//         // session.lift_info_ids.retain(|v| v != self);
-
-//         // source.exercise_id_to_session.remove(self).ok_or(())?;
-
-//         Ok(())
-//     }
-// }
 
 impl AddIdOnSource for SessionDateTime {
     type DataType = SessionId;

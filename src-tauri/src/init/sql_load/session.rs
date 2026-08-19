@@ -237,7 +237,7 @@ struct SqlEntryRunInfo {
 impl SqlEntryRunInfo {
     fn to_info(self) -> RunInfo {
         RunInfo {
-            run_id: RunId(self.id),
+            // run_id: RunId(self.id),
             distance: Some(self.distance),
         }
     }

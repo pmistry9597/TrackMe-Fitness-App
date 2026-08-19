@@ -9,13 +9,6 @@ pub struct LiftTrendUIInfo {
     // pub lift_instance_meta_info: Option<LiftInstanceMetaInfo>,
 }
 
-// #[derive(Debug, Serialize, Clone)]
-// #[serde(rename_all = "camelCase")]
-// pub struct LiftInstanceMetaInfo {
-//     pub exercise_id: ExerciseId,
-//     pub session_datetime: SessionDateTime,
-// }
-
 #[derive(Debug, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct LiftInstanceInfo {

@@ -32,7 +32,10 @@ pub async fn add_session(add_session_type: AddSessionUIType, data: State<'_, Mut
         AddSessionUIType::Lift => SessionType::Lift { lift_info_ids: vec![], },
         AddSessionUIType::Run => {
             let run_id = RunId ( Uuid::now_v7() );
-            let new_info = RunInfo { run_id, distance: None, };
+            let new_info = RunInfo { 
+                // run_id, 
+                distance: None, 
+            };
             run_id.add_to_source(new_info, data_store);
             SessionType::Run { run_id: Some(run_id) }
         },
