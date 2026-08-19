@@ -12,5 +12,5 @@ Let's **get fit** and **develop our software skills** at the same time!
 ## Milestones
 
 - [x] Simple recording
-- [ ] Persistent storage on phone
+- [x] Persistent storage on phone
 - [ ] Onlinen storage -> accounts, JWT
