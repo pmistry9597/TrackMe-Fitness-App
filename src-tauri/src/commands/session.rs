@@ -4,7 +4,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use tauri::{AppHandle, State};
 use uuid::Uuid;
 
-use crate::{app_data::AppData, data::{AddIdOnSource, AddSessionUIType, DataStore, Duration, DurationUpdate, DurationUpdateEndOrElapsed, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionEventInfo, SessionId, SessionInfo, SessionType, SessionUIInfo}, sync::{SetNotesBuilder, SyncOperation}};
+use crate::{app_data::AppData, data::{AddIdOnSource, AddSessionUIType, DataStore, Duration, DurationUpdate, DurationUpdateEndOrElapsed, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionEventInfo, SessionId, SessionInfo, SessionType, SessionUIInfo}, sync::{SetNotesBuilder, SyncOperation, UpdateSessionTimeBuilder}};
 
 #[tauri::command]
 pub async fn get_all_session_ids(data: State<'_, Mutex<AppData>>) -> Result<Vec<SessionId>, String> {
@@ -99,28 +99,6 @@ pub async fn set_session_notes(notes: String, session_id: SessionId, data: State
         .execute(&syncer)
         .await ?;
 
-
-    // log::info!("Updating notes in SQLx");
-    // let handle = tokio::runtime::Handle::current();
-    // let pool = data_store.get_sqlx_pool().clone();
-    // let SessionId(session_id_inner) = session_id;
-    // let thread_handle = std::thread::spawn(move || -> Result<_, _> {
-    //     handle.block_on(async {
-    //         sqlx::query(
-    //             "UPDATE sessions 
-    //             SET notes = ?
-    //             WHERE id = ?"
-    //         )
-    //         .bind(notes)
-    //         .bind(session_id_inner)
-    //         .execute(&pool)
-    //         .await
-    //         // .or::<()>(Err(()))
-    //     })
-    // });
-    // thread_handle.join().expect("Should not fail to spin off sqlx query here")
-    //     .expect("SQL update of session should not fail");
-
     Ok(())
 }
 
@@ -171,55 +149,38 @@ pub async fn set_session_time(duration: DurationUpdate, session_id: SessionId, d
     match (start_time, end_time) {
         (None, None) => {},
         (start_time, end_time) => {
-            let mut data = data.lock().unwrap();
-            let data_store = data.data_store.get_mut().expect("Store should be initialized");       
+            let (start_time_update, end_time_update, syncer) = {
+                let mut data = data.lock().unwrap();
+                let data_store = data.data_store.get_mut().expect("Store should be initialized");       
 
-            let session = session_id.resolve(data_store).expect("Could not find session id??");
-            let old_start_time = session.duration.start;
-            update_time_to_session_entry_if_new(session_id, old_start_time, start_time, data_store);
-            
-            let session = session_id.resolve_mut(data_store).expect("Could not find session id??");
+                let session = session_id.resolve(data_store).expect("Could not find session id??");
+                let old_start_time = session.duration.start;
+                update_time_to_session_entry_if_new(session_id, old_start_time, start_time, data_store);
+                
+                let session = session_id.resolve_mut(data_store).expect("Could not find session id??");
 
-            if let Some(new_start_time_val) = start_time {
-                if let Some(_) = end_time {
-                    session.duration.end = end_time;
-                } else {
-                    if let Some(_) = session.duration.end {
-                        session.duration.end = Some(new_start_time_val + session.duration.generate_timedelta().unwrap());
+                if let Some(new_start_time_val) = start_time {
+                    if let Some(_) = end_time {
+                        session.duration.end = end_time;
+                    } else {
+                        if let Some(_) = session.duration.end {
+                            session.duration.end = Some(new_start_time_val + session.duration.generate_timedelta().unwrap());
+                        }
                     }
+                    session.duration.start = start_time;
                 }
-                session.duration.start = start_time;
-            }
-            
-            log::info!("Updating time in SQLx");
-            let start_time_update = session.duration.start;
-            let end_time_update = session.duration.end;
-            let handle = tokio::runtime::Handle::current();
-            let pool = data_store.get_sqlx_pool().clone();
-            let thread_handle = std::thread::spawn(move || -> Result<_, _> {
-                handle.block_on(async {
-                    sqlx::query(
-                        "UPDATE sessions 
-                        SET start = $1, end = $2
-                        WHERE id = $3"
-                    )
-                    .bind(start_time_update).bind(end_time_update)
-                    .bind(session_id.0)
-                    .execute(&pool)
-                    .await
-                    // .or::<()>(Err(()))
-                })
-            });
-            thread_handle.join().expect("Should not fail to spin off sqlx query here")
-                .expect("SQL update of session should not fail");
+                (session.duration.start, session.duration.end, data_store.get_syncer().clone())
+            };
+
+            UpdateSessionTimeBuilder::default()
+                .new_start_time(start_time_update)
+                .new_end_time(end_time_update)
+                .session_id(session_id)
+                .build().unwrap()
+                .execute(&syncer)
+                .await?;
         },
     };
-
-    // let data = data.lock().unwrap();
-    // let data_store = data.data_store.get().expect("Store should be initialized");
-    // let session = session_id.resolve(data_store).unwrap();
-    // println!("Start and end time: {:?} {:?}", session.duration.start, session.duration.end);
-    // println!("Time to session: {:?}", data_store.time_to_session);
 
     Ok(())
 }

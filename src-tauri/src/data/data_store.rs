@@ -3,7 +3,7 @@ use std::{collections::{BTreeMap, HashMap}, ops::RangeBounds};
 use derive_builder::Builder;
 use sqlx::{SqlitePool};
 
-use crate::{data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionId, SessionInfo, SessionType}, sync::{AddLiftInfoBuilder, AddSessionBuilder, RemoveLiftInfoBuilder, SyncOperation, Syncer}};
+use crate::{data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionId, SessionInfo, SessionType}, sync::{AddLiftInfoBuilder, AddRunInfoBuilder, AddSessionBuilder, DeleteSessionBuilder, RemoveLiftInfoBuilder, SyncOperation, Syncer}};
 
 pub type LiftCategoryMap = HashMap<LiftCategoryId, LiftCategory>;
 pub type LiftTypeMap = HashMap<LiftTypeId, LiftType>;
@@ -91,9 +91,6 @@ impl DataStore {
         self.exercise_id_to_session.insert(exercise_id, *session_id);
 
         let handle = tokio::runtime::Handle::current();
-        // let ExerciseId(lift_info_id) = exercise_id;
-        // let LiftTypeId(lift_type_id_inner) = lift_info.lift_type_id;
-        // let SessionId(session_id_inner) = *session_id;
         let syncer = self.get_syncer().clone();
         let session_id = session_id.clone();
         let thread_handle = std::thread::spawn(move || -> Result<_, _> {
@@ -195,20 +192,18 @@ impl AddIdOnSource for RunId {
     fn add_to_source(&self, data: Self::DataType, source: &mut Self::Source) {
         source.run_infos.insert(*self, data.clone());
 
-        log::info!("Adding run info to SQLx");
         let handle = tokio::runtime::Handle::current();
-        let pool = source.sqlx_pool.clone();
-        let id = data.run_id.0;
-        let distance = data.distance;
+        let syncer = source.get_syncer().clone();
+        let run_id = self.clone();
         let thread_handle = std::thread::spawn(move || -> Result<_, _> {
             handle.block_on(async {
-                sqlx::query(
-                    "INSERT INTO run_infos (id, distance) VALUES(?, ?)"
-                )
-                .bind(id).bind(distance)
-                .execute(&pool)
-                .await
-                // .or::<()>(Err(()))
+                AddRunInfoBuilder::default()
+                    .run_id(run_id)
+                    .run_info(&data)
+                    .build().unwrap()
+                    .execute(&syncer)
+                    .await
+                    .or::<()>(Err(()))
             })
         });
         thread_handle.join().expect("Should not fail to spin off sqlx query here")
@@ -304,16 +299,15 @@ impl RemoveIdOnSource for SessionId {
             source.exercise_id_to_session.remove(&exercise_id).ok_or(())?;
         }
 
-        log::info!("Session removal from SQLx");
-
         let handle = tokio::runtime::Handle::current();
-        let session_id = self.0;
-        let pool = source.sqlx_pool.clone();
+        let syncer = source.get_syncer().clone();
+        let session_id = self.clone();
         let thread_handle = std::thread::spawn(move || -> Result<(), ()> {
             handle.block_on(async {
-                sqlx::query("DELETE FROM sessions WHERE id = $1")
-                    .bind(session_id)
-                    .execute(&pool)
+                DeleteSessionBuilder::default()
+                    .session_id(session_id)
+                    .build().unwrap()
+                    .execute(&syncer)
                     .await
                     .or::<()>(Err(()))
             }).map(|_r| ())
