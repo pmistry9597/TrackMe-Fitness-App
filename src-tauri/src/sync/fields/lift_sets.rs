@@ -1,0 +1,69 @@
+use derive_builder::Builder;
+
+use crate::{data::{ExerciseId, LiftSets}, sync::{SyncOperation, Syncer, sync_op::SyncError}};
+
+#[derive(Builder)]
+pub struct AddSets {
+    lift_sets: LiftSets,
+    prior_lift_set_len: usize,
+    lift_info_id: ExerciseId,
+}
+
+struct SqlEntryLiftSet {
+    reps: i32,
+    weight: Option<i32>,
+
+    // lift_info_id: Uuid,
+    order_idx: i32, 
+}
+
+impl SyncOperation for AddSets {
+    async  fn logging_msg(&self) -> &str {
+        "Adding lift set"
+    }
+
+    async fn execute_local(&self, syncer: &Syncer) -> Result<(), SyncError> {
+        let entries: Vec<SqlEntryLiftSet> = match &self.lift_sets {
+            LiftSets::UnWeighted(sets) => {
+                sets.iter().enumerate().map(|(idx, set)| {
+                    SqlEntryLiftSet {
+                        reps: set.reps,
+                        weight: None,
+                        // lift_info_id: lift_info_id,
+                        order_idx: (idx + self.prior_lift_set_len) as i32,
+                    }
+                }).collect()
+            },
+            LiftSets::Weighted(sets) => {
+                sets.iter().enumerate().map(|(idx, set)| {
+                    SqlEntryLiftSet {
+                        reps: set.reps,
+                        weight: Some(set.weight_lb),
+                        // lift_info_id: lift_info_id,
+                        order_idx: (idx + self.prior_lift_set_len) as i32,
+                    }
+                }).collect()
+            },
+        };
+        let rows_operator = std::iter::repeat("(?, ?, ?, ?)".into())
+            .take(entries.len())
+            .collect::<Vec<String>>()
+            .join(", ");
+        let query_str = format!("INSERT INTO lift_sets (reps, weight, lift_info_id, order_idx) VALUES {}", rows_operator);
+
+        let mut query = sqlx::query(&query_str);
+        // .bind(lift_info_id)
+        for single_entry in entries {
+            query = query
+                .bind(single_entry.reps)
+                .bind(single_entry.weight)
+                .bind(self.lift_info_id.0)
+                .bind(single_entry.order_idx);
+        }
+        
+        query.execute(syncer.get_sqlx_pool())
+            .await?;
+
+        Ok(())
+    }
+}
