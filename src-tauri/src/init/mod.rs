@@ -1,5 +1,6 @@
 mod resources;
 mod sql_load;
+mod backend_sync;
 
 use std::{sync::Mutex, time::Duration};
 
@@ -7,7 +8,7 @@ use serde::Serialize;
 use tokio::time::sleep;
 use tauri::{ State, AppHandle, Emitter, Manager };
 
-use crate::app_data::AppData;
+use crate::{app_data::AppData, init::backend_sync::run_backend_sync};
 
 pub async fn initialize_app(app_handle: AppHandle) {
     let delayed = tokio::spawn(sleep(Duration::from_secs(1))); // We keep the loading screen on for a minimum amount of time
@@ -16,6 +17,9 @@ pub async fn initialize_app(app_handle: AppHandle) {
     let Ok(resources_values) = emit_if_error(
         resources::load_resources(&app_handle).await, &app_handle) 
         else { return };
+
+    // Sync all lifting types to persistent as this only needs to update once
+    run_backend_sync().await;
 
     let app_data: State<Mutex<AppData>> = app_handle.state();
     let Ok(()) = emit_if_error(

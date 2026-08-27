@@ -4,6 +4,7 @@ mod data;
 mod util;
 mod init;
 mod sync;
+mod backend_sync;
 
 use std::{sync::Mutex};
 
