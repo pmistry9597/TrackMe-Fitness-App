@@ -8,7 +8,7 @@ use serde::Serialize;
 use tokio::time::sleep;
 use tauri::{ State, AppHandle, Emitter, Manager };
 
-use crate::{app_data::AppData, init::backend_sync::run_backend_sync};
+use crate::{app_data::AppData, init};
 
 pub async fn initialize_app(app_handle: AppHandle) {
     let delayed = tokio::spawn(sleep(Duration::from_secs(1))); // We keep the loading screen on for a minimum amount of time
@@ -18,12 +18,18 @@ pub async fn initialize_app(app_handle: AppHandle) {
         resources::load_resources(&app_handle).await, &app_handle) 
         else { return };
 
+    let Ok(pool) = emit_if_error(
+        sql_load::init_local_sql(resources_values.storage_db_path).await, &app_handle) 
+        else { return };
+
     // Sync all lifting types to persistent as this only needs to update once
-    run_backend_sync().await;
+    let Ok(()) = emit_if_error(
+        init::backend_sync::run_backend_sync(&pool).await, &app_handle) 
+        else { return };
 
     let app_data: State<Mutex<AppData>> = app_handle.state();
     let Ok(()) = emit_if_error(
-        sql_load::local_sql_load(app_data, resources_values.storage_db_path).await, &app_handle)
+        sql_load::local_sql_load(pool, app_data).await, &app_handle)
         else { return };
 
     let delayed = tokio::spawn(sleep(Duration::from_secs(1))); // NOTE: remove this later when we no longer need to debug, allow UI to load fully for error messages
@@ -33,7 +39,7 @@ pub async fn initialize_app(app_handle: AppHandle) {
 
 fn emit_if_error<V, E>(result: Result<V, E>, app_handle: &AppHandle) -> Result<V, ()>
 where
-    E: std::fmt::Debug + Serialize + Clone,
+    E: std::fmt::Debug + Serialize,
 {
     if let Err(ref err) = result {
         log::error!("Error during initialization: {:?}", err);

@@ -3,27 +3,27 @@ use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
 pub struct LiftTypeEntry {
-    id: Uuid,
-    name: String,
-    is_weighted: bool,
+    pub id: Uuid,
+    pub name: String,
+    pub is_weighted: bool,
 
     // created_at: Option<NaiveDateTime>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct LiftCategoryEntry {
-    id: Uuid,
-    name: String,
+    pub id: Uuid,
+    pub name: String,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct LiftCategoryHierarchyEntry {
-    ancestor_id: Uuid,
-    descendant_id: String,
+    pub ancestor_id: Uuid,
+    pub descendant_id: Uuid,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct LiftTypeCategoryEntry {
-    lift_type_id: Uuid,
-    lift_category_id: String,
+    pub lift_type_id: Uuid,
+    pub lift_category_id: Uuid,
 }

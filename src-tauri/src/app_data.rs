@@ -6,6 +6,8 @@ use crate::{data::{DataStore, ExerciseId, LiftSets, LiftUIInfo, RemoveIdOnSource
 pub struct AppData {
     pub data_store: OnceLock<DataStore>,
 
+    // pub api_client: ApiClient,
+
     pub active_session_id: Option<SessionId>,
     pub calendar_session_id: Option<SessionId>, // If a session is being viewed within the calendar
 

@@ -1,5 +1,5 @@
 mod model;
-mod error;
+pub mod error;
 
 use reqwest::Client;
 use serde::{Deserialize};
@@ -37,8 +37,8 @@ impl ApiClient {
 
 #[derive(Debug, Deserialize)]
 pub struct LiftingTypesResponse {
-    lift_types: Vec<LiftTypeEntry>,
-    lift_categories: Vec<LiftCategoryEntry>,
-    lift_category_hierarchy: Vec<LiftCategoryHierarchyEntry>,
-    lift_type_categories: Vec<LiftTypeCategoryEntry>,
+    pub lift_types: Vec<LiftTypeEntry>,
+    pub lift_categories: Vec<LiftCategoryEntry>,
+    pub lift_category_hierarchy: Vec<LiftCategoryHierarchyEntry>,
+    pub lift_type_categories: Vec<LiftTypeCategoryEntry>,
 }

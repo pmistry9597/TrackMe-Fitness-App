@@ -19,10 +19,15 @@ impl From<sqlx::Error> for SQLLoadError {
     }
 }
 
-pub async fn local_sql_load(app_data: State<'_, Mutex<AppData>>, storage_db_path: PathBuf) -> Result<(), SQLLoadError> {
-    log::info!("Loading from local SQL db");
+pub async fn init_local_sql(storage_db_path: PathBuf) -> Result<SqlitePool, SQLLoadError> {
+    log::info!("Connecting to local SQL db");
     let storage_db_path_url = format!("sqlite:{}?mode=rw", storage_db_path.to_string_lossy());
     let pool = SqlitePool::connect(&storage_db_path_url).await?;
+    Ok(pool)
+}
+
+pub async fn local_sql_load(pool: SqlitePool, app_data: State<'_, Mutex<AppData>>) -> Result<(), SQLLoadError> {
+    log::info!("Loading from local SQL db");
 
     let (lift_types, lift_categories) = 
             tokio::try_join!(lift_types_load(&pool), lift_categories_load(&pool))?;
