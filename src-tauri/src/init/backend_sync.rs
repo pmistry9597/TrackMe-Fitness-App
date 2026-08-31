@@ -14,10 +14,7 @@ impl From<sqlx::Error> for BackendSyncError {
     }
 }
 
-pub async fn run_backend_sync(pool: &SqlitePool) -> Result<(), BackendSyncError> {
-    // TODO:
-    //      - Fill persistent storage with lifting types
-    //      - Load ApiClient into app state
+pub async fn run_backend_sync(pool: &SqlitePool) -> Result<ApiClient, BackendSyncError> {
     log::info!("Creating backend client");
     let client = ApiClient::new("http://localhost:6000");
 
@@ -29,7 +26,7 @@ pub async fn run_backend_sync(pool: &SqlitePool) -> Result<(), BackendSyncError>
 
     replace_local_data(pool, response).await?;
 
-    Ok(())
+    Ok(client)
 }
 
 async fn replace_local_data(

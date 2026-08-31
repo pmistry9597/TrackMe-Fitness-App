@@ -4,6 +4,7 @@ mod backend_sync;
 
 use std::{sync::Mutex, time::Duration};
 
+use reqwest::Client;
 use serde::Serialize;
 use tokio::time::sleep;
 use tauri::{ State, AppHandle, Emitter, Manager };
@@ -23,7 +24,7 @@ pub async fn initialize_app(app_handle: AppHandle) {
         else { return };
 
     // Sync all lifting types to persistent as this only needs to update once
-    let Ok(()) = emit_if_error(
+    let Ok(client) = emit_if_error(
         init::backend_sync::run_backend_sync(&pool).await, &app_handle) 
         else { return };
 
