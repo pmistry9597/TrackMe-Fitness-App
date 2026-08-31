@@ -23,31 +23,77 @@ pub async fn run_backend_sync(pool: &SqlitePool) -> Result<ApiClient, BackendSyn
         .await
         .map_err(|e| BackendSyncError::ApiError(e))?;
 
+    let table_state = check_existing_tables(&pool).await?;
 
-    replace_local_data(pool, response).await?;
+    // We replace everything if local sqlite appears to miss any tables
+    if let TableState::SomeExist(existing) = table_state {
+        replace_local_data(existing, pool, response).await?;
+    }
 
     Ok(client)
 }
 
+enum TableState {
+    AllExist, // Means no replacing required
+    SomeExist(Vec<String>), // Must delete these tables and rewrite
+}
+
+async fn check_existing_tables(pool: &SqlitePool) -> Result<TableState, sqlx::Error> {
+    let expected = [ // This order is extremely critical! Allows to pass FK constraint.
+        "sessions",
+        "lift_infos",
+        "lift_sets",
+        "run_infos",
+
+        "lift_category_hierarchy",
+        "lift_type_categories",
+        "lift_types",
+        "lift_categories",
+    ];
+
+    let existing: Vec<String> = sqlx::query_scalar(
+        "SELECT name FROM sqlite_master WHERE type = 'table'"
+    )
+    .fetch_all(pool)
+    .await?;
+
+    // println!("Existing tables: {:?}", existing);
+
+    // let existing: Vec<String> = expected
+    //     .iter()
+    //     .filter(|t| !existing.iter().any(|e| e == *t))
+    //     .map(|t| t.to_string())
+    //     .collect();
+
+    let table_state = 
+        if existing.len() == expected.len() {
+            TableState::AllExist
+        } else 
+        {
+            let existing_in_order = expected.iter()
+                .filter(|e| existing.iter().any(|s| s == *e))
+                .map(|s| s.to_string())
+                .collect();
+            TableState::SomeExist(existing_in_order)
+        }
+        ;
+
+    Ok(table_state)
+}
+
 async fn replace_local_data(
+    existing: Vec<String>,
     pool: &SqlitePool,
     data: LiftingTypesResponse,
 ) -> Result<(), sqlx::Error> {
     log::info!("Replacing lifting types entries in local sqlite");
     let mut tx = pool.begin().await?;
 
-    // Deleting all user data because of referencing
-    //      - in future we shouldn't be doing this!
-
-    sqlx::query("DELETE FROM lift_infos").execute(&mut *tx).await?;
-    sqlx::query("DELETE FROM lift_sets").execute(&mut *tx).await?;
-    sqlx::query("DELETE FROM run_infos").execute(&mut *tx).await?;
-    sqlx::query("DELETE FROM sessions").execute(&mut *tx).await?;
-
-    sqlx::query("DELETE FROM lift_type_categories").execute(&mut *tx).await?;
-    sqlx::query("DELETE FROM lift_category_hierarchy").execute(&mut *tx).await?;
-    sqlx::query("DELETE FROM lift_types").execute(&mut *tx).await?;
-    sqlx::query("DELETE FROM lift_categories").execute(&mut *tx).await?;
+    for existing_table in existing.iter() {
+        sqlx::query(&format!("DELETE FROM {existing_table}"))
+            .execute(&mut *tx)
+            .await?;
+    }
 
     for entry in &data.lift_categories {
         sqlx::query(

@@ -21,7 +21,7 @@ impl From<sqlx::Error> for SQLLoadError {
 
 pub async fn init_local_sql(storage_db_path: PathBuf) -> Result<SqlitePool, SQLLoadError> {
     log::info!("Connecting to local SQL db");
-    let storage_db_path_url = format!("sqlite:{}?mode=rw", storage_db_path.to_string_lossy());
+    let storage_db_path_url = format!("sqlite:{}?mode=rwc", storage_db_path.to_string_lossy());
     let pool = SqlitePool::connect(&storage_db_path_url).await?;
     Ok(pool)
 }

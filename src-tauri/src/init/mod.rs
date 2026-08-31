@@ -4,7 +4,6 @@ mod backend_sync;
 
 use std::{sync::Mutex, time::Duration};
 
-use reqwest::Client;
 use serde::Serialize;
 use tokio::time::sleep;
 use tauri::{ State, AppHandle, Emitter, Manager };
