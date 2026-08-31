@@ -1,12 +1,12 @@
 use std::{ sync::OnceLock};
 use tauri::{AppHandle, Emitter};
 
-use crate::{data::{DataStore, ExerciseId, LiftSets, LiftUIInfo, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionType}, sync::{AddSetsBuilder, DeleteSetsBuilder, SyncOperation}};
+use crate::{backend_sync::ApiClient, data::{DataStore, ExerciseId, LiftSets, LiftUIInfo, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionType}, sync::{AddSetsBuilder, DeleteSetsBuilder, SyncOperation}};
 
 pub struct AppData {
     pub data_store: OnceLock<DataStore>,
 
-    // pub api_client: ApiClient,
+    pub api_client: OnceLock<ApiClient>,
 
     pub active_session_id: Option<SessionId>,
     pub calendar_session_id: Option<SessionId>, // If a session is being viewed within the calendar
@@ -16,7 +16,7 @@ pub struct AppData {
 
 impl AppData {
     pub fn uninitialized() -> Self {
-        Self { data_store: OnceLock::new(), active_session_id: None, calendar_session_id: None, loaded: false, }
+        Self { data_store: OnceLock::new(), api_client: OnceLock::new(), active_session_id: None, calendar_session_id: None, loaded: false, }
     }
 
     // pub fn print_contents(&self) {

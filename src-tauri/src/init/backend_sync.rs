@@ -1,7 +1,10 @@
+use std::sync::Mutex;
+
 use serde::Serialize;
 use sqlx::SqlitePool;
+use tauri::State;
 
-use crate::backend_sync::{ApiClient, LiftingTypesResponse, error::ApiError};
+use crate::{app_data::AppData, backend_sync::{ApiClient, LiftingTypesResponse, error::ApiError}};
 
 #[derive(Debug, Serialize)]
 pub enum BackendSyncError {
@@ -14,7 +17,7 @@ impl From<sqlx::Error> for BackendSyncError {
     }
 }
 
-pub async fn run_backend_sync(pool: &SqlitePool) -> Result<ApiClient, BackendSyncError> {
+pub async fn init_backend_sync(pool: &SqlitePool, app_data: State<'_, Mutex<AppData>>) -> Result<(), BackendSyncError> {
     log::info!("Creating backend client");
     let client = ApiClient::new("http://localhost:6000");
 
@@ -30,7 +33,11 @@ pub async fn run_backend_sync(pool: &SqlitePool) -> Result<ApiClient, BackendSyn
         replace_local_data(existing, pool, response).await?;
     }
 
-    Ok(client)
+    let data = app_data.lock().unwrap();
+    data.api_client.set(client)
+        .expect("Should not fail to set api client on app data");
+
+    Ok(())
 }
 
 enum TableState {

@@ -6,6 +6,7 @@ use serde::{Deserialize};
 
 use crate::backend_sync::{error::ApiError, model::{LiftCategoryEntry, LiftCategoryHierarchyEntry, LiftTypeCategoryEntry, LiftTypeEntry}};
 
+#[derive(Debug)]
 pub struct ApiClient {
     http: Client,
     base_url: String,

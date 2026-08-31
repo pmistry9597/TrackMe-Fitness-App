@@ -21,13 +21,14 @@ pub async fn initialize_app(app_handle: AppHandle) {
     let Ok(pool) = emit_if_error(
         sql_load::init_local_sql(resources_values.storage_db_path).await, &app_handle) 
         else { return };
+    
+    let app_data: State<Mutex<AppData>> = app_handle.state();
 
     // Sync all lifting types to persistent as this only needs to update once
-    let Ok(client) = emit_if_error(
-        init::backend_sync::run_backend_sync(&pool).await, &app_handle) 
+    let Ok(()) = emit_if_error(
+        init::backend_sync::init_backend_sync(&pool, app_data.clone()).await, &app_handle) 
         else { return };
 
-    let app_data: State<Mutex<AppData>> = app_handle.state();
     let Ok(()) = emit_if_error(
         sql_load::local_sql_load(pool, app_data).await, &app_handle)
         else { return };
