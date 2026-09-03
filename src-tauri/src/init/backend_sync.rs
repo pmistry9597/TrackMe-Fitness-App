@@ -1,5 +1,6 @@
-use std::sync::Mutex;
+use std::{collections::HashMap, sync::Mutex};
 
+use ::futures::{StreamExt, TryStreamExt, stream};
 use serde::Serialize;
 use sqlx::SqlitePool;
 use tauri::State;
@@ -46,7 +47,7 @@ enum TableState {
 }
 
 async fn check_existing_tables(pool: &SqlitePool) -> Result<TableState, sqlx::Error> {
-    let expected = [ // This order is extremely critical! Allows to pass FK constraint.
+    let tables: Vec<String> = [ // This order is extremely critical! Allows to pass FK constraint.
         "sessions",
         "lift_infos",
         "lift_sets",
@@ -56,36 +57,41 @@ async fn check_existing_tables(pool: &SqlitePool) -> Result<TableState, sqlx::Er
         "lift_type_categories",
         "lift_types",
         "lift_categories",
-    ];
+    ].into_iter().map(|s| s.to_string()).collect();
+    
+    let counts = stream::iter(tables.clone())
+        // .map(|table_name| table_name.to_string())
+        .map(|table_name| async move {
+            let count_result: Result<i32, _> = sqlx::query_scalar(
+                    &format!("SELECT COUNT(*) FROM {}", table_name)
+                )
+                .fetch_one(pool)
+                .await;
+            (table_name, count_result)
+        })
+        .buffer_unordered(5)
+        .map(|(table_name, count_result)| {
+            let count = count_result?;
+            Ok::<_, sqlx::Error>((table_name, count))
+        })
+        .try_collect::<HashMap<String, i32>>()
+        .await?;
+    
+    let nonzero_counts: HashMap<String, i32> = counts.into_iter()
+        .filter_map(|(table_name, count)| {
+            if count == 0 {
+                None
+            } else {
+                Some((table_name, count))
+            }
+        })
+        .collect();
 
-    let existing: Vec<String> = sqlx::query_scalar(
-        "SELECT name FROM sqlite_master WHERE type = 'table'"
-    )
-    .fetch_all(pool)
-    .await?;
-
-    // println!("Existing tables: {:?}", existing);
-
-    // let existing: Vec<String> = expected
-    //     .iter()
-    //     .filter(|t| !existing.iter().any(|e| e == *t))
-    //     .map(|t| t.to_string())
-    //     .collect();
-
-    let table_state = 
-        if existing.len() == expected.len() {
-            TableState::AllExist
-        } else 
-        {
-            let existing_in_order = expected.iter()
-                .filter(|e| existing.iter().any(|s| s == *e))
-                .map(|s| s.to_string())
-                .collect();
-            TableState::SomeExist(existing_in_order)
-        }
-        ;
-
-    Ok(table_state)
+    if nonzero_counts.len() == tables.len() {
+        Ok(TableState::AllExist)
+    } else {
+        Ok(TableState::SomeExist(nonzero_counts.into_iter().map(|(name, _count)| name).collect()))
+    }
 }
 
 async fn replace_local_data(
@@ -95,6 +101,8 @@ async fn replace_local_data(
 ) -> Result<(), sqlx::Error> {
     log::info!("Replacing lifting types entries in local sqlite");
     let mut tx = pool.begin().await?;
+
+    // println!("Existing tables: {:?}", existing);
 
     for existing_table in existing.iter() {
         sqlx::query(&format!("DELETE FROM {existing_table}"))
