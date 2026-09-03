@@ -1,5 +1,6 @@
 use std::{ sync::OnceLock};
 use tauri::{AppHandle, Emitter};
+use tokio::sync::watch;
 
 use crate::{backend_sync::ApiClient, data::{DataStore, ExerciseId, LiftSets, LiftUIInfo, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionType}, sync::{AddSetsBuilder, DeleteSetsBuilder, SyncOperation}};
 
@@ -11,12 +12,18 @@ pub struct AppData {
     pub active_session_id: Option<SessionId>,
     pub calendar_session_id: Option<SessionId>, // If a session is being viewed within the calendar
 
-    pub loaded: bool, // If app in useable state or splash
+    pub loaded_rx: watch::Receiver<LoadedState>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LoadedState {
+    Starting,
+    Ready,
 }
 
 impl AppData {
-    pub fn uninitialized() -> Self {
-        Self { data_store: OnceLock::new(), api_client: OnceLock::new(), active_session_id: None, calendar_session_id: None, loaded: false, }
+    pub fn uninitialized(loaded_rx: watch::Receiver<LoadedState>) -> Self {
+        Self { data_store: OnceLock::new(), api_client: OnceLock::new(), active_session_id: None, calendar_session_id: None, loaded_rx, }
     }
 
     // pub fn print_contents(&self) {

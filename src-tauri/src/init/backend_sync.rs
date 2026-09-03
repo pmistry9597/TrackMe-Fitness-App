@@ -100,6 +100,7 @@ async fn check_existing_tables(pool: &SqlitePool) -> Result<TableState, sqlx::Er
     // println!("nonzero counts: {:?}", nonzero_counts);
     // println!("type tables: {:?}", type_tables);
 
+    // Considered "complete" if all local lift type tables have data in them
     let type_tables_complete = !type_tables.iter()
         .map(|type_table_name| {
             // nonzero_counts.iter().all(|(table_name, _count)| *table_name != *type_table_name)

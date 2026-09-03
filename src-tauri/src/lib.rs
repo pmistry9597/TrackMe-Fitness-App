@@ -5,12 +5,16 @@ mod util;
 mod init;
 mod sync;
 mod backend_sync;
+mod sync_worker;
 
 use std::{sync::Mutex};
 
 use commands::*;
 use app_data::AppData;
 use tauri::{ Manager };
+use tokio::sync::watch;
+
+use crate::app_data::LoadedState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -24,9 +28,14 @@ pub fn run() {
                         .build(),
                 )?;
             }
-            app.manage(Mutex::new(AppData::uninitialized()));
+
+            let (load_tx, load_rx) = watch::channel(LoadedState::Starting);
+            app.manage(Mutex::new(AppData::uninitialized(load_rx.clone())));
             
-            tauri::async_runtime::spawn(init::initialize_app(app.handle().clone()));
+            // Initialization procedures
+            tauri::async_runtime::spawn(init::initialize_app(app.handle().clone(), load_tx));
+            // Intermittent worker - currently solely for syncing with backend
+            tauri::async_runtime::spawn(sync_worker::run(app.handle().clone(), load_rx));
 
             Ok(())
         })

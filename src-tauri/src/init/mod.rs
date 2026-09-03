@@ -5,12 +5,12 @@ mod backend_sync;
 use std::{sync::Mutex, time::Duration};
 
 use serde::Serialize;
-use tokio::time::sleep;
+use tokio::{sync::watch, time::sleep};
 use tauri::{ State, AppHandle, Emitter, Manager };
 
-use crate::{app_data::AppData, init};
+use crate::{app_data::{AppData, LoadedState}, init};
 
-pub async fn initialize_app(app_handle: AppHandle) {
+pub async fn initialize_app(app_handle: AppHandle, loaded_tx: watch::Sender<LoadedState>) {
     let delayed = tokio::spawn(sleep(Duration::from_secs(1))); // We keep the loading screen on for a minimum amount of time
     let _ = delayed.await; // NOTE: remove this later when we no longer need to debug, allow UI to load fully for error messages
 
@@ -35,7 +35,7 @@ pub async fn initialize_app(app_handle: AppHandle) {
 
     let delayed = tokio::spawn(sleep(Duration::from_secs(1))); // NOTE: remove this later when we no longer need to debug, allow UI to load fully for error messages
     let _ = delayed.await;
-    emit_load_updated(app_handle);
+    emit_load_updated(app_handle, loaded_tx);
 }
 
 fn emit_if_error<V, E>(result: Result<V, E>, app_handle: &AppHandle) -> Result<V, ()>
@@ -48,9 +48,10 @@ where
     }
     result.map_err(|_| ())
 }
-fn emit_load_updated(app_handle: AppHandle) {
+fn emit_load_updated(app_handle: AppHandle, loaded_tx: watch::Sender<LoadedState>) {
     let app_data: State<Mutex<AppData>> = app_handle.state();
-    let mut data = app_data.lock().unwrap();
-    data.loaded = true;
-    app_handle.emit("loaded_updated", data.loaded).expect("Could not emit loaded event??");
+    let data = app_data.lock().unwrap();
+    // data.loaded = true;
+    loaded_tx.send(LoadedState::Ready).expect("Could not send loaded state update");
+    app_handle.emit("loaded_updated", *data.loaded_rx.borrow() == LoadedState::Ready).expect("Could not emit loaded event??");
 }
