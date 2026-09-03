@@ -30,7 +30,7 @@ pub async fn init_backend_sync(pool: &SqlitePool, app_data: State<'_, Mutex<AppD
     let table_state = check_existing_tables(&pool).await?;
 
     // We replace everything if local sqlite appears to miss any tables
-    if let TableState::SomeExist(existing) = table_state {
+    if let TableState::IncompleteSoReplace(existing) = table_state {
         replace_local_data(existing, pool, response).await?;
     }
 
@@ -42,8 +42,8 @@ pub async fn init_backend_sync(pool: &SqlitePool, app_data: State<'_, Mutex<AppD
 }
 
 enum TableState {
-    AllExist, // Means no replacing required
-    SomeExist(Vec<String>), // Must delete these tables and rewrite
+    TypesExist, // No replacing of data required
+    IncompleteSoReplace(Vec<String>), // All data to delete
 }
 
 async fn check_existing_tables(pool: &SqlitePool) -> Result<TableState, sqlx::Error> {
@@ -53,6 +53,12 @@ async fn check_existing_tables(pool: &SqlitePool) -> Result<TableState, sqlx::Er
         "lift_sets",
         "run_infos",
 
+        "lift_category_hierarchy",
+        "lift_type_categories",
+        "lift_types",
+        "lift_categories",
+    ].into_iter().map(|s| s.to_string()).collect();
+    let type_tables: Vec<String> = [
         "lift_category_hierarchy",
         "lift_type_categories",
         "lift_types",
@@ -87,10 +93,20 @@ async fn check_existing_tables(pool: &SqlitePool) -> Result<TableState, sqlx::Er
         })
         .collect();
 
-    if nonzero_counts.len() == tables.len() {
-        Ok(TableState::AllExist)
+    // println!("nonzero counts: {:?}", nonzero_counts);
+    // println!("type tables: {:?}", type_tables);
+
+    let type_tables_complete = !type_tables.iter()
+        .map(|type_table_name| {
+            // nonzero_counts.iter().all(|(table_name, _count)| *table_name != *type_table_name)
+            !nonzero_counts.contains_key(type_table_name)
+        })
+        .any(|x| x);
+
+    if type_tables_complete {
+        Ok(TableState::TypesExist)
     } else {
-        Ok(TableState::SomeExist(nonzero_counts.into_iter().map(|(name, _count)| name).collect()))
+        Ok(TableState::IncompleteSoReplace(nonzero_counts.into_iter().map(|(name, _count)| name).collect()))
     }
 }
 
