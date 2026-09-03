@@ -5,11 +5,11 @@ use serde::Serialize;
 use sqlx::SqlitePool;
 use tauri::State;
 
-use crate::{app_data::AppData, backend_sync::{ApiClient, LiftingTypesResponse, error::ApiError}};
+use crate::{app_data::AppData, backend_sync::{ApiClient, LiftingTypesResponse}};
 
 #[derive(Debug, Serialize)]
 pub enum BackendSyncError {
-    ApiError(ApiError),
+    // ApiError(ApiError),
     SQLxError(String),
 }
 impl From<sqlx::Error> for BackendSyncError {
@@ -23,15 +23,19 @@ pub async fn init_backend_sync(pool: &SqlitePool, app_data: State<'_, Mutex<AppD
     let client = ApiClient::new("http://localhost:6000");
 
     log::info!("Retrieving all lift types");
-    let response = client.get_all_lifting_types()
-        .await
-        .map_err(|e| BackendSyncError::ApiError(e))?;
+    let response_result = client.get_all_lifting_types()
+        .await;
+        // .map_err(|e| BackendSyncError::ApiError(e))?;
+    
+    if let Ok(response) = response_result {
+        let table_state = check_existing_tables(&pool).await?;
 
-    let table_state = check_existing_tables(&pool).await?;
-
-    // We replace everything if local sqlite appears to miss any tables
-    if let TableState::IncompleteSoReplace(existing) = table_state {
-        replace_local_data(existing, pool, response).await?;
+        // We replace everything if local sqlite appears to miss any tables
+        if let TableState::IncompleteSoReplace(existing) = table_state {
+            replace_local_data(existing, pool, response).await?;
+        }
+    } else {
+        log::warn!("Retrieval from backend failed: {:?}", response_result);
     }
 
     let data = app_data.lock().unwrap();
