@@ -48,7 +48,10 @@ impl SyncOperation for UpdateSessionTime {
     async fn execute_local(&self, syncer: &Syncer) -> Result<(), SyncError> {
         sqlx::query(
                 "UPDATE sessions 
-                SET start = $1, end = $2
+                    SET 
+                        start = $1, 
+                        end = $2,
+                        sync_status = 'synced'
                 WHERE id = $3"
             )
             .bind(self.new_start_time).bind(self.new_end_time)

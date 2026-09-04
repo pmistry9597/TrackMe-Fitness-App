@@ -17,7 +17,9 @@ impl SyncOperation for SetNotes {
         let SessionId(session_id_inner) = self.session_id;
         sqlx::query(
                 "UPDATE sessions 
-                SET notes = ?
+                SET
+                    notes = ?,
+                    sync_status = 'synced'
                 WHERE id = ?"
             )
             .bind(&self.notes)

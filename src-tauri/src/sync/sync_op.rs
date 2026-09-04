@@ -8,7 +8,12 @@ pub trait SyncOperation : Sized {
     async fn execute(self, syncer: &Syncer) -> Result<(), SyncError> { // This is what will actually be called downstream
         log::info!("Sync operation: {}", self.logging_msg().await);
 
-        self.execute_local(syncer).await
+        let result = self.execute_local(syncer).await;
+
+        if let Err(ref err) = result {
+            log::error!("Error during sync operation: {:?}", err);
+        }
+        result
         // we may put network syncing here
     }
 }

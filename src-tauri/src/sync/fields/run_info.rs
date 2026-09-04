@@ -41,7 +41,9 @@ impl SyncOperation for UpdateRunInfo {
     async  fn execute_local(&self, syncer: &Syncer) -> Result<(), SyncError> {
         sqlx::query(
                 "UPDATE run_infos 
-                SET distance = ?
+                SET 
+                    distance = ?,
+                    sync_status = 'synced'
                 WHERE id = ?"
             )
             .bind(self.distance)
