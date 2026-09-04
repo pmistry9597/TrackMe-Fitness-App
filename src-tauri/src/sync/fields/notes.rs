@@ -19,7 +19,7 @@ impl SyncOperation for SetNotes {
                 "UPDATE sessions 
                 SET
                     notes = ?,
-                    sync_status = 'synced'
+                    sync_status = 'pending'
                 WHERE id = ?"
             )
             .bind(&self.notes)

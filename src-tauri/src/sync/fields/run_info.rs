@@ -43,7 +43,7 @@ impl SyncOperation for UpdateRunInfo {
                 "UPDATE run_infos 
                 SET 
                     distance = ?,
-                    sync_status = 'synced'
+                    sync_status = 'pending'
                 WHERE id = ?"
             )
             .bind(self.distance)

@@ -51,7 +51,7 @@ impl SyncOperation for UpdateSessionTime {
                     SET 
                         start = $1, 
                         end = $2,
-                        sync_status = 'synced'
+                        sync_status = 'pending'
                 WHERE id = $3"
             )
             .bind(self.new_start_time).bind(self.new_end_time)
