@@ -13,3 +13,5 @@ impl From<reqwest::Error> for ApiError {
         ApiError::Network(e)
     }
 }
+
+pub type ApiResult<T> = Result<T, ApiError>;

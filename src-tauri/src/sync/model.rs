@@ -21,6 +21,6 @@ pub struct SessionLocalEntry {
 
 #[derive(Debug, FromRow)]
 pub struct RunInfoLocalEntry {
-    id: Uuid,
-    distance: Option<f64>,
+    pub id: Uuid,
+    pub distance: Option<f64>,
 }

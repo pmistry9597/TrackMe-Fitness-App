@@ -4,7 +4,7 @@ use sqlx::SqlitePool;
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, sync::model::{RunInfoLocalEntry, SessionLocalEntry}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::{PushRequest, PushResponse, SingleRunInfoUpsert, Upserts, error::ApiError}, sync::model::{RunInfoLocalEntry, SessionLocalEntry}};
 
 pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedState>) {
     while *loaded_rx.borrow() != LoadedState::Ready {
@@ -29,28 +29,58 @@ pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedSta
 
 async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
     // log::info!("New background sync cycle");
-    let pool = {
+    let (pool, api_client) = {
         let app_data: State<Mutex<AppData>> = app_handle.state();
         let data = app_data.lock().unwrap();
 
-        data.data_store.get().expect("Could not retrieve data store").get_syncer().get_sqlx_pool().clone()
+        let pool = data.data_store.get().expect("Could not retrieve data store").get_syncer().get_sqlx_pool().clone();
+        let api_client = data.api_client.get().expect("Could not get api client??").clone();
+
+        (pool, api_client)
     };
 
-    // let app_data: State<Mutex<AppData>> = app_handle.state();
-    // let data = app_data.lock().unwrap();
+    pull_pending_sessions(&pool).await?; // TODO: push this too!
 
-    // let pool = data.data_store.get().unwrap().get_syncer().get_sqlx_pool().clone();
-    pull_pending_sessions(&pool).await?;
-    pull_pending_run_infos(&pool).await?;
+    let pending_run_infos = pull_pending_run_infos(&pool).await?;
 
-    // Next step: create endpoint to push these to server
+    let push_request = PushRequest {
+        upserts: Upserts {
+            run_infos: pending_run_infos.into_iter()
+                .map(|info| SingleRunInfoUpsert {
+                    id: info.id,
+                    distance: info.distance,
+                })
+                .collect(),
+        }
+    };
+
+    let push_response = api_client.push(&push_request)
+        .await
+        .map_err(|err| SyncCycleError::ApiError(err))?;
+
+    track_inconsistencies(&push_request, &push_response).await;
+
+    // TODO: mark all successful ids in response as sync_status = 'synced' in sqlite
 
     Ok(())
+}
+
+async fn track_inconsistencies(push_request: &PushRequest, push_response: &PushResponse) {
+    let request_upserts = &push_request.upserts;
+    let response_upserted = &push_response.upserted_ids;
+
+    let upsert_run_infos_len = request_upserts.run_infos.len();
+    let response_upserted_run_infos_len = response_upserted.run_infos.len();
+
+    if upsert_run_infos_len != response_upserted_run_infos_len {
+        log::warn!("Requested upserts: {upsert_run_infos_len} and reported upserted: {response_upserted_run_infos_len} are different lengths!");
+    }
 }
 
 #[derive(Debug)]
 enum SyncCycleError {
     SQLxError(String),
+    ApiError(ApiError),
 }
 
 async fn pull_pending_sessions(pool: &SqlitePool) -> Result<(), SyncCycleError> {
@@ -66,7 +96,7 @@ async fn pull_pending_sessions(pool: &SqlitePool) -> Result<(), SyncCycleError> 
     Ok(())
 }
 
-async fn pull_pending_run_infos(pool: &SqlitePool) -> Result<(), SyncCycleError> {
+async fn pull_pending_run_infos(pool: &SqlitePool) -> Result<Vec<RunInfoLocalEntry>, SyncCycleError> {
     let run_infos: Vec<RunInfoLocalEntry> = sqlx::query_as(
             "SELECT * FROM run_infos
                 WHERE sync_status = 'pending'"
@@ -76,5 +106,5 @@ async fn pull_pending_run_infos(pool: &SqlitePool) -> Result<(), SyncCycleError>
         .map_err(|err| SyncCycleError::SQLxError(err.to_string()))?;
 
     // log::info!("All pending run infos: {:?}", run_infos);
-    Ok(())
+    Ok(run_infos)
 }
