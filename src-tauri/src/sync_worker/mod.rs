@@ -4,7 +4,7 @@ use sqlx::SqlitePool;
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::{PushRequest, PushResponse, SingleRunInfoUpsert, Upserts, error::ApiError}, sync::model::{RunInfoLocalEntry, SessionLocalEntry}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::{error::ApiError, model::push::{PushRequest, PushResponse, SingleRunInfoUpsert, Upserts}}, sync::model::{RunInfoLocalEntry, SessionLocalEntry}};
 
 pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedState>) {
     while *loaded_rx.borrow() != LoadedState::Ready {

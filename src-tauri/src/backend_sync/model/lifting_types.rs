@@ -2,6 +2,14 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
+pub struct LiftingTypesResponse {
+    pub lift_types: Vec<LiftTypeEntry>,
+    pub lift_categories: Vec<LiftCategoryEntry>,
+    pub lift_category_hierarchy: Vec<LiftCategoryHierarchyEntry>,
+    pub lift_type_categories: Vec<LiftTypeCategoryEntry>,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct LiftTypeEntry {
     pub id: Uuid,
     pub name: String,

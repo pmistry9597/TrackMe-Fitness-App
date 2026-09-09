@@ -5,7 +5,7 @@ use serde::Serialize;
 use sqlx::SqlitePool;
 use tauri::State;
 
-use crate::{app_data::AppData, backend_sync::{ApiClient, LiftingTypesResponse}};
+use crate::{app_data::AppData, backend_sync::{ApiClient, model::lifting_types::LiftingTypesResponse}};
 
 #[derive(Debug, Serialize)]
 pub enum BackendSyncError {
@@ -116,10 +116,11 @@ async fn check_existing_tables(pool: &SqlitePool) -> Result<TableState, sqlx::Er
 }
 
 async fn replace_local_data(
-    existing: Vec<String>,
-    pool: &SqlitePool,
-    data: LiftingTypesResponse,
-) -> Result<(), sqlx::Error> {
+        existing: Vec<String>,
+        pool: &SqlitePool,
+        data: LiftingTypesResponse,
+    ) -> Result<(), sqlx::Error> 
+{
     log::info!("Replacing lifting types entries in local sqlite");
     let mut tx = pool.begin().await?;
 

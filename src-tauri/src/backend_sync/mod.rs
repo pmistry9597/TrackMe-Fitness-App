@@ -1,11 +1,9 @@
-mod model;
+pub mod model;
 pub mod error;
 
 use reqwest::{Client, Response};
-use serde::{Deserialize, Serialize};
-use uuid::Uuid;
 
-use crate::backend_sync::{error::{ApiError, ApiResult}, model::{LiftCategoryEntry, LiftCategoryHierarchyEntry, LiftTypeCategoryEntry, LiftTypeEntry}};
+use crate::backend_sync::{error::{ApiError, ApiResult}, model::{lifting_types::LiftingTypesResponse, push::{PushRequest, PushResponse}}};
 
 #[derive(Debug, Clone)]
 pub struct ApiClient {
@@ -54,38 +52,4 @@ impl ApiClient {
     async fn create_api_http_err<T>(resp: Response) -> ApiResult<T> {
         Err(ApiError::Http { status: resp.status().as_u16(), body: resp.text().await.unwrap_or_default() })
     }
-}
-
-#[derive(Debug, Deserialize)]
-pub struct LiftingTypesResponse {
-    pub lift_types: Vec<LiftTypeEntry>,
-    pub lift_categories: Vec<LiftCategoryEntry>,
-    pub lift_category_hierarchy: Vec<LiftCategoryHierarchyEntry>,
-    pub lift_type_categories: Vec<LiftTypeCategoryEntry>,
-}
-
-#[derive(Deserialize)]
-pub struct PushResponse {
-    pub upserted_ids: UpsertedIds,
-}
-
-#[derive(Deserialize)]
-pub struct UpsertedIds {
-    pub run_infos: Vec<Uuid>,
-}
-
-#[derive(Serialize)]
-pub struct PushRequest {
-    pub upserts: Upserts,
-}
-#[derive(Serialize)]
-pub struct Upserts { // Upserts for each table to make
-    // sessions: Vec<SingleSessionUpsert>,
-    pub run_infos: Vec<SingleRunInfoUpsert>,
-}
-
-#[derive(Serialize)]
-pub struct SingleRunInfoUpsert {
-    pub id: Uuid,
-    pub distance: Option<f64>,
 }
