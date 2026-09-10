@@ -1,6 +1,7 @@
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::data::RunId;
+use crate::data::{RunId, SessionId};
 
 #[derive(Deserialize)]
 pub struct PushResponse {
@@ -18,12 +19,24 @@ pub struct PushRequest {
 }
 #[derive(Serialize)]
 pub struct Upserts { // Upserts for each table to make
-    // sessions: Vec<SingleSessionUpsert>,
     pub run_infos: Vec<SingleRunInfoUpsert>,
+    pub sessions: Vec<SingleSessionUpsert>,
 }
 
 #[derive(Serialize)]
 pub struct SingleRunInfoUpsert {
     pub id: RunId,
     pub distance: Option<f64>,
+}
+
+#[derive(Serialize)]
+pub struct SingleSessionUpsert {
+    pub id: SessionId,
+    pub notes: String,
+
+    pub start: Option<DateTime<Utc>>,
+    pub end: Option<DateTime<Utc>>,
+
+    pub run_info_id: Option<RunId>,
+    pub is_lift: bool,
 }

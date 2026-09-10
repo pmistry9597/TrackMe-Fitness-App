@@ -10,7 +10,8 @@ pub struct ExerciseId(pub Uuid);
 pub struct RunId(pub Uuid);
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
 pub struct LiftTypeId(pub Uuid);
-#[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
+#[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug, sqlx::prelude::Type)]
+#[sqlx(transparent)]
 pub struct SessionId(pub Uuid);
 
 #[derive(Debug, Serialize, Clone)]

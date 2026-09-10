@@ -3,22 +3,21 @@
 
 use chrono::{DateTime, Utc};
 use sqlx::prelude::FromRow;
-use uuid::Uuid;
 
-use crate::data::RunId;
+use crate::data::{RunId, SessionId};
 
 #[derive(Debug, FromRow)]
 pub struct SessionLocalEntry {
-    id: Uuid,
-    notes: String,
+    pub id: SessionId,
+    pub notes: String,
 
-    start: Option<DateTime<Utc>>,
-    end: Option<DateTime<Utc>>,
+    pub start: Option<DateTime<Utc>>,
+    pub end: Option<DateTime<Utc>>,
 
-    run_info_id: Option<Uuid>,
-    is_lift: bool,
+    pub run_info_id: Option<RunId>,
+    pub is_lift: bool,
 
-    sync_status: String,
+    // pub sync_status: String,
 }
 
 #[derive(Debug, FromRow)]

@@ -4,7 +4,7 @@ use sqlx::{QueryBuilder, SqlitePool};
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::{error::ApiError, model::push::{PushRequest, PushResponse, SingleRunInfoUpsert, Upserts}}, data::RunId, sync::model::{RunInfoLocalEntry, SessionLocalEntry}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::{error::ApiError, model::push::{PushRequest, PushResponse, SingleRunInfoUpsert, SingleSessionUpsert, Upserts}}, data::RunId, sync::model::{RunInfoLocalEntry, SessionLocalEntry}};
 
 pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedState>) {
     while *loaded_rx.borrow() != LoadedState::Ready {
@@ -39,20 +39,20 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
         (pool, api_client)
     };
 
-    pull_pending_sessions(&pool).await?; // TODO: push this too!
-
+    let pending_sessions = pull_pending_sessions(&pool).await?; 
     let pending_run_infos = pull_pending_run_infos(&pool).await?;
 
-    let total_modified = pending_run_infos.len();
+    let total_modified = pending_run_infos.len() + pending_sessions.len();
     
     if total_modified == 0 {
         // log::info!("No entities pending update - skipping sync cycle");
         return Ok(())
     }
 
-    log::info!("Total entity count pending update: {}, run info count: {}", 
+    log::info!("Total entity count pending update: {}, run info count: {}, session info count: {}", 
         total_modified,
         pending_run_infos.len(),
+        pending_sessions.len(),
     );
 
     let push_request = PushRequest {
@@ -61,6 +61,16 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
                 .map(|info| SingleRunInfoUpsert {
                     id: info.id,
                     distance: info.distance,
+                })
+                .collect(),
+            sessions: pending_sessions.into_iter()
+                .map(|session| SingleSessionUpsert {
+                    id: session.id,
+                    notes: session.notes,
+                    start: session.start,
+                    end: session.end,
+                    run_info_id: session.run_info_id,
+                    is_lift: session.is_lift,
                 })
                 .collect(),
         }
@@ -106,7 +116,6 @@ async fn mark_run_infos_as_synced(modified_run_info_ids: Vec<RunId>, pool: &Sqli
             WHERE
                 id IN (
         ");
-        
 
     {
         let mut separated = query_bldr.separated(", ");
@@ -123,7 +132,7 @@ async fn mark_run_infos_as_synced(modified_run_info_ids: Vec<RunId>, pool: &Sqli
     Ok(())
 }
 
-async fn pull_pending_sessions(pool: &SqlitePool) -> Result<(), SyncCycleError> {
+async fn pull_pending_sessions(pool: &SqlitePool) -> Result<Vec<SessionLocalEntry>, SyncCycleError> {
     let sessions: Vec<SessionLocalEntry> = sqlx::query_as( // TODO: perhaps change this to be a SyncOp?
             "SELECT * FROM sessions
                 WHERE sync_status = 'pending'"
@@ -133,7 +142,7 @@ async fn pull_pending_sessions(pool: &SqlitePool) -> Result<(), SyncCycleError> 
         .map_err(|err| SyncCycleError::SQLxError(err.to_string()))?;
 
     // log::info!("All pending sessions: {:?}", sessions);
-    Ok(())
+    Ok(sessions)
 }
 
 async fn pull_pending_run_infos(pool: &SqlitePool) -> Result<Vec<RunInfoLocalEntry>, SyncCycleError> {
