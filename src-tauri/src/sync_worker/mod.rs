@@ -95,12 +95,25 @@ async fn track_inconsistencies(push_request: &PushRequest, push_response: &PushR
     let request_upserts = &push_request.upserts;
     let response_upserted = &push_response.upserted_ids;
 
-    let upsert_run_infos_len = request_upserts.run_infos.len();
-    let response_upserted_run_infos_len = response_upserted.run_infos.len();
-
-    if upsert_run_infos_len != response_upserted_run_infos_len {
-        log::warn!("Requested upserts: {upsert_run_infos_len} and reported upserted: {response_upserted_run_infos_len} are different lengths!");
+    fn compare_upsert_count_sent_vs_succeeded(sent_count: usize, succeed_count: usize, entity_name: &'static str) {
+        if sent_count != succeed_count {
+            log::warn!("Requested upserts for {entity_name}: {sent_count} and reported upserted: {succeed_count} are different lengths!");
+        }
     }
+
+    // if upsert_run_infos_len != response_upserted_run_infos_len {
+    //     log::warn!("Requested upserts: {upsert_run_infos_len} and reported upserted: {response_upserted_run_infos_len} are different lengths!");
+    // }
+
+    compare_upsert_count_sent_vs_succeeded(
+        request_upserts.run_infos.len(), 
+        response_upserted.run_infos.len(),
+    "run_infos",);
+
+    compare_upsert_count_sent_vs_succeeded(
+        request_upserts.sessions.len(), 
+        response_upserted.sessions.len(),
+    "sessions",);
 }
 
 #[derive(Debug)]
