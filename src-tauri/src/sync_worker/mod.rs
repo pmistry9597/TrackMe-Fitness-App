@@ -4,7 +4,7 @@ use sqlx::{QueryBuilder, SqlitePool};
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::{error::ApiError, model::push::{PushRequest, PushResponse, SingleRunInfoUpsert, SingleSessionUpsert, Upserts}}, data::RunId, sync::model::{RunInfoLocalEntry, SessionLocalEntry}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::{error::ApiError, model::push::{PushRequest, PushResponse, SingleRunInfoUpsert, SingleSessionUpsert, Upserts}}, data::{RunId, SessionId}, sync::model::{RunInfoLocalEntry, SessionLocalEntry}};
 
 pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedState>) {
     while *loaded_rx.borrow() != LoadedState::Ready {
@@ -83,6 +83,7 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
     track_inconsistencies(&push_request, &push_response).await;
 
     mark_run_infos_as_synced(push_response.upserted_ids.run_infos, &pool).await?;
+    mark_sessions_as_synced(push_response.upserted_ids.sessions, &pool).await?;
 
     // TODO: mark all successful ids in response as sync_status = 'synced' in sqlite
 
@@ -123,6 +124,32 @@ async fn mark_run_infos_as_synced(modified_run_info_ids: Vec<RunId>, pool: &Sqli
             separated.push_bind(run_id);
         }
     }
+    query_bldr.push(")");
+    
+    query_bldr.build().execute(pool)
+        .await
+        .map_err(|err| SyncCycleError::SQLxError(err.to_string()))?;
+
+    Ok(())
+}
+
+async fn mark_sessions_as_synced(modified_session_ids: Vec<SessionId>, pool: &SqlitePool) -> Result<(), SyncCycleError> {
+    let mut query_bldr = QueryBuilder::new("
+            UPDATE
+                sessions
+            SET
+                sync_status = 'synced'
+            WHERE
+                id IN (
+        ");
+
+    {
+        let mut separated = query_bldr.separated(", ");
+        for session_id in modified_session_ids {
+            separated.push_bind(session_id);
+        }
+    }
+
     query_bldr.push(")");
     
     query_bldr.build().execute(pool)

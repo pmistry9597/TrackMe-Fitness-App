@@ -3,6 +3,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::data::{RunId, SessionId};
 
+// This file should follow the backend's model module for push quite closely
+//  - main differences are in the derive macro -> ie. what is serialized by backend is transmitted and needs to be deserialized here
+
 #[derive(Deserialize)]
 pub struct PushResponse {
     pub upserted_ids: UpsertedIds,
@@ -11,6 +14,7 @@ pub struct PushResponse {
 #[derive(Deserialize)]
 pub struct UpsertedIds {
     pub run_infos: Vec<RunId>,
+    pub sessions: Vec<SessionId>,
 }
 
 #[derive(Serialize)]
