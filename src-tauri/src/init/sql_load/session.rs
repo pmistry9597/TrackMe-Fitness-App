@@ -11,7 +11,10 @@ pub async fn load_sessions(lift_types: &LiftTypeMap, pool: &SqlitePool) -> Resul
     let session_entries: Vec<SqlEntrySession> = sqlx::query_as(
         "SELECT
             *
-        FROM sessions"
+        FROM sessions
+        WHERE
+            sync_status != 'pending_delete'
+        ;"
     )
     .fetch_all(pool)
     .await?;
@@ -212,7 +215,10 @@ async fn load_run_infos(run_info_ids: &Vec<RunId>, pool: &SqlitePool) -> Result<
     let query_str = format!("SELECT
             *
         FROM run_infos
-        WHERE id IN ({})",
+        WHERE 
+            id IN ({})
+            AND sync_status != 'pending_delete'    
+        ;",
         question_operator_str,
     );
 

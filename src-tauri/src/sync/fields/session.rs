@@ -74,10 +74,50 @@ impl SyncOperation for DeleteSession {
     }
 
     async fn execute_local(&self, syncer: &Syncer) -> Result<(), SyncError> {
-        sqlx::query("DELETE FROM sessions WHERE id = $1")
+        // sqlx::query("DELETE FROM sessions WHERE id = $1")
+        sqlx::query(
+                "UPDATE
+                        sessions
+                    SET
+                        sync_status = 'pending_delete'
+                    WHERE 
+                        id = $1
+                    ;"
+            )
             .bind(self.session_id.0)
             .execute(syncer.get_sqlx_pool())
             .await?;
+
+        // Downstream updating of pending flag - we do this here because:
+                        // - run_info is not directly deleted on session delete, auto-done by SQL delete cascade
+                        // - lift_info may not be directly deleted by session delete
+                        // => so decided to explicitly add this flag and explicitly tell server to delete
+        sqlx::query(
+                "UPDATE
+                        run_infos
+                    SET
+                        sync_status = 'pending_delete'
+                    WHERE 
+                        id = (SELECT 
+                            run_info_id FROM sessions where id = $1)
+                    ;"
+            )
+            .bind(self.session_id.0)
+            .execute(syncer.get_sqlx_pool())
+            .await?;
+        // TODO: uncomment this when sync_status added for lift entities
+        // sqlx::query(
+        //         "UPDATE
+        //                 lift_infos
+        //             SET
+        //                 sync_status = 'pending_delete'
+        //             WHERE 
+        //                 session_id = $1
+        //             ;"
+        //     )
+        //     .bind(self.session_id.0)
+        //     .execute(syncer.get_sqlx_pool())
+        //     .await?;
         
         Ok(())
     }
