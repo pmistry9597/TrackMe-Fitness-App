@@ -5,6 +5,8 @@ use chrono::{DateTime, Utc};
 use sqlx::prelude::FromRow;
 use uuid::Uuid;
 
+use crate::data::RunId;
+
 #[derive(Debug, FromRow)]
 pub struct SessionLocalEntry {
     id: Uuid,
@@ -21,6 +23,6 @@ pub struct SessionLocalEntry {
 
 #[derive(Debug, FromRow)]
 pub struct RunInfoLocalEntry {
-    pub id: Uuid,
+    pub id: RunId,
     pub distance: Option<f64>,
 }

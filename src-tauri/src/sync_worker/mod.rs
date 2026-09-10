@@ -1,10 +1,10 @@
 use std::{sync::Mutex, time};
 
-use sqlx::SqlitePool;
+use sqlx::{QueryBuilder, SqlitePool};
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::{error::ApiError, model::push::{PushRequest, PushResponse, SingleRunInfoUpsert, Upserts}}, sync::model::{RunInfoLocalEntry, SessionLocalEntry}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::{error::ApiError, model::push::{PushRequest, PushResponse, SingleRunInfoUpsert, Upserts}}, data::RunId, sync::model::{RunInfoLocalEntry, SessionLocalEntry}};
 
 pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedState>) {
     while *loaded_rx.borrow() != LoadedState::Ready {
@@ -43,6 +43,18 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
 
     let pending_run_infos = pull_pending_run_infos(&pool).await?;
 
+    let total_modified = pending_run_infos.len();
+    
+    if total_modified == 0 {
+        // log::info!("No entities pending update - skipping sync cycle");
+        return Ok(())
+    }
+
+    log::info!("Total entity count pending update: {}, run info count: {}", 
+        total_modified,
+        pending_run_infos.len(),
+    );
+
     let push_request = PushRequest {
         upserts: Upserts {
             run_infos: pending_run_infos.into_iter()
@@ -59,6 +71,8 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
         .map_err(|err| SyncCycleError::ApiError(err))?;
 
     track_inconsistencies(&push_request, &push_response).await;
+
+    mark_run_infos_as_synced(push_response.upserted_ids.run_infos, &pool).await?;
 
     // TODO: mark all successful ids in response as sync_status = 'synced' in sqlite
 
@@ -81,6 +95,32 @@ async fn track_inconsistencies(push_request: &PushRequest, push_response: &PushR
 enum SyncCycleError {
     SQLxError(String),
     ApiError(ApiError),
+}
+
+async fn mark_run_infos_as_synced(modified_run_info_ids: Vec<RunId>, pool: &SqlitePool) -> Result<(), SyncCycleError> {
+    let mut query_bldr = QueryBuilder::new("
+            UPDATE
+                run_infos
+            SET
+                sync_status = 'synced'
+            WHERE
+                id IN (
+        ");
+        
+
+    {
+        let mut separated = query_bldr.separated(", ");
+        for run_id in modified_run_info_ids {
+            separated.push_bind(run_id);
+        }
+    }
+    query_bldr.push(")");
+    
+    query_bldr.build().execute(pool)
+        .await
+        .map_err(|err| SyncCycleError::SQLxError(err.to_string()))?;
+
+    Ok(())
 }
 
 async fn pull_pending_sessions(pool: &SqlitePool) -> Result<(), SyncCycleError> {

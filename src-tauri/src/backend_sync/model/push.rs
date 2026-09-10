@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
+
+use crate::data::RunId;
 
 #[derive(Deserialize)]
 pub struct PushResponse {
@@ -8,7 +9,7 @@ pub struct PushResponse {
 
 #[derive(Deserialize)]
 pub struct UpsertedIds {
-    pub run_infos: Vec<Uuid>,
+    pub run_infos: Vec<RunId>,
 }
 
 #[derive(Serialize)]
@@ -23,6 +24,6 @@ pub struct Upserts { // Upserts for each table to make
 
 #[derive(Serialize)]
 pub struct SingleRunInfoUpsert {
-    pub id: Uuid,
+    pub id: RunId,
     pub distance: Option<f64>,
 }

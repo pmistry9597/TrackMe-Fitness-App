@@ -5,7 +5,8 @@ use chrono::{ DateTime, TimeDelta, Utc };
 use crate::data::{LiftSets};
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
 pub struct ExerciseId(pub Uuid);
-#[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
+#[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug, sqlx::prelude::Type)]
+#[sqlx(transparent)]
 pub struct RunId(pub Uuid);
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug)]
 pub struct LiftTypeId(pub Uuid);
