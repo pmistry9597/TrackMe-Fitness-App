@@ -1,10 +1,11 @@
 use std::{sync::Mutex, time};
 
-use sqlx::{QueryBuilder, SqlitePool};
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::{error::ApiError, model::push::{PushRequest, PushResponse, SingleRunInfoUpsert, SingleSessionUpsert, Upserts}}, data::{RunId, SessionId}, sync::model::{RunInfoLocalEntry, SessionLocalEntry}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::{error::ApiError, model::push::{PushRequest, PushResponse, SingleRunInfoUpsert, SingleSessionUpsert, Upserts}}, sync_worker::sqlite::{mark_run_infos_as_synced, mark_sessions_as_synced, pull_pending_run_infos, pull_pending_sessions}};
+
+mod sqlite;
 
 pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedState>) {
     while *loaded_rx.borrow() != LoadedState::Ready {
@@ -103,84 +104,7 @@ async fn track_inconsistencies(push_request: &PushRequest, push_response: &PushR
 }
 
 #[derive(Debug)]
-enum SyncCycleError {
+pub enum SyncCycleError {
     SQLxError(String),
     ApiError(ApiError),
-}
-
-async fn mark_run_infos_as_synced(modified_run_info_ids: Vec<RunId>, pool: &SqlitePool) -> Result<(), SyncCycleError> {
-    let mut query_bldr = QueryBuilder::new("
-            UPDATE
-                run_infos
-            SET
-                sync_status = 'synced'
-            WHERE
-                id IN (
-        ");
-
-    {
-        let mut separated = query_bldr.separated(", ");
-        for run_id in modified_run_info_ids {
-            separated.push_bind(run_id);
-        }
-    }
-    query_bldr.push(")");
-    
-    query_bldr.build().execute(pool)
-        .await
-        .map_err(|err| SyncCycleError::SQLxError(err.to_string()))?;
-
-    Ok(())
-}
-
-async fn mark_sessions_as_synced(modified_session_ids: Vec<SessionId>, pool: &SqlitePool) -> Result<(), SyncCycleError> {
-    let mut query_bldr = QueryBuilder::new("
-            UPDATE
-                sessions
-            SET
-                sync_status = 'synced'
-            WHERE
-                id IN (
-        ");
-
-    {
-        let mut separated = query_bldr.separated(", ");
-        for session_id in modified_session_ids {
-            separated.push_bind(session_id);
-        }
-    }
-
-    query_bldr.push(")");
-    
-    query_bldr.build().execute(pool)
-        .await
-        .map_err(|err| SyncCycleError::SQLxError(err.to_string()))?;
-
-    Ok(())
-}
-
-async fn pull_pending_sessions(pool: &SqlitePool) -> Result<Vec<SessionLocalEntry>, SyncCycleError> {
-    let sessions: Vec<SessionLocalEntry> = sqlx::query_as( // TODO: perhaps change this to be a SyncOp?
-            "SELECT * FROM sessions
-                WHERE sync_status = 'pending'"
-        )
-        .fetch_all(pool)
-        .await
-        .map_err(|err| SyncCycleError::SQLxError(err.to_string()))?;
-
-    // log::info!("All pending sessions: {:?}", sessions);
-    Ok(sessions)
-}
-
-async fn pull_pending_run_infos(pool: &SqlitePool) -> Result<Vec<RunInfoLocalEntry>, SyncCycleError> {
-    let run_infos: Vec<RunInfoLocalEntry> = sqlx::query_as(
-            "SELECT * FROM run_infos
-                WHERE sync_status = 'pending'"
-        )
-        .fetch_all(pool)
-        .await
-        .map_err(|err| SyncCycleError::SQLxError(err.to_string()))?;
-
-    // log::info!("All pending run infos: {:?}", run_infos);
-    Ok(run_infos)
 }
