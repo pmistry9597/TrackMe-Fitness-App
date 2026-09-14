@@ -9,6 +9,8 @@ use crate::data::{RunId, SessionId};
 #[derive(Deserialize)]
 pub struct PushResponse {
     pub upserted_ids: UpsertedIds,
+    pub deleted_ids: DeleteIds,
+    pub failed_ids: FailedIds,
 }
 
 #[derive(Deserialize)]
@@ -29,8 +31,14 @@ pub struct Upserts { // Upserts for each table to make
     pub sessions: Vec<SingleSessionUpsert>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct DeleteIds { // Upserts for each table to make
+    pub run_infos: Vec<RunId>,
+    pub sessions: Vec<SessionId>,
+}
+
+#[derive(Deserialize)]
+pub struct FailedIds {
     pub run_infos: Vec<RunId>,
     pub sessions: Vec<SessionId>,
 }

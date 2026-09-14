@@ -47,7 +47,7 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
         .await
         .map_err(|err| SyncCycleError::ApiError(err))?;
 
-    track_inconsistencies(&push_request, &push_response).await;
+    track_anomalies(&push_request, &push_response).await;
 
     mark_run_infos_as_synced(push_response.upserted_ids.run_infos, &pool).await?;
     mark_sessions_as_synced(push_response.upserted_ids.sessions, &pool).await?;
@@ -55,6 +55,20 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
     // TODO: mark all successful ids in response as sync_status = 'synced' in sqlite
 
     Ok(())
+}
+
+async fn track_anomalies(push_request: &PushRequest, push_response: &PushResponse) {
+    track_failed(&push_response).await;
+    track_inconsistencies(&push_request, &push_response).await;
+}
+
+async fn track_failed(push_response: &PushResponse) {
+    if !push_response.failed_ids.sessions.is_empty() {
+        log::warn!("Failed session ids on push response: {:?}", push_response.failed_ids.sessions);
+    }
+    if !push_response.failed_ids.run_infos.is_empty() {
+        log::warn!("Failed run_info ids on push response: {:?}", push_response.failed_ids.run_infos);
+    }
 }
 
 async fn track_inconsistencies(push_request: &PushRequest, push_response: &PushResponse) {
