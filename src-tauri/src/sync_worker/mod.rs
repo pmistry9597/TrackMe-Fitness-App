@@ -3,9 +3,10 @@ use std::{sync::Mutex, time};
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::{error::ApiError, model::push::{DeleteIds, PushRequest, PushResponse, SingleRunInfoUpsert, SingleSessionUpsert, Upserts}}, sync_worker::sqlite::{mark_run_infos_as_synced, mark_sessions_as_synced, pull_delete_pending_run_infos, pull_delete_pending_sessions, pull_pending_run_infos, pull_pending_sessions}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::{error::ApiError, model::push::{PushRequest, PushResponse}}, sync_worker::{aggregate::aggregate_pending_into_request, sqlite::{mark_run_infos_as_synced, mark_sessions_as_synced}}};
 
 mod sqlite;
+mod aggregate;
 
 pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedState>) {
     while *loaded_rx.borrow() != LoadedState::Ready {
@@ -40,57 +41,7 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
         (pool, api_client)
     };
 
-    let pending_sessions = pull_pending_sessions(&pool).await?; 
-    let pending_run_infos = pull_pending_run_infos(&pool).await?;
-
-    let pending_delete_run_info_ids = pull_delete_pending_run_infos(&pool).await?;
-    let pending_delete_session_ids = pull_delete_pending_sessions(&pool).await?;
-
-    let total_deleted = pending_delete_run_info_ids.len() + pending_delete_session_ids.len();
-    let total_updated = pending_run_infos.len() + pending_sessions.len();
-    let total_modified = total_deleted + total_updated;
-    
-    if total_modified == 0 {
-        // log::info!("No entities pending update - skipping sync cycle");
-        return Ok(())
-    }
-
-    log::info!("Total entity count pending update: {}, run info count: {}, session info count: {}", 
-        total_updated,
-        pending_run_infos.len(),
-        pending_sessions.len(),
-    );
-    log::info!("Total entity count pending delete: {}, run info count: {}, session info count: {}", 
-        total_deleted,
-        pending_delete_run_info_ids.len(),
-        pending_delete_session_ids.len(),
-    );
-    log::info!("Total modified pending: {total_modified}");
-
-    let push_request = PushRequest {
-        upserts: Upserts {
-            run_infos: pending_run_infos.into_iter()
-                .map(|info| SingleRunInfoUpsert {
-                    id: info.id,
-                    distance: info.distance,
-                })
-                .collect(),
-            sessions: pending_sessions.into_iter()
-                .map(|session| SingleSessionUpsert {
-                    id: session.id,
-                    notes: session.notes,
-                    start: session.start,
-                    end: session.end,
-                    run_info_id: session.run_info_id,
-                    is_lift: session.is_lift,
-                })
-                .collect(),
-        },
-        delete_ids: DeleteIds {
-            run_infos: pending_delete_run_info_ids,
-            sessions: pending_delete_session_ids,
-        },
-    };
+    let Some(push_request) = aggregate_pending_into_request(&pool).await? else { return Ok(()) };
 
     let push_response = api_client.push(&push_request)
         .await
