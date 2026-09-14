@@ -20,11 +20,19 @@ pub struct UpsertedIds {
 #[derive(Serialize)]
 pub struct PushRequest {
     pub upserts: Upserts,
+    pub delete_ids: DeleteIds,
 }
+
 #[derive(Serialize)]
 pub struct Upserts { // Upserts for each table to make
     pub run_infos: Vec<SingleRunInfoUpsert>,
     pub sessions: Vec<SingleSessionUpsert>,
+}
+
+#[derive(Serialize)]
+pub struct DeleteIds { // Upserts for each table to make
+    pub run_infos: Vec<RunId>,
+    pub sessions: Vec<SessionId>,
 }
 
 #[derive(Serialize)]
