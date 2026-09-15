@@ -3,7 +3,7 @@ use std::{sync::Mutex, time};
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::{error::ApiError, model::push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, sqlite::{mark_run_infos_as_synced, mark_sessions_as_synced, remove_pending_deleted}, track::track_anomalies}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::{error::ApiError, model::push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, sqlite::{mark_synced_items, remove_pending_deleted}, track::track_anomalies}};
 
 mod sqlite;
 mod aggregate;
@@ -56,9 +56,7 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
             ..
         } = push_response;
 
-    mark_run_infos_as_synced(upserted_ids.run_infos, &pool).await?;
-    mark_sessions_as_synced(upserted_ids.sessions, &pool).await?;
-
+    mark_synced_items(upserted_ids, &pool).await?;
     remove_pending_deleted(deleted_ids, &pool).await?;
 
     // TODO: mark all successful ids in response as sync_status = 'synced' in sqlite

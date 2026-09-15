@@ -1,8 +1,15 @@
-use sqlx::{QueryBuilder, SqlitePool};
+use sqlx::{Pool, QueryBuilder, Sqlite, SqlitePool};
 
-use crate::{data::{RunId, SessionId}, sync_worker::SyncCycleError};
+use crate::{backend_sync::model::push::UpsertedIds, data::{RunId, SessionId}, sync_worker::{SyncCycleError, SyncCycleResult}};
 
-pub async fn mark_run_infos_as_synced(modified_run_info_ids: Vec<RunId>, pool: &SqlitePool) -> Result<(), SyncCycleError> {
+pub async fn mark_synced_items(upserted_ids: UpsertedIds, pool: &Pool<Sqlite>) -> SyncCycleResult<()> {
+    mark_run_infos_as_synced(upserted_ids.run_infos, &pool).await?;
+    mark_sessions_as_synced(upserted_ids.sessions, &pool).await?;
+
+    Ok(())
+}
+
+async fn mark_run_infos_as_synced(modified_run_info_ids: Vec<RunId>, pool: &SqlitePool) -> SyncCycleResult<()> {
     let mut query_bldr = QueryBuilder::new("
             UPDATE
                 run_infos
@@ -27,7 +34,7 @@ pub async fn mark_run_infos_as_synced(modified_run_info_ids: Vec<RunId>, pool: &
     Ok(())
 }
 
-pub async fn mark_sessions_as_synced(modified_session_ids: Vec<SessionId>, pool: &SqlitePool) -> Result<(), SyncCycleError> {
+async fn mark_sessions_as_synced(modified_session_ids: Vec<SessionId>, pool: &SqlitePool) -> SyncCycleResult<()> {
     let mut query_bldr = QueryBuilder::new("
             UPDATE
                 sessions

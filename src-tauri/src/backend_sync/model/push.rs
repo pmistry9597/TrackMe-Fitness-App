@@ -15,6 +15,7 @@ pub struct PushResponse {
 
 #[derive(Deserialize)]
 pub struct UpsertedIds {
+    pub lift_infos: Vec<ExerciseId>,
     pub run_infos: Vec<RunId>,
     pub sessions: Vec<SessionId>,
 }
