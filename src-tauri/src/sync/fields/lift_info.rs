@@ -44,7 +44,7 @@ impl<'l> SyncOperation for AddLiftInfo<'l> {
         let SessionId(session_id_inner) = self.session_id;
         sqlx::query(
                 "INSERT INTO lift_infos 
-                    (id, lift_type_id, session_id) VALUES(?, ?, ?)"
+                    (id, lift_type_id, session_id, sync_status) VALUES(?, ?, ?, 'pending')"
             )
             .bind(lift_info_id)
             .bind(lift_type_id_inner)

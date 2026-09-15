@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::data::{RunId, SessionId};
+use crate::data::{ExerciseId, LiftTypeId, RunId, SessionId};
 
 // This file should follow the backend's model module for push quite closely
 //  - main differences are in the derive macro -> ie. what is serialized by backend is transmitted and needs to be deserialized here
@@ -27,6 +27,7 @@ pub struct PushRequest {
 
 #[derive(Serialize)]
 pub struct Upserts { // Upserts for each table to make
+    pub lift_infos: Vec<SingleLiftInfoUpsert>,
     pub run_infos: Vec<SingleRunInfoUpsert>,
     pub sessions: Vec<SingleSessionUpsert>,
 }
@@ -59,4 +60,11 @@ pub struct SingleSessionUpsert {
 
     pub run_info_id: Option<RunId>,
     pub is_lift: bool,
+}
+
+#[derive(Serialize)]
+pub struct SingleLiftInfoUpsert {
+    pub id: ExerciseId,
+    pub lift_type_id: LiftTypeId,
+    pub session_id: SessionId,
 }

@@ -105,19 +105,18 @@ impl SyncOperation for DeleteSession {
             .bind(self.session_id.0)
             .execute(syncer.get_sqlx_pool())
             .await?;
-        // TODO: uncomment this when sync_status added for lift entities
-        // sqlx::query(
-        //         "UPDATE
-        //                 lift_infos
-        //             SET
-        //                 sync_status = 'pending_delete'
-        //             WHERE 
-        //                 session_id = $1
-        //             ;"
-        //     )
-        //     .bind(self.session_id.0)
-        //     .execute(syncer.get_sqlx_pool())
-        //     .await?;
+        sqlx::query(
+                "UPDATE
+                        lift_infos
+                    SET
+                        sync_status = 'pending_delete'
+                    WHERE 
+                        session_id = $1
+                    ;"
+            )
+            .bind(self.session_id.0)
+            .execute(syncer.get_sqlx_pool())
+            .await?;
         
         Ok(())
     }

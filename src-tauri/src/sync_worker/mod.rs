@@ -71,3 +71,5 @@ pub enum SyncCycleError {
     SQLxError(String),
     ApiError(ApiError),
 }
+
+pub type SyncCycleResult<T> = Result<T, SyncCycleError>;
