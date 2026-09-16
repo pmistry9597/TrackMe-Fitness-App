@@ -28,6 +28,7 @@ pub struct PushRequest {
 
 #[derive(Serialize)]
 pub struct Upserts { // Upserts for each table to make
+    pub lift_sets: Vec<SingleLiftSetUpsert>,
     pub lift_infos: Vec<SingleLiftInfoUpsert>,
     pub run_infos: Vec<SingleRunInfoUpsert>,
     pub sessions: Vec<SingleSessionUpsert>,
@@ -68,4 +69,12 @@ pub struct SingleLiftInfoUpsert {
     pub id: ExerciseId,
     pub lift_type_id: LiftTypeId,
     pub session_id: SessionId,
+}
+
+#[derive(Serialize)]
+pub struct SingleLiftSetUpsert {
+    pub reps: i32,
+    pub weight: Option<i32>,
+    pub lift_info_id: ExerciseId,
+    pub order_idx: i32,
 }

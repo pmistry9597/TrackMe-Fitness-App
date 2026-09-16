@@ -47,11 +47,11 @@ impl SyncOperation for AddSets {
                 }).collect()
             },
         };
-        let rows_operator = std::iter::repeat("(?, ?, ?, ?)".into())
+        let rows_operator = std::iter::repeat("(?, ?, ?, ?, 'pending')".into())
             .take(entries.len())
             .collect::<Vec<String>>()
             .join(", ");
-        let query_str = format!("INSERT INTO lift_sets (reps, weight, lift_info_id, order_idx) VALUES {}", rows_operator);
+        let query_str = format!("INSERT INTO lift_sets (reps, weight, lift_info_id, order_idx, sync_status) VALUES {}", rows_operator);
 
         let mut query = sqlx::query(&query_str);
         // .bind(lift_info_id)

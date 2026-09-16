@@ -1,6 +1,6 @@
 use sqlx::{SqlitePool};
 
-use crate::{data::{RunId, SessionId}, sync::model::{LiftInfoLocalEntry, RunInfoLocalEntry, SessionLocalEntry}, sync_worker::{SyncCycleError, SyncCycleResult}};
+use crate::{data::{RunId, SessionId}, sync::model::{LiftInfoLocalEntry, LiftSetLocalEntry, RunInfoLocalEntry, SessionLocalEntry}, sync_worker::{SyncCycleError, SyncCycleResult}};
 
 pub async fn pull_pending_sessions(pool: &SqlitePool) -> SyncCycleResult<Vec<SessionLocalEntry>> {
     let sessions: Vec<SessionLocalEntry> = sqlx::query_as( // TODO: perhaps change this to be a SyncOp?
@@ -62,4 +62,16 @@ pub async fn pull_pending_lift_infos(pool: &SqlitePool) -> SyncCycleResult<Vec<L
         .map_err(|err| SyncCycleError::SQLxError(err.to_string()))?;
 
     Ok(lift_infos)
+}
+
+pub async fn pull_pending_lift_sets(pool: &SqlitePool) -> SyncCycleResult<Vec<LiftSetLocalEntry>> {
+    let lift_sets: Vec<LiftSetLocalEntry> = sqlx::query_as(
+            "SELECT * FROM lift_sets
+                WHERE sync_status = 'pending'"
+        )
+        .fetch_all(pool)
+        .await
+        .map_err(|err| SyncCycleError::SQLxError(err.to_string()))?;
+
+    Ok(lift_sets)
 }

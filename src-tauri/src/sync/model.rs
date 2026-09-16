@@ -32,3 +32,11 @@ pub struct LiftInfoLocalEntry {
     pub lift_type_id: LiftTypeId,
     pub session_id: SessionId,
 }
+
+#[derive(Debug, FromRow)]
+pub struct LiftSetLocalEntry {
+    pub reps: i32,
+    pub weight: Option<i32>,
+    pub lift_info_id: ExerciseId,
+    pub order_idx: i32,
+}
