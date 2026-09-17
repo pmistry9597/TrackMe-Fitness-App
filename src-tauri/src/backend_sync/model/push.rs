@@ -15,6 +15,7 @@ pub struct PushResponse {
 
 #[derive(Deserialize)]
 pub struct UpsertedIds {
+    pub lift_sets: Vec<LiftSetByInfoIdOrder>,
     pub lift_infos: Vec<ExerciseId>,
     pub run_infos: Vec<RunId>,
     pub sessions: Vec<SessionId>,
@@ -78,3 +79,5 @@ pub struct SingleLiftSetUpsert {
     pub lift_info_id: ExerciseId,
     pub order_idx: i32,
 }
+
+pub type LiftSetByInfoIdOrder = (ExerciseId, i32);
