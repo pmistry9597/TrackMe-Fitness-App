@@ -4,7 +4,7 @@
 use chrono::{DateTime, Utc};
 use sqlx::prelude::FromRow;
 
-use crate::data::{ExerciseId, LiftTypeId, RunId, SessionId};
+use crate::data::{ExerciseId, LiftSetId, LiftTypeId, RunId, SessionId};
 
 #[derive(Debug, FromRow)]
 pub struct SessionLocalEntry {
@@ -35,6 +35,7 @@ pub struct LiftInfoLocalEntry {
 
 #[derive(Debug, FromRow)]
 pub struct LiftSetLocalEntry {
+    pub id: LiftSetId,
     pub reps: i32,
     pub weight: Option<i32>,
     pub lift_info_id: ExerciseId,

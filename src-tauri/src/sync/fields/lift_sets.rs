@@ -1,7 +1,7 @@
 use derive_builder::Builder;
 use uuid::Uuid;
 
-use crate::{data::{ExerciseId, LiftSets}, sync::{SyncOperation, Syncer, sync_op::SyncError}};
+use crate::{data::{ExerciseId, LiftSetId, LiftSets}, sync::{SyncOperation, Syncer, sync_op::SyncError}};
 
 struct SqlEntryLiftSet {
     reps: i32,
@@ -10,7 +10,7 @@ struct SqlEntryLiftSet {
     // lift_info_id: Uuid,
     order_idx: i32, 
 
-    id: Uuid, // This is only relevant for: - keeping deletions as dirty flag until: - pushed to backend, where ids still matter
+    id: LiftSetId, // This is only relevant for: - keeping deletions as dirty flag until: - pushed to backend, where ids still matter
 }
 
 #[derive(Builder)]
@@ -37,7 +37,7 @@ impl SyncOperation for AddSets {
                         // lift_info_id: lift_info_id,
                         order_idx: (idx + prior_lift_set_len) as i32,
 
-                        id: Uuid::now_v7(),
+                        id: LiftSetId(Uuid::now_v7()),
                     }
                 }).collect()
             },
@@ -49,7 +49,7 @@ impl SyncOperation for AddSets {
                         // lift_info_id: lift_info_id,
                         order_idx: (idx + prior_lift_set_len) as i32,
 
-                        id: Uuid::now_v7(),
+                        id: LiftSetId(Uuid::now_v7()),
                     }
                 }).collect()
             },

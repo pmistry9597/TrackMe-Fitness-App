@@ -3,7 +3,7 @@ use uuid::Uuid;
 use chrono::{ DateTime, TimeDelta, Utc };
 
 use crate::data::{LiftSets};
-#[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug, sqlx::prelude::Type)]
+#[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug, sqlx::prelude::Type, sqlx::prelude::FromRow)]
 #[sqlx(transparent)]
 pub struct ExerciseId(pub Uuid);
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug, sqlx::prelude::Type, sqlx::prelude::FromRow)]
@@ -15,6 +15,11 @@ pub struct LiftTypeId(pub Uuid);
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Serialize, Deserialize, Debug, sqlx::prelude::Type, sqlx::prelude::FromRow)]
 #[sqlx(transparent)]
 pub struct SessionId(pub Uuid);
+
+// Only relevant for sql syncing purposes
+#[derive(Debug, Serialize, Deserialize, sqlx::prelude::Type, sqlx::prelude::FromRow)]
+#[sqlx(transparent)]
+pub struct LiftSetId(pub Uuid);
 
 #[derive(Debug, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]

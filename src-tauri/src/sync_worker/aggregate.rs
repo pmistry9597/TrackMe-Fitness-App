@@ -38,6 +38,7 @@ pub async fn aggregate_pending_into_request(pool: &Pool<Sqlite>) -> Result<Optio
         upserts: Upserts {
             lift_sets: pending_lift_sets.into_iter()
                 .map(|set| SingleLiftSetUpsert {
+                    id: set.id,
                     reps: set.reps,
                     weight: set.weight,
                     lift_info_id: set.lift_info_id,
