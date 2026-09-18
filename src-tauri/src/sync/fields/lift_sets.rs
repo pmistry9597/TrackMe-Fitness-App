@@ -1,4 +1,5 @@
 use derive_builder::Builder;
+use uuid::Uuid;
 
 use crate::{data::{ExerciseId, LiftSets}, sync::{SyncOperation, Syncer, sync_op::SyncError}};
 
@@ -8,6 +9,8 @@ struct SqlEntryLiftSet {
 
     // lift_info_id: Uuid,
     order_idx: i32, 
+
+    id: Uuid, // This is only relevant for: - keeping deletions as dirty flag until: - pushed to backend, where ids still matter
 }
 
 #[derive(Builder)]
@@ -33,6 +36,8 @@ impl SyncOperation for AddSets {
                         weight: None,
                         // lift_info_id: lift_info_id,
                         order_idx: (idx + prior_lift_set_len) as i32,
+
+                        id: Uuid::now_v7(),
                     }
                 }).collect()
             },
@@ -43,20 +48,23 @@ impl SyncOperation for AddSets {
                         weight: Some(set.weight_lb),
                         // lift_info_id: lift_info_id,
                         order_idx: (idx + prior_lift_set_len) as i32,
+
+                        id: Uuid::now_v7(),
                     }
                 }).collect()
             },
         };
-        let rows_operator = std::iter::repeat("(?, ?, ?, ?, 'pending')".into())
+        let rows_operator = std::iter::repeat("(?, ?, ?, ?, ?, 'pending')".into())
             .take(entries.len())
             .collect::<Vec<String>>()
             .join(", ");
-        let query_str = format!("INSERT INTO lift_sets (reps, weight, lift_info_id, order_idx, sync_status) VALUES {}", rows_operator);
+        let query_str = format!("INSERT INTO lift_sets (id, reps, weight, lift_info_id, order_idx, sync_status) VALUES {}", rows_operator);
 
         let mut query = sqlx::query(&query_str);
         // .bind(lift_info_id)
         for single_entry in entries {
             query = query
+                .bind(single_entry.id)
                 .bind(single_entry.reps)
                 .bind(single_entry.weight)
                 .bind(self.lift_info_id.0)
@@ -82,7 +90,15 @@ impl SyncOperation for DeleteSets {
 
     async fn execute_local(&self, syncer: &Syncer) -> Result<(), SyncError> {
         sqlx::query(
-                "DELETE FROM lift_sets WHERE lift_info_id = ?"
+                // "DELETE FROM lift_sets WHERE lift_info_id = ?"
+                "
+                UPDATE
+                    lift_sets
+                SET
+                    sync_status = 'pending_delete'
+                WHERE
+                    lift_info_id = $1
+                "
             )
             .bind(self.lift_info_id.0)
             .execute(syncer.get_sqlx_pool())

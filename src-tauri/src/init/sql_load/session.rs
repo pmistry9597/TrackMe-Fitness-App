@@ -76,7 +76,10 @@ async fn load_lift_infos(lift_types: &LiftTypeMap, lift_sessions: &Vec<SessionId
         let query_str = format!("SELECT
                 *
             FROM lift_infos
-            WHERE session_id IN ({})",
+            WHERE 
+                session_id IN ({})
+                AND sync_status != 'pending_delete'
+            ",
             question_operator_str,
         );
 
@@ -116,7 +119,9 @@ async fn load_lift_infos(lift_types: &LiftTypeMap, lift_sessions: &Vec<SessionId
             SELECT
                 *
             FROM lift_sets
-            WHERE lift_info_id IN ({})
+            WHERE 
+                lift_info_id IN ({})
+                AND sync_status != 'pending_delete' 
             ORDER BY lift_info_id, order_idx",
             question_operator_str,
         );
