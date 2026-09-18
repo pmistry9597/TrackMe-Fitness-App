@@ -37,6 +37,8 @@ pub struct Upserts { // Upserts for each table to make
 
 #[derive(Serialize, Deserialize)]
 pub struct DeleteIds { // Upserts for each table to make
+    pub lift_sets: Vec<LiftSetId>,
+    pub lift_infos: Vec<ExerciseId>,
     pub run_infos: Vec<RunId>,
     pub sessions: Vec<SessionId>,
 }

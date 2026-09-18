@@ -1,6 +1,6 @@
 use sqlx::{Pool, Sqlite};
 
-use crate::{backend_sync::model::push::{DeleteIds, PushRequest, SingleLiftInfoUpsert, SingleLiftSetUpsert, SingleRunInfoUpsert, SingleSessionUpsert, Upserts}, sync_worker::{SyncCycleError, sqlite::{pull_delete_pending_run_infos, pull_delete_pending_sessions, pull_pending_lift_infos, pull_pending_lift_sets, pull_pending_run_infos, pull_pending_sessions}}};
+use crate::{backend_sync::model::push::{DeleteIds, PushRequest, SingleLiftInfoUpsert, SingleLiftSetUpsert, SingleRunInfoUpsert, SingleSessionUpsert, Upserts}, sync_worker::{SyncCycleError, sqlite::{pull_delete_pending_lift_infos, pull_delete_pending_lift_sets, pull_delete_pending_run_infos, pull_delete_pending_sessions, pull_pending_lift_infos, pull_pending_lift_sets, pull_pending_run_infos, pull_pending_sessions}}};
 
 
 pub async fn aggregate_pending_into_request(pool: &Pool<Sqlite>) -> Result<Option<PushRequest>, SyncCycleError> {
@@ -9,11 +9,13 @@ pub async fn aggregate_pending_into_request(pool: &Pool<Sqlite>) -> Result<Optio
     let pending_lift_infos = pull_pending_lift_infos(pool).await?;
     let pending_lift_sets = pull_pending_lift_sets(pool).await?;
 
+    let pending_delete_lift_info_ids = pull_delete_pending_lift_infos(pool).await?;
+    let pending_delete_lift_set_ids = pull_delete_pending_lift_sets(pool).await?;
     let pending_delete_run_info_ids = pull_delete_pending_run_infos(pool).await?;
     let pending_delete_session_ids = pull_delete_pending_sessions(pool).await?;
     // TODO: lift infos and sets deletion
 
-    let total_deleted = pending_delete_run_info_ids.len() + pending_delete_session_ids.len();
+    let total_deleted = pending_delete_lift_set_ids.len() + pending_delete_lift_info_ids.len() + pending_delete_run_info_ids.len() + pending_delete_session_ids.len();
     let total_updated = pending_lift_sets.len() + pending_lift_infos.len() + pending_run_infos.len() + pending_sessions.len();
     let total_modified = total_deleted + total_updated;
     
@@ -28,7 +30,9 @@ pub async fn aggregate_pending_into_request(pool: &Pool<Sqlite>) -> Result<Optio
         pending_run_infos.len(),
         pending_sessions.len(),
     );
-    log::info!("Total entity count pending delete: {total_deleted}, run info count: {}, session info count: {}", 
+    log::info!("Total entity count pending delete: {total_deleted}, lift_sets count: {}, lift_info count: {}, run info count: {}, session info count: {}", 
+        pending_delete_lift_set_ids.len(),
+        pending_delete_lift_info_ids.len(),
         pending_delete_run_info_ids.len(),
         pending_delete_session_ids.len(),
     );
@@ -70,6 +74,8 @@ pub async fn aggregate_pending_into_request(pool: &Pool<Sqlite>) -> Result<Optio
                 .collect(),
         },
         delete_ids: DeleteIds {
+            lift_sets: pending_delete_lift_set_ids,
+            lift_infos: pending_delete_lift_info_ids,
             run_infos: pending_delete_run_info_ids,
             sessions: pending_delete_session_ids,
         },

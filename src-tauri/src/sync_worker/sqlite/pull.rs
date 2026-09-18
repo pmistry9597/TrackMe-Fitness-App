@@ -1,6 +1,6 @@
 use sqlx::{SqlitePool};
 
-use crate::{data::{RunId, SessionId}, sync::model::{LiftInfoLocalEntry, LiftSetLocalEntry, RunInfoLocalEntry, SessionLocalEntry}, sync_worker::{SyncCycleError, SyncCycleResult}};
+use crate::{data::{ExerciseId, LiftSetId, RunId, SessionId}, sync::model::{LiftInfoLocalEntry, LiftSetLocalEntry, RunInfoLocalEntry, SessionLocalEntry}, sync_worker::{SyncCycleError, SyncCycleResult}};
 
 pub async fn pull_pending_sessions(pool: &SqlitePool) -> SyncCycleResult<Vec<SessionLocalEntry>> {
     let sessions: Vec<SessionLocalEntry> = sqlx::query_as( // TODO: perhaps change this to be a SyncOp?
@@ -74,4 +74,28 @@ pub async fn pull_pending_lift_sets(pool: &SqlitePool) -> SyncCycleResult<Vec<Li
         .map_err(|err| SyncCycleError::SQLxError(err.to_string()))?;
 
     Ok(lift_sets)
+}
+
+pub async fn pull_delete_pending_lift_infos(pool: &SqlitePool) -> SyncCycleResult<Vec<ExerciseId>> {
+    let lift_info_ids: Vec<ExerciseId> = sqlx::query_as(
+            "SELECT id FROM lift_infos
+                WHERE sync_status = 'pending_delete'"
+        )
+        .fetch_all(pool)
+        .await
+        .map_err(|err| SyncCycleError::SQLxError(err.to_string()))?;
+
+    Ok(lift_info_ids)
+}
+
+pub async fn pull_delete_pending_lift_sets(pool: &SqlitePool) -> SyncCycleResult<Vec<LiftSetId>> {
+    let lift_set_ids: Vec<LiftSetId> = sqlx::query_as(
+            "SELECT id FROM lift_sets
+                WHERE sync_status = 'pending_delete'"
+        )
+        .fetch_all(pool)
+        .await
+        .map_err(|err| SyncCycleError::SQLxError(err.to_string()))?;
+
+    Ok(lift_set_ids)
 }
