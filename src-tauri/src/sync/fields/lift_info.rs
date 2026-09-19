@@ -19,6 +19,18 @@ impl SyncOperation for RemoveLiftInfo {
     async fn execute_local(&self, syncer: &Syncer) -> Result<(), SyncError> {
         let ExerciseId(exercise_id_inner) = self.exercise_id;
         // sqlx::query("DELETE FROM lift_infos WHERE id = $1")
+
+        sqlx::query("
+            DELETE FROM
+                lift_infos
+            WHERE
+                id = $1
+                AND sync_status = 'pending'
+        ")
+            .bind(&exercise_id_inner)
+            .execute(syncer.get_sqlx_pool())
+            .await?;
+
         sqlx::query("
             UPDATE
                 lift_infos
@@ -26,6 +38,19 @@ impl SyncOperation for RemoveLiftInfo {
                 sync_status = 'pending_delete'
             WHERE
                 id = $1
+                AND sync_status = 'synced'
+        ")
+            .bind(&exercise_id_inner)
+            .execute(syncer.get_sqlx_pool())
+            .await?;
+
+        // Delete associated lift sets that are pending
+        sqlx::query("
+            DELETE FROM
+                lift_sets
+            WHERE
+                lift_info_id = $1
+                AND sync_status = 'pending'
         ")
             .bind(&exercise_id_inner)
             .execute(syncer.get_sqlx_pool())
