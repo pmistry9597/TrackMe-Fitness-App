@@ -31,19 +31,6 @@ impl SyncOperation for RemoveLiftInfo {
             .execute(syncer.get_sqlx_pool())
             .await?;
 
-        sqlx::query("
-            UPDATE
-                lift_infos
-            SET
-                sync_status = 'pending_delete'
-            WHERE
-                id = $1
-                AND sync_status = 'synced'
-        ")
-            .bind(&exercise_id_inner)
-            .execute(syncer.get_sqlx_pool())
-            .await?;
-
         // Delete associated lift sets that are pending
         sqlx::query("
             DELETE FROM
@@ -51,6 +38,18 @@ impl SyncOperation for RemoveLiftInfo {
             WHERE
                 lift_info_id = $1
                 AND sync_status = 'pending'
+        ")
+            .bind(&exercise_id_inner)
+            .execute(syncer.get_sqlx_pool())
+            .await?;
+
+        sqlx::query("
+            UPDATE
+                lift_infos
+            SET
+                sync_status = 'pending_delete'
+            WHERE
+                id = $1
         ")
             .bind(&exercise_id_inner)
             .execute(syncer.get_sqlx_pool())

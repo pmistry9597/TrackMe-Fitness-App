@@ -54,6 +54,11 @@ impl SyncOperation for AddSets {
                 }).collect()
             },
         };
+
+        if entries.is_empty() {
+            return Ok(())
+        }
+
         let rows_operator = std::iter::repeat("(?, ?, ?, ?, ?, 'pending')".into())
             .take(entries.len())
             .collect::<Vec<String>>()
@@ -90,15 +95,26 @@ impl SyncOperation for DeleteSets {
 
     async fn execute_local(&self, syncer: &Syncer) -> Result<(), SyncError> {
         sqlx::query(
-                // "DELETE FROM lift_sets WHERE lift_info_id = ?"
-                "
+                r#"
+                DELETE FROM lift_sets
+                WHERE
+                    lift_info_id = $1
+                    AND sync_status = 'pending'
+                "#
+            )
+            .bind(self.lift_info_id.0)
+            .execute(syncer.get_sqlx_pool())
+            .await?;
+
+        sqlx::query(
+                r#"
                 UPDATE
                     lift_sets
                 SET
                     sync_status = 'pending_delete'
                 WHERE
                     lift_info_id = $1
-                "
+                "#
             )
             .bind(self.lift_info_id.0)
             .execute(syncer.get_sqlx_pool())
