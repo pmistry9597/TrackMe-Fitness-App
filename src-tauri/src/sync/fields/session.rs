@@ -74,6 +74,53 @@ impl SyncOperation for DeleteSession {
     }
 
     async fn execute_local(&self, syncer: &Syncer) -> Result<(), SyncError> {
+        // Delete lift_infos's associated lift sets that are pending
+        sqlx::query("
+            DELETE FROM
+                lift_sets
+            WHERE
+                lift_info_id = (SELECT id
+                                FROM lift_infos WHERE session_id = $1)
+                AND sync_status = 'pending'
+        ")
+            .bind(self.session_id.0)
+            .execute(syncer.get_sqlx_pool())
+            .await?;
+
+        sqlx::query("
+            DELETE FROM
+                lift_infos
+            WHERE
+                session_id = $1
+                AND sync_status = 'pending'
+        ")
+            .bind(self.session_id.0)
+            .execute(syncer.get_sqlx_pool())
+            .await?;
+
+        sqlx::query("
+            DELETE FROM
+                run_infos
+            WHERE
+                id = (SELECT run_info_id
+                        FROM sessions)
+                AND sync_status = 'pending'
+        ")
+            .bind(self.session_id.0)
+            .execute(syncer.get_sqlx_pool())
+            .await?;
+
+        sqlx::query("
+            DELETE FROM
+                sessions
+            WHERE
+                id = $1
+                AND sync_status = 'pending'
+        ")
+            .bind(self.session_id.0)
+            .execute(syncer.get_sqlx_pool())
+            .await?;
+
         // sqlx::query("DELETE FROM sessions WHERE id = $1")
         sqlx::query(
                 "UPDATE
@@ -114,19 +161,6 @@ impl SyncOperation for DeleteSession {
                         session_id = $1
                     ;"
             )
-            .bind(self.session_id.0)
-            .execute(syncer.get_sqlx_pool())
-            .await?;
-
-        // Delete lift_infos's associated lift sets that are pending
-        sqlx::query("
-            DELETE FROM
-                lift_sets
-            WHERE
-                lift_info_id = (SELECT id
-                                FROM lift_infos WHERE session_id = $1)
-                AND sync_status = 'pending'
-        ")
             .bind(self.session_id.0)
             .execute(syncer.get_sqlx_pool())
             .await?;
