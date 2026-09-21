@@ -1,6 +1,6 @@
 use sqlx::{SqlitePool};
 
-use crate::{data::{ExerciseId, LiftSetId, RunId, SessionId}, sync::model::{LiftInfoLocalEntry, LiftSetLocalEntry, RunInfoLocalEntry, SessionLocalEntry}, sync_worker::{SyncCycleError, SyncCycleResult}};
+use crate::{data::{ExerciseId, LiftSetId, RunId, SessionId}, sync::model::{LiftInfoLocalEntry, LiftSetLocalEntry, RunInfoLocalEntry, SessionLocalEntry}, sync_worker::error::{SyncCycleError, SyncCycleResult}};
 
 pub async fn pull_pending_sessions(pool: &SqlitePool) -> SyncCycleResult<Vec<SessionLocalEntry>> {
     let sessions: Vec<SessionLocalEntry> = sqlx::query_as( // TODO: perhaps change this to be a SyncOp?

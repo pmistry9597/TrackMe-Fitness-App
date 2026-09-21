@@ -1,6 +1,6 @@
 use sqlx::{Pool, QueryBuilder, Sqlite, SqlitePool};
 
-use crate::{backend_sync::model::push::UpsertedIds, data::{ExerciseId, LiftSetId, RunId, SessionId}, sync_worker::{SyncCycleError, SyncCycleResult}};
+use crate::{backend_sync::model::push::UpsertedIds, data::{ExerciseId, LiftSetId, RunId, SessionId}, sync_worker::error::{SyncCycleError, SyncCycleResult}};
 
 pub async fn mark_synced_items(upserted_ids: UpsertedIds, pool: &Pool<Sqlite>) -> SyncCycleResult<()> {
     mark_lift_sets_as_synced(upserted_ids.lift_sets, &pool).await?;

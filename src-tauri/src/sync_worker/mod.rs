@@ -3,11 +3,12 @@ use std::{sync::Mutex, time};
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::{error::ApiError, model::push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, sqlite::{mark_synced_items, remove_pending_deleted}, track::track_anomalies}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::{ model::push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, sqlite::{mark_synced_items, remove_pending_deleted}, track::track_anomalies}};
 
 mod sqlite;
 mod aggregate;
 mod track;
+mod error;
 
 pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedState>) {
     while *loaded_rx.borrow() != LoadedState::Ready {
@@ -61,25 +62,3 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
 
     Ok(())
 }
-
-#[derive(Debug)]
-pub enum SyncCycleError {
-    SQLxError(String),
-    ApiError(ApiError),
-}
-
-impl SyncCycleError {
-    fn log(self: Self) {
-        let log_msg = match self {
-            Self::ApiError(err) => {
-                format!("Api Error during sync cycle: {:?}", err)
-            },
-            Self::SQLxError(err_msg) => {
-                format!("SQLx Error during sync cycle: {err_msg}")
-            },
-        };
-        log::error!("{log_msg}");
-    }
-}
-
-pub type SyncCycleResult<T> = Result<T, SyncCycleError>;
