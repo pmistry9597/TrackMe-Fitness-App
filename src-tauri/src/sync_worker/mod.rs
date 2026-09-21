@@ -25,7 +25,7 @@ pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedSta
 
         // run_sync_cycle(&app_handle).await;
         if let Err(err) = run_sync_cycle(&app_handle).await {
-            log::error!("Error during sync cycle: {:?}", err);
+            err.log();
         }     
     }
 }
@@ -59,8 +59,6 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
     mark_synced_items(upserted_ids, &pool).await?;
     remove_pending_deleted(deleted_ids, &pool).await?;
 
-    // TODO: mark all successful ids in response as sync_status = 'synced' in sqlite
-
     Ok(())
 }
 
@@ -68,6 +66,20 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
 pub enum SyncCycleError {
     SQLxError(String),
     ApiError(ApiError),
+}
+
+impl SyncCycleError {
+    fn log(self: Self) {
+        let log_msg = match self {
+            Self::ApiError(err) => {
+                format!("Api Error during sync cycle: {:?}", err)
+            },
+            Self::SQLxError(err_msg) => {
+                format!("SQLx Error during sync cycle: {err_msg}")
+            },
+        };
+        log::error!("{log_msg}");
+    }
 }
 
 pub type SyncCycleResult<T> = Result<T, SyncCycleError>;

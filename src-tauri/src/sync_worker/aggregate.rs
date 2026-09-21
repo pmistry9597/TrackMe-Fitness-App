@@ -13,7 +13,6 @@ pub async fn aggregate_pending_into_request(pool: &Pool<Sqlite>) -> Result<Optio
     let pending_delete_lift_set_ids = pull_delete_pending_lift_sets(pool).await?;
     let pending_delete_run_info_ids = pull_delete_pending_run_infos(pool).await?;
     let pending_delete_session_ids = pull_delete_pending_sessions(pool).await?;
-    // TODO: lift infos and sets deletion
 
     let total_deleted = pending_delete_lift_set_ids.len() + pending_delete_lift_info_ids.len() + pending_delete_run_info_ids.len() + pending_delete_session_ids.len();
     let total_updated = pending_lift_sets.len() + pending_lift_infos.len() + pending_run_infos.len() + pending_sessions.len();
