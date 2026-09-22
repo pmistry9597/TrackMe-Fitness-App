@@ -4,6 +4,7 @@ use crate::backend_sync::error::ApiError;
 pub enum SyncCycleError {
     SQLxError(String),
     ApiError(ApiError),
+    HashError(String),
 }
 
 impl SyncCycleError {
@@ -14,6 +15,9 @@ impl SyncCycleError {
             },
             Self::SQLxError(err_msg) => {
                 format!("SQLx Error during sync cycle: {err_msg}")
+            },
+            Self::HashError(err_msg) => {
+                format!("Hash Error during sync cycle: {err_msg}")
             },
         };
         log::error!("{log_msg}");

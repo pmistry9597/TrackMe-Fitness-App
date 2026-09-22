@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use sqlx::prelude::FromRow;
 
 use crate::data::{ExerciseId, LiftSetId, LiftTypeId, RunId, SessionId};
 
@@ -55,8 +56,8 @@ pub struct SingleRunInfoUpsert {
     pub distance: Option<f64>,
 }
 
-#[derive(Serialize)]
-pub struct SingleSessionUpsert {
+#[derive(Serialize, FromRow)]
+pub struct SessionRow {
     pub id: SessionId,
     pub notes: String,
 
@@ -66,6 +67,7 @@ pub struct SingleSessionUpsert {
     pub run_info_id: Option<RunId>,
     pub is_lift: bool,
 }
+pub type SingleSessionUpsert = SessionRow;
 
 #[derive(Serialize)]
 pub struct SingleLiftInfoUpsert {

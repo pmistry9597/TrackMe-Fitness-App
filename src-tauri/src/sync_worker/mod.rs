@@ -3,12 +3,13 @@ use std::{sync::Mutex, time};
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::{ model::push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, sqlite::{mark_synced_items, remove_pending_deleted}, track::track_anomalies}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::model::push::PushResponse, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, hash::perform_checksum_ops, sqlite::{mark_synced_items, remove_pending_deleted}, track::track_anomalies}};
 
 mod sqlite;
 mod aggregate;
 mod track;
 mod error;
+mod hash;
 
 pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedState>) {
     while *loaded_rx.borrow() != LoadedState::Ready {
@@ -59,6 +60,8 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
 
     mark_synced_items(upserted_ids, &pool).await?;
     remove_pending_deleted(deleted_ids, &pool).await?;
+
+    perform_checksum_ops(&pool).await?;
 
     Ok(())
 }
