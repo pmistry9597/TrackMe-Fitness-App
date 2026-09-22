@@ -1,9 +1,9 @@
 use futures::TryStreamExt;
 use sqlx::{Pool, Sqlite};
 
-use crate::{backend_sync::model::push::SessionRow, sync_worker::error::{SyncCycleError, SyncCycleResult}};
+use crate::{backend_sync::model::push::SessionRow, sync_worker::{error::{SyncCycleError}, hash::ResultType}};
 
-pub async fn session_table_hash(pool: &Pool<Sqlite>) -> SyncCycleResult<String> {
+pub async fn session_table_hash(pool: &Pool<Sqlite>) -> ResultType<String> {
     let rows = sqlx::query_as::<_, SessionRow>(
         "SELECT * FROM sessions"
     )

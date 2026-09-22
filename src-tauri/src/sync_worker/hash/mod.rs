@@ -4,7 +4,10 @@ use crate::sync_worker::{error::SyncCycleResult, hash::session::session_table_ha
 
 mod session;
 
-pub async fn perform_checksum_ops(pool: &Pool<Sqlite>) -> SyncCycleResult<()>{
+// This is so transferring this code to client is not cumbersome as error type is different;
+type ResultType<T> = SyncCycleResult<T>;
+
+pub async fn perform_checksum_ops(pool: &Pool<Sqlite>) -> ResultType<()>{
     let hash = session_table_hash(pool).await ?;
 
     // TODO: either return hashes or compare them with server response
