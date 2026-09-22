@@ -37,4 +37,14 @@ async fn track_inconsistencies(push_request: &PushRequest, push_response: &PushR
         request_upserts.sessions.len(), 
         response_upserted.sessions.len(),
     "sessions",);
+
+    compare_upsert_count_sent_vs_succeeded(
+        request_upserts.lift_infos.len(), 
+        response_upserted.lift_infos.len(),
+    "lift_infos",);
+
+    compare_upsert_count_sent_vs_succeeded(
+        request_upserts.lift_sets.len(), 
+        response_upserted.lift_sets.len(),
+    "lift_sets",);
 }
