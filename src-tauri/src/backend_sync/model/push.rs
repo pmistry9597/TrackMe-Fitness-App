@@ -50,11 +50,12 @@ pub struct FailedIds {
     pub sessions: Vec<SessionId>,
 }
 
-#[derive(Serialize)]
-pub struct SingleRunInfoUpsert {
+#[derive(Serialize, FromRow)]
+pub struct RunInfoRow {
     pub id: RunId,
     pub distance: Option<f64>,
 }
+pub type SingleRunInfoUpsert = RunInfoRow;
 
 #[derive(Serialize, FromRow)]
 pub struct SessionRow {
