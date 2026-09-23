@@ -70,20 +70,24 @@ pub struct SessionRow {
 }
 pub type SingleSessionUpsert = SessionRow;
 
-#[derive(Serialize)]
-pub struct SingleLiftInfoUpsert {
+#[derive(Serialize, FromRow)]
+pub struct LiftInfoRow {
     pub id: ExerciseId,
     pub lift_type_id: LiftTypeId,
     pub session_id: SessionId,
 }
 
-#[derive(Serialize)]
-pub struct SingleLiftSetUpsert {
+pub type SingleLiftInfoUpsert = LiftInfoRow;
+
+#[derive(Serialize, FromRow)]
+pub struct LiftSetRow {
     pub id: LiftSetId,
     pub reps: i32,
     pub weight: Option<i32>,
     pub lift_info_id: ExerciseId,
     pub order_idx: i32,
 }
+
+pub type SingleLiftSetUpsert = LiftSetRow;
 
 // pub type LiftSetByInfoIdOrder = (ExerciseId, i32);
