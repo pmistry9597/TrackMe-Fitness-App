@@ -9,7 +9,7 @@ mod sqlite;
 mod aggregate;
 mod track;
 mod error;
-mod hash;
+pub mod hash;
 
 pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedState>) {
     while *loaded_rx.borrow() != LoadedState::Ready {
@@ -55,7 +55,8 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
     let PushResponse {
             upserted_ids,
             deleted_ids,
-            ..
+            failed_ids,
+            checksum: backend_checksum,
         } = push_response;
 
     mark_synced_items(upserted_ids, &pool).await?;

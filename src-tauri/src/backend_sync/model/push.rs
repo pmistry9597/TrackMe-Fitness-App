@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::prelude::FromRow;
 
-use crate::data::{ExerciseId, LiftSetId, LiftTypeId, RunId, SessionId};
+use crate::{data::{ExerciseId, LiftSetId, LiftTypeId, RunId, SessionId}, sync_worker::hash::CheckSum};
 
 // This file should follow the backend's model module for push quite closely
 //  - main differences are in the derive macro -> ie. what is serialized by backend is transmitted and needs to be deserialized here
@@ -12,6 +12,8 @@ pub struct PushResponse {
     pub upserted_ids: UpsertedIds,
     pub deleted_ids: DeleteIds,
     pub failed_ids: FailedIds,
+
+    pub checksum: CheckSum,
 }
 
 #[derive(Deserialize)]

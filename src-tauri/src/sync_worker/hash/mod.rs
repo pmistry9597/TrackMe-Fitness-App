@@ -1,3 +1,4 @@
+use serde::Deserialize;
 use sqlx::{Pool, Sqlite};
 
 use crate::sync_worker::{error::SyncCycleResult, hash::for_table::{lift_infos_hash, lift_sets_hash, run_infos_hash, session_hash}};
@@ -8,7 +9,7 @@ mod common;
 // This is so transferring this code to client is not cumbersome as error type is different;
 type ResultType<T> = SyncCycleResult<T>;
 
-#[derive()]
+#[derive(Deserialize)]
 pub struct CheckSum {
     sessions: String,
     run_infos: String,
