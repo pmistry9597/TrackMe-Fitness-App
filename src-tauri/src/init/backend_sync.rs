@@ -21,9 +21,6 @@ impl From<sqlx::Error> for BackendSyncError {
 pub async fn init_backend_sync(pool: &SqlitePool, app_data: State<'_, Mutex<AppData>>) -> Result<(), BackendSyncError> {
     log::info!("Creating backend client");
     let client = ApiClient::new("http://localhost:6000");
-
-
-    // ---------- Changing order st. tables are checked first before retrieving from server
     
     let table_state = check_existing_tables(&pool).await?;
 
@@ -39,25 +36,6 @@ pub async fn init_backend_sync(pool: &SqlitePool, app_data: State<'_, Mutex<AppD
             log::warn!("Retrieval from backend failed: {:?}", response_result);
         }
     }
-
-    // -------------------
-
-
-    // log::info!("Retrieving all lift types");
-    // let response_result = client.get_all_lifting_types()
-    //     .await;
-    //     // .map_err(|e| BackendSyncError::ApiError(e))?;
-    
-    // if let Ok(response) = response_result {
-    //     let table_state = check_existing_tables(&pool).await?;
-
-    //     // We replace everything if local sqlite appears to miss any tables
-    //     if let TableState::IncompleteSoReplace(existing) = table_state {
-    //         replace_local_data(existing, pool, response).await?;
-    //     }
-    // } else {
-    //     log::warn!("Retrieval from backend failed: {:?}", response_result);
-    // }
 
     let data = app_data.lock().unwrap();
     data.api_client.set(client)
