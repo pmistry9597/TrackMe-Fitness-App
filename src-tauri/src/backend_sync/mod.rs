@@ -2,8 +2,9 @@ pub mod model;
 pub mod error;
 
 use reqwest::{Client, Response};
+use serde::Deserialize;
 
-use crate::backend_sync::{error::{ApiError, ApiResult}, model::{lifting_types::LiftingTypesResponse, push::{PushRequest, PushResponse}}};
+use crate::backend_sync::{error::{ApiError, ApiResult}, model::{lifting_types::LiftingTypesResponse, pull::{PullRequest, PullResponse}, push::{PushRequest, PushResponse}}};
 
 #[derive(Debug, Clone)]
 pub struct ApiClient {
@@ -40,13 +41,31 @@ impl ApiClient {
             .post(url)
             .json(push_request)
             .send()
-            .await?;
+            .await ?;
 
+        Self::response_err_handle(resp).await
+    }
+
+    pub async fn pull(&self, pull_request: &PullRequest) -> ApiResult<PullResponse> {
+        let url = format!("{}/api/v1/pull", self.base_url);
+        let resp = self.http
+            .post(url)
+            .json(pull_request)
+            .send()
+            .await ?;
+        
+        Self::response_err_handle(resp).await
+    }
+
+    async fn response_err_handle<O>(resp: Response) -> ApiResult<O> 
+    where 
+        for<'a> O : Deserialize<'a>,
+    {
         if !resp.status().is_success() {
             return Self::create_api_http_err(resp).await;
         }
         
-        Ok(resp.json::<PushResponse>().await?)
+        Ok(resp.json::<O>().await?)
     }
 
     async fn create_api_http_err<T>(resp: Response) -> ApiResult<T> {
