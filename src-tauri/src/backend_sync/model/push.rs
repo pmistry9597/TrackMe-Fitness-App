@@ -52,14 +52,14 @@ pub struct FailedIds {
     pub sessions: Vec<SessionId>,
 }
 
-#[derive(Deserialize, Serialize, FromRow)]
+#[derive(Debug, Deserialize, Serialize, FromRow)]
 pub struct RunInfoRow {
     pub id: RunId,
     pub distance: Option<f64>,
 }
 pub type SingleRunInfoUpsert = RunInfoRow;
 
-#[derive(Deserialize, Serialize, FromRow)]
+#[derive(Debug, Deserialize, Serialize, FromRow)]
 pub struct SessionRow {
     pub id: SessionId,
     pub notes: String,
@@ -72,7 +72,7 @@ pub struct SessionRow {
 }
 pub type SingleSessionUpsert = SessionRow;
 
-#[derive(Deserialize, Serialize, FromRow)]
+#[derive(Debug, Deserialize, Serialize, FromRow)]
 pub struct LiftInfoRow {
     pub id: ExerciseId,
     pub lift_type_id: LiftTypeId,
@@ -81,7 +81,7 @@ pub struct LiftInfoRow {
 
 pub type SingleLiftInfoUpsert = LiftInfoRow;
 
-#[derive(Deserialize, Serialize, FromRow)]
+#[derive(Debug, Deserialize, Serialize, FromRow)]
 pub struct LiftSetRow {
     pub id: LiftSetId,
     pub reps: i32,

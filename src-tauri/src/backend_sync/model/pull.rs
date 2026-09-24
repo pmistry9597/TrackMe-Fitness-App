@@ -7,7 +7,7 @@ pub struct PullRequest {
     pub table_names: Vec<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 pub struct PullResponse {
     pub sessions: Option<Vec<SessionRow>>,
     pub run_infos: Option<Vec<RunInfoRow>>,

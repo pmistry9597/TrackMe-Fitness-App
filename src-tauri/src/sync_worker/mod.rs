@@ -3,7 +3,7 @@ use std::{sync::Mutex, time};
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::model::push::PushResponse, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, hash::perform_checksum_ops, sqlite::{mark_synced_items, remove_pending_deleted}, track::track_anomalies}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::model::{pull::PullRequest, push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, hash::perform_checksum_ops, sqlite::{mark_synced_items, remove_pending_deleted}, track::track_anomalies}};
 
 mod sqlite;
 mod aggregate;
@@ -61,8 +61,60 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
 
     mark_synced_items(upserted_ids, &pool).await?;
     remove_pending_deleted(deleted_ids, &pool).await?;
+    
+    // -------------- Checksum + pulling code
+    // Perform checksum comparsion and later - pull tables from backend that mismatch
+    let checksum = perform_checksum_ops(&pool).await?;
 
-    perform_checksum_ops(&pool).await?;
+    fn check_table_checksum(local: &str, backend: &str, table_name: &str) -> bool {
+        let result = local == backend;
+        if result {
+            log::info!("Checksum on {table_name} match: {} {}", local, backend);
+        } else {
+            log::info!("Checksum on {table_name} do NOT match: {} {}", local, backend);
+        }
+        result
+    }
+
+    let sessions_mismatches = !check_table_checksum(&checksum.sessions, &backend_checksum.sessions, "sessions");
+    let run_infos_mismatches = !check_table_checksum(&checksum.run_infos, &backend_checksum.run_infos, "run_infos");
+    let lift_infos_mismatches = !check_table_checksum(&checksum.lift_infos, &backend_checksum.lift_infos, "lift_infos");
+    let lift_sets_mismatches = !check_table_checksum(&checksum.lift_sets, &backend_checksum.lift_sets, "lift_sets");
+
+    let tables_requiring_resync: Vec<_> = [
+            sessions_mismatches.then(|| "sessions"),
+            run_infos_mismatches.then(|| "run_infos"),
+            lift_infos_mismatches.then(|| "lift_infos"),
+            lift_sets_mismatches.then(|| "lift_sets"),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
+        ;
+
+    let requires_resync = !tables_requiring_resync.is_empty();
+    
+    if requires_resync {
+        let pull_request = PullRequest {
+        table_names: tables_requiring_resync.into_iter()
+            .map(|s| s.to_string())
+            .collect(),
+        };
+
+        let pull_response = api_client.pull(&pull_request)
+            .await
+            .map_err(|err| SyncCycleError::ApiError(err))?;
+
+        log::error!("PULL RESPONSE AHHHH {:?}", pull_response);
+    } else {
+        log::error!("No resync required");
+    }
+
+    // Match bools required for above results:
+    // - need to aggregate table_names for pull_request
+    // - need to make right calls to call replaces on SQL 
+    //      ==> cannot solely rely on response because we need to flag inconsistency from server
+    // -------------- Checksum + pulling code
 
     Ok(())
 }

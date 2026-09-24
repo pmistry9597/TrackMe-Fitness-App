@@ -11,10 +11,10 @@ type ResultType<T> = SyncCycleResult<T>;
 
 #[derive(Deserialize)]
 pub struct CheckSum {
-    sessions: String,
-    run_infos: String,
-    lift_infos: String,
-    lift_sets: String,
+    pub sessions: String,
+    pub run_infos: String,
+    pub lift_infos: String,
+    pub lift_sets: String,
 }
 
 pub async fn perform_checksum_ops(pool: &Pool<Sqlite>) -> ResultType<CheckSum>{
