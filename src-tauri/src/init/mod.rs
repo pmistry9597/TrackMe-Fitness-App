@@ -2,6 +2,8 @@ mod resources;
 mod sql_load;
 mod backend_sync;
 
+pub use sql_load::load_sessions;
+
 use std::{sync::Mutex, time::Duration};
 
 use serde::Serialize;

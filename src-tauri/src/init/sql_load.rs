@@ -1,12 +1,14 @@
 mod lift_types_and_categories;
 mod session;
 
+pub use session::load_sessions;
+
 use serde::Serialize;
 use tauri::State;
 use sqlx::{ SqlitePool };
 
 use std::{path::PathBuf, sync::Mutex};
-use crate::{app_data::AppData, data::DataStoreBuilder, init::sql_load::{lift_types_and_categories::{lift_categories_load, lift_types_load, link_lift_types_under_categories}, session::load_sessions}, sync::SyncerBuilder};
+use crate::{app_data::AppData, data::DataStoreBuilder, init::sql_load::{lift_types_and_categories::{lift_categories_load, lift_types_load, link_lift_types_under_categories}}, sync::SyncerBuilder};
 
 #[derive(Debug, Serialize, Clone)]
 pub enum SQLLoadError {
