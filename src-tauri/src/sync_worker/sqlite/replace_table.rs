@@ -1,6 +1,6 @@
 use sqlx::{Pool, QueryBuilder, Sqlite, query_builder::Separated};
 
-use crate::{backend_sync::model::push::SessionRow, sync_worker::error::{SyncCycleError, SyncCycleResult}};
+use crate::{backend_sync::model::push::{RunInfoRow, SessionRow}, sync_worker::error::{SyncCycleError, SyncCycleResult}};
 
 pub async fn replace_sessions(sessions: Vec<SessionRow>, pool: &Pool<Sqlite>) -> SyncCycleResult<()> {
     replace_table("sessions", 
@@ -20,6 +20,20 @@ pub async fn replace_sessions(sessions: Vec<SessionRow>, pool: &Pool<Sqlite>) ->
     ).await
 }
 
+pub async fn replace_run_infos(sessions: Vec<RunInfoRow>, pool: &Pool<Sqlite>) -> SyncCycleResult<()> {
+    replace_table("run_infos", 
+        sessions, 
+        "(id, distance, sync_status)", 
+        |mut b, single_run_info| {
+            b
+                .push_bind(single_run_info.id)
+                .push_bind(single_run_info.distance)
+                .push_bind("synced");
+        }, 
+        pool,
+    ).await
+}
+
 async fn replace_table<E, F>(table_name: &str, entries: Vec<E>, column_specifier: &str, arg_binder: F, pool: &Pool<Sqlite>) -> SyncCycleResult<()> 
 where 
     F : Fn(Separated<'_, '_, Sqlite, &'static str>, E)
@@ -30,16 +44,18 @@ where
         .execute(pool)
         .await
         .map_err(|err| SyncCycleError::SQLxError(err.to_string())) ?;
+    
+    if !entries.is_empty() {
+        let query_str = format!("INSERT INTO {table_name} {column_specifier} ");
+        let mut query_bldr = QueryBuilder::new(query_str);
 
-    let query_str = format!("INSERT INTO {table_name} {column_specifier} ");
-    let mut query_bldr = QueryBuilder::new(query_str);
+        query_bldr.push_values(entries, |b, single_entry| arg_binder(b, single_entry));
 
-    query_bldr.push_values(entries, |b, single_entry| arg_binder(b, single_entry));
-
-    query_bldr.build()
-        .execute(pool)
-        .await
-        .map_err(|err| SyncCycleError::SQLxError(err.to_string())) ?;
+        query_bldr.build()
+            .execute(pool)
+            .await
+            .map_err(|err| SyncCycleError::SQLxError(err.to_string())) ?;
+    }
 
     Ok(())
 }

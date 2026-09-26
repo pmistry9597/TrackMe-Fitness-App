@@ -1,9 +1,9 @@
-use std::sync::Mutex;
+use std::{sync::Mutex};
 
 use sqlx::{Pool, Sqlite};
 use tauri::{AppHandle, Manager, State};
 
-use crate::{app_data::AppData, backend_sync::{ApiClient, model::pull::PullRequest}, init::load_sessions, sync_worker::{error::{SyncCycleError, SyncCycleResult}, hash::{CheckSum, perform_checksum_ops}, sqlite::replace_sessions}};
+use crate::{app_data::AppData, backend_sync::{ApiClient, model::pull::PullRequest}, init::load_sessions, sync_worker::{error::{SyncCycleError, SyncCycleResult}, hash::{CheckSum, perform_checksum_ops}, sqlite::{replace_run_infos, replace_sessions}}};
 
 pub async fn pull_if_checksum_mismatch(api_client: &ApiClient, app_handle: &AppHandle, backend_checksum: CheckSum, pool: &Pool<Sqlite>) -> SyncCycleResult<()> {
     let checksum = perform_checksum_ops(pool).await?;
@@ -37,11 +37,19 @@ pub async fn pull_if_checksum_mismatch(api_client: &ApiClient, app_handle: &AppH
             .await
             .map_err(|err| SyncCycleError::ApiError(err))?;
 
-        // Template for other tables
+        // Remember, table replacement order matters here!
+        if run_infos_mismatches {
+            match pull_response.run_infos {
+                Some(run_info_entries) => {
+                    replace_run_infos(run_info_entries, pool).await ?;
+                },
+                None => log::error!("Mismatch in run_infos checksum but backend did not send run_infos"),
+            }
+        }
         if sessions_mismatches {
             match pull_response.sessions {
                 Some(session_entries) => {
-                    replace_sessions(session_entries, &pool).await ?;
+                    replace_sessions(session_entries, pool).await ?;
                 },
                 None => log::error!("Mismatch in sessions checksum but backend did not send sessions"),
             } 
