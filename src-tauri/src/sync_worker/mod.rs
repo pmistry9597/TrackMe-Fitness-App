@@ -3,7 +3,7 @@ use std::{sync::Mutex, time};
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::model::{push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, sqlite::{mark_synced_items, remove_pending_deleted}, sync_from_backend::pull_if_checksum_mismatch, track::track_anomalies}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::model::{checksum::CheckSumResponse, push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, sqlite::{mark_synced_items, remove_pending_deleted}, sync_from_backend::pull_if_checksum_mismatch, track::track_anomalies}};
 
 mod sqlite;
 mod aggregate;
@@ -45,11 +45,17 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
         (pool, api_client)
     };
 
-    let Some(push_request) = aggregate_pending_into_request(&pool).await? else { return Ok(()) };
+    let Some(push_request) = aggregate_pending_into_request(&pool).await? else { 
+        let CheckSumResponse { checksum: backend_checksum } = api_client.get_checksum()
+            .await
+            .map_err(|err| SyncCycleError::ApiError(err)) ?;
+        pull_if_checksum_mismatch(&api_client, app_handle, backend_checksum, &pool).await ?;
+        return Ok(())
+    };
 
     let push_response = api_client.push(&push_request)
         .await
-        .map_err(|err| SyncCycleError::ApiError(err))?;
+        .map_err(|err| SyncCycleError::ApiError(err)) ?;
 
     track_anomalies(&push_request, &push_response).await;
 
@@ -60,8 +66,8 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
             checksum: backend_checksum,
         } = push_response;
     
-    mark_synced_items(upserted_ids, &pool).await?;
-    remove_pending_deleted(deleted_ids, &pool).await?;
+    mark_synced_items(upserted_ids, &pool).await ?;
+    remove_pending_deleted(deleted_ids, &pool).await ?;
     
     pull_if_checksum_mismatch(&api_client, app_handle, backend_checksum, &pool).await ?;
 

@@ -4,7 +4,7 @@ pub mod error;
 use reqwest::{Client, Response};
 use serde::Deserialize;
 
-use crate::backend_sync::{error::{ApiError, ApiResult}, model::{lifting_types::LiftingTypesResponse, pull::{PullRequest, PullResponse}, push::{PushRequest, PushResponse}}};
+use crate::backend_sync::{error::{ApiError, ApiResult}, model::{checksum::CheckSumResponse, lifting_types::LiftingTypesResponse, pull::{PullRequest, PullResponse}, push::{PushRequest, PushResponse}}};
 
 #[derive(Debug, Clone)]
 pub struct ApiClient {
@@ -51,6 +51,16 @@ impl ApiClient {
         let resp = self.http
             .post(url)
             .json(pull_request)
+            .send()
+            .await ?;
+        
+        Self::response_err_handle(resp).await
+    }
+
+    pub async fn get_checksum(&self) -> ApiResult<CheckSumResponse> {
+        let url = format!("{}/api/v1/checksum", self.base_url);
+        let resp = self.http
+            .get(url)
             .send()
             .await ?;
         

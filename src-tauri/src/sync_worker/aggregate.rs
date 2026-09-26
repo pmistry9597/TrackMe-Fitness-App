@@ -2,7 +2,7 @@ use sqlx::{Pool, Sqlite};
 
 use crate::{backend_sync::model::push::{DeleteIds, PushRequest, SingleLiftInfoUpsert, SingleLiftSetUpsert, SingleRunInfoUpsert, SingleSessionUpsert, Upserts}, sync_worker::{SyncCycleError, sqlite::{pull_delete_pending_lift_infos, pull_delete_pending_lift_sets, pull_delete_pending_run_infos, pull_delete_pending_sessions, pull_pending_lift_infos, pull_pending_lift_sets, pull_pending_run_infos, pull_pending_sessions}}};
 
-
+// Returns None if there's nothing to update!
 pub async fn aggregate_pending_into_request(pool: &Pool<Sqlite>) -> Result<Option<PushRequest>, SyncCycleError> {
     let pending_sessions = pull_pending_sessions(pool).await?; 
     let pending_run_infos = pull_pending_run_infos(pool).await?;

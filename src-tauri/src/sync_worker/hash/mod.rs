@@ -9,7 +9,7 @@ mod common;
 // This is so transferring this code to client is not cumbersome as error type is different;
 type ResultType<T> = SyncCycleResult<T>;
 
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 pub struct CheckSum {
     pub sessions: String,
     pub run_infos: String,
