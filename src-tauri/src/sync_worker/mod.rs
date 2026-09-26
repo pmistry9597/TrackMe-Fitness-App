@@ -3,7 +3,7 @@ use std::{sync::Mutex, time};
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::model::{pull::PullRequest, push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, hash::perform_checksum_ops, sqlite::{mark_synced_items, remove_pending_deleted}, track::track_anomalies}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::model::{pull::PullRequest, push::PushResponse}, init::load_sessions, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, hash::perform_checksum_ops, sqlite::{mark_synced_items, remove_pending_deleted, replace_sessions}, track::track_anomalies}};
 
 mod sqlite;
 mod aggregate;
@@ -105,9 +105,35 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
             .await
             .map_err(|err| SyncCycleError::ApiError(err))?;
 
-        log::error!("PULL RESPONSE AHHHH {:?}", pull_response);
-    } else {
-        log::error!("No resync required");
+        // Template for other tables
+        if sessions_mismatches {
+            match pull_response.sessions {
+                Some(session_entries) => {
+                    replace_sessions(session_entries, &pool).await ?;
+                },
+                None => log::error!("Mismatch in sessions checksum but backend did not send sessions"),
+            } 
+        }
+
+        // This separation of locks and cloning of lift_types is to keep the resulting Future from this function thread safe.
+        // One alternative was fine-grained locking for the DataStore to avoid the cloning but oh well \_O_/
+        let lift_types = {
+            let app_data: State<Mutex<AppData>> = app_handle.state();
+            let data = app_data.lock().unwrap();
+            let store = data.data_store.get().expect("Could not retrieve data_store?");
+            store.get_lift_types().clone()
+        };
+
+        let user_data = load_sessions(&lift_types, &pool)
+                .await
+                .map_err(|err| SyncCycleError::ReplaceDataFromSQLError(err)) ?;
+
+        {
+            let app_data: State<Mutex<AppData>> = app_handle.state();
+            let mut data = app_data.lock().unwrap();
+            let store = data.data_store.get_mut().expect("Could not retrieve data_store?");
+            store.replace_user_data(user_data);
+        };
     }
 
     // Match bools required for above results:

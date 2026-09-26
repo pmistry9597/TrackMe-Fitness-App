@@ -3,6 +3,7 @@ mod sql_load;
 mod backend_sync;
 
 pub use sql_load::load_sessions;
+pub use sql_load::SQLLoadError;
 
 use std::{sync::Mutex, time::Duration};
 

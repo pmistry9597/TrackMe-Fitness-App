@@ -31,6 +31,24 @@ pub struct DataStore {
 }
 
 impl DataStore {
+    pub fn replace_user_data(&mut self, 
+        user_data : (SessionInfoMap, ExerciseIdToSessionMap, TimeToSessionMap, LiftInfoMap, RunInfoMap)
+    )
+    {
+        let (session_infos,
+            exercise_id_to_session,
+            time_to_session,
+            lift_infos,
+            run_infos) = user_data;
+        self.session_infos = session_infos;
+        self.exercise_id_to_session = exercise_id_to_session;
+        self.time_to_session = time_to_session;
+
+        self.lift_infos = lift_infos;
+        self.run_infos = run_infos;
+    }
+    pub fn get_lift_types(&self) -> &LiftTypeMap { &self.lift_types }
+
     pub fn get_syncer(&self) -> &Syncer { &self.syncer }
 
     pub fn remove_exercise_id(&mut self, exercise_id: &ExerciseId) -> Result<(), ()> {

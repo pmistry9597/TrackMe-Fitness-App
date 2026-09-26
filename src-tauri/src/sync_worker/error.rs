@@ -1,10 +1,11 @@
-use crate::backend_sync::error::ApiError;
+use crate::{backend_sync::error::ApiError, init::SQLLoadError};
 
 #[derive(Debug)]
 pub enum SyncCycleError {
     SQLxError(String),
     ApiError(ApiError),
     HashError(String),
+    ReplaceDataFromSQLError(SQLLoadError),
 }
 
 impl SyncCycleError {
@@ -18,6 +19,9 @@ impl SyncCycleError {
             },
             Self::HashError(err_msg) => {
                 format!("Hash Error during sync cycle: {err_msg}")
+            },
+            Self::ReplaceDataFromSQLError(err) => {
+                format!("Error when replacing data from sqlite: {:?}", err)
             },
         };
         log::error!("{log_msg}");
