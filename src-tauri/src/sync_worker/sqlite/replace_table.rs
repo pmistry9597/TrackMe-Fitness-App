@@ -1,6 +1,6 @@
 use sqlx::{Pool, QueryBuilder, Sqlite, query_builder::Separated};
 
-use crate::{backend_sync::model::push::{RunInfoRow, SessionRow}, sync_worker::error::{SyncCycleError, SyncCycleResult}};
+use crate::{backend_sync::model::push::{LiftInfoRow, RunInfoRow, SessionRow}, sync_worker::error::{SyncCycleError, SyncCycleResult}};
 
 pub async fn replace_sessions(sessions: Vec<SessionRow>, pool: &Pool<Sqlite>) -> SyncCycleResult<()> {
     replace_table("sessions", 
@@ -20,14 +20,29 @@ pub async fn replace_sessions(sessions: Vec<SessionRow>, pool: &Pool<Sqlite>) ->
     ).await
 }
 
-pub async fn replace_run_infos(sessions: Vec<RunInfoRow>, pool: &Pool<Sqlite>) -> SyncCycleResult<()> {
+pub async fn replace_run_infos(run_infos: Vec<RunInfoRow>, pool: &Pool<Sqlite>) -> SyncCycleResult<()> {
     replace_table("run_infos", 
-        sessions, 
+        run_infos, 
         "(id, distance, sync_status)", 
         |mut b, single_run_info| {
             b
                 .push_bind(single_run_info.id)
                 .push_bind(single_run_info.distance)
+                .push_bind("synced");
+        }, 
+        pool,
+    ).await
+}
+
+pub async fn replace_lift_infos(lift_infos: Vec<LiftInfoRow>, pool: &Pool<Sqlite>) -> SyncCycleResult<()> {
+    replace_table("lift_infos", 
+        lift_infos, 
+        "(id, lift_type_id, session_id, sync_status)", 
+        |mut b, single_lift_info| {
+            b
+                .push_bind(single_lift_info.id)
+                .push_bind(single_lift_info.lift_type_id)
+                .push_bind(single_lift_info.session_id)
                 .push_bind("synced");
         }, 
         pool,
