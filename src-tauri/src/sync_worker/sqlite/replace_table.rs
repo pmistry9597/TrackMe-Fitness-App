@@ -1,9 +1,29 @@
-use sqlx::{Pool, QueryBuilder, Sqlite};
+use sqlx::{Pool, QueryBuilder, Sqlite, query_builder::Separated};
 
 use crate::{backend_sync::model::push::SessionRow, sync_worker::error::{SyncCycleError, SyncCycleResult}};
 
 pub async fn replace_sessions(sessions: Vec<SessionRow>, pool: &Pool<Sqlite>) -> SyncCycleResult<()> {
-    let table_name = "sessions";
+    replace_table("sessions", 
+        sessions, 
+        "(id, notes, start, end, run_info_id, is_lift, sync_status)", 
+        |mut b, single_session| {
+            b
+                .push_bind(single_session.id)
+                .push_bind(single_session.notes)
+                .push_bind(single_session.start)
+                .push_bind(single_session.end)
+                .push_bind(single_session.run_info_id)
+                .push_bind(single_session.is_lift)
+                .push_bind("synced");
+        }, 
+        pool,
+    ).await
+}
+
+async fn replace_table<E, F>(table_name: &str, entries: Vec<E>, column_specifier: &str, arg_binder: F, pool: &Pool<Sqlite>) -> SyncCycleResult<()> 
+where 
+    F : Fn(Separated<'_, '_, Sqlite, &'static str>, E)
+{
     log::info!("Executing replace on {table_name} table");
 
     sqlx::query(&format!("DELETE FROM {table_name}"))
@@ -11,20 +31,10 @@ pub async fn replace_sessions(sessions: Vec<SessionRow>, pool: &Pool<Sqlite>) ->
         .await
         .map_err(|err| SyncCycleError::SQLxError(err.to_string())) ?;
 
-    let query_str = format!("INSERT INTO {table_name} (id, notes, start, end, run_info_id, is_lift, sync_status) ");
+    let query_str = format!("INSERT INTO {table_name} {column_specifier} ");
     let mut query_bldr = QueryBuilder::new(query_str);
 
-    query_bldr.push_values(sessions, |mut b, single_session| {
-        b
-            .push_bind(single_session.id)
-            .push_bind(single_session.notes)
-            .push_bind(single_session.start)
-            .push_bind(single_session.end)
-            .push_bind(single_session.run_info_id)
-            .push_bind(single_session.is_lift)
-            .push_bind("synced")
-        ;
-    });
+    query_bldr.push_values(entries, |b, single_entry| arg_binder(b, single_entry));
 
     query_bldr.build()
         .execute(pool)
