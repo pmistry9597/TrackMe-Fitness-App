@@ -3,7 +3,7 @@ use std::{sync::Mutex};
 use sqlx::{Pool, Sqlite};
 use tauri::{AppHandle, Manager, State};
 
-use crate::{app_data::AppData, backend_sync::{ApiClient, model::pull::PullRequest}, init::load_sessions, sync_worker::{error::{SyncCycleError, SyncCycleResult}, hash::{CheckSum, perform_checksum_ops}, sqlite::{replace_lift_infos, replace_run_infos, replace_sessions}}};
+use crate::{app_data::AppData, backend_sync::{ApiClient, model::pull::PullRequest}, init::load_sessions, sync_worker::{error::{SyncCycleError, SyncCycleResult}, hash::{CheckSum, perform_checksum_ops}, sqlite::{replace_lift_infos, replace_lift_sets, replace_run_infos, replace_sessions}}};
 
 pub async fn pull_if_checksum_mismatch(api_client: &ApiClient, app_handle: &AppHandle, backend_checksum: CheckSum, pool: &Pool<Sqlite>) -> SyncCycleResult<()> {
     let checksum = perform_checksum_ops(pool).await?;
@@ -60,6 +60,14 @@ pub async fn pull_if_checksum_mismatch(api_client: &ApiClient, app_handle: &AppH
                     replace_lift_infos(lift_infos_entries, pool).await ?;
                 },
                 None => log::error!("Mismatch in lift_infos checksum but backend did not send lift_infos"),
+            } 
+        }
+        if lift_sets_mismatches {
+            match pull_response.lift_sets {
+                Some(lift_sets_entries) => {
+                    replace_lift_sets(lift_sets_entries, pool).await ?;
+                },
+                None => log::error!("Mismatch in lift_sets checksum but backend did not send lift_sets"),
             } 
         }
 
