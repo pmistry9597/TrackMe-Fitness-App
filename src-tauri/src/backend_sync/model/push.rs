@@ -50,6 +50,8 @@ pub struct DeleteIds { // Upserts for each table to make
 pub struct FailedIds {
     pub run_infos: Vec<RunId>,
     pub sessions: Vec<SessionId>,
+    pub lift_sets: Vec<LiftSetId>,
+    pub lift_infos: Vec<ExerciseId>,
 }
 
 #[derive(Debug, Deserialize, Serialize, FromRow)]

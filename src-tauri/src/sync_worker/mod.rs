@@ -56,10 +56,10 @@ async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
     let PushResponse {
             upserted_ids,
             deleted_ids,
-            failed_ids,
+            failed_ids: _,
             checksum: backend_checksum,
         } = push_response;
-
+    
     mark_synced_items(upserted_ids, &pool).await?;
     remove_pending_deleted(deleted_ids, &pool).await?;
     

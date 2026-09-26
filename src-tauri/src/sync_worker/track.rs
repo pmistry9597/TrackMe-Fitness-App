@@ -12,6 +12,12 @@ async fn track_failed(push_response: &PushResponse) {
     if !push_response.failed_ids.run_infos.is_empty() {
         log::warn!("Failed run_info ids on push response: {:?}", push_response.failed_ids.run_infos);
     }
+    if !push_response.failed_ids.lift_infos.is_empty() {
+        log::warn!("Failed lift_info ids on push response: {:?}", push_response.failed_ids.lift_infos);
+    }
+    if !push_response.failed_ids.lift_sets.is_empty() {
+        log::warn!("Failed lift_set ids on push response: {:?}", push_response.failed_ids.lift_sets);
+    }
 }
 
 async fn track_inconsistencies(push_request: &PushRequest, push_response: &PushResponse) {
