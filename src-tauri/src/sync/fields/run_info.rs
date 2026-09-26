@@ -17,7 +17,7 @@ impl<'r> SyncOperation for AddRunInfo<'r> {
         let RunId(id) = self.run_id;
         let distance = self.run_info.distance;
         sqlx::query(
-                "INSERT INTO run_infos (id, distance) VALUES(?, ?)"
+                "INSERT INTO run_infos (id, distance, sync_status) VALUES(?, ?, 'pending')"
             )
             .bind(id).bind(distance)
             .execute(syncer.get_sqlx_pool())
