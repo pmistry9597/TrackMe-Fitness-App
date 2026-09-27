@@ -61,6 +61,7 @@ impl ApiClient {
         let resp = self.http
             .post(url)
             .json(push_request)
+            .bearer_auth(self.token().await.clone().ok_or(ApiError::NoToken) ?) // TODO ADD TOKEN!!
             .send()
             .await ?;
 
@@ -82,7 +83,7 @@ impl ApiClient {
         let url = format!("{}/api/v1/checksum", self.base_url);
         let resp = self.http
             .get(url)
-            .bearer_auth(self.token().await.clone().expect("No token stored??"))
+            .bearer_auth(self.token().await.clone().ok_or(ApiError::NoToken) ?)
             .send()
             .await ?;
         

@@ -6,6 +6,9 @@ pub enum ApiError {
     Network(#[serde(skip)] reqwest::Error) ,
     #[error("Server returned {status}: {body}")]
     Http { status: u16, body: String },
+
+    #[error("Not authed")]
+    NoToken,
 }
 
 impl From<reqwest::Error> for ApiError {
