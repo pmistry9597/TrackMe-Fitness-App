@@ -73,8 +73,12 @@ where
 {
     log::info!("Executing replace on {table_name} table");
 
+    let mut tx = pool.begin()
+        .await
+        .map_err(|err| SyncCycleError::SQLxError(err.to_string())) ?;
+
     sqlx::query(&format!("DELETE FROM {table_name}"))
-        .execute(pool)
+        .execute(&mut *tx)
         .await
         .map_err(|err| SyncCycleError::SQLxError(err.to_string())) ?;
     
@@ -85,10 +89,12 @@ where
         query_bldr.push_values(entries, |b, single_entry| arg_binder(b, single_entry));
 
         query_bldr.build()
-            .execute(pool)
+            .execute(&mut *tx)
             .await
             .map_err(|err| SyncCycleError::SQLxError(err.to_string())) ?;
     }
+
+    tx.commit().await.map_err(|err| SyncCycleError::SQLxError(err.to_string())) ?;
 
     Ok(())
 }
