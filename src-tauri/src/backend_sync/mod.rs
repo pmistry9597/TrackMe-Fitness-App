@@ -3,14 +3,16 @@ pub mod error;
 
 use reqwest::{Client, Response};
 use serde::Deserialize;
+use uuid::Uuid;
 
-use crate::backend_sync::{error::{ApiError, ApiResult}, model::{checksum::CheckSumResponse, lifting_types::LiftingTypesResponse, pull::{PullRequest, PullResponse}, push::{PushRequest, PushResponse}}};
+use crate::backend_sync::{error::{ApiError, ApiResult}, model::{auth::{TokenIssueRequest, TokenIssueResponse}, checksum::CheckSumResponse, lifting_types::LiftingTypesResponse, pull::{PullRequest, PullResponse}, push::{PushRequest, PushResponse}}};
 
 #[derive(Debug, Clone)]
 pub struct ApiClient {
     http: Client,
     base_url: String,
-    // token: RwLock<Option<String>>, // add once JWT lands
+
+    jwt_token: Option<String>,
 }
 
 impl ApiClient {
@@ -18,7 +20,26 @@ impl ApiClient {
         Self {
             http: Client::new(),
             base_url: base_url.into(),
+
+            jwt_token: None,
         }
+    }
+
+    // TODO: remove this once user login is added!
+    pub async fn get_new_token(&mut self) -> ApiResult<()> {
+        let resp = self
+            .http
+            .post(format!("{}/api/v1/token_issue", self.base_url))
+            .json(&TokenIssueRequest {
+                user_id : Uuid::nil(),
+            })
+            .send()
+            .await?
+            .error_for_status() ?;
+
+        let TokenIssueResponse { token } = resp.json().await ?;
+        self.set_token(token).await;
+        Ok(())
     }
 
     pub async fn get_all_lifting_types(&self) -> ApiResult<LiftingTypesResponse> {
@@ -61,10 +82,18 @@ impl ApiClient {
         let url = format!("{}/api/v1/checksum", self.base_url);
         let resp = self.http
             .get(url)
+            .bearer_auth(self.token().await.clone().expect("No token stored??"))
             .send()
             .await ?;
         
         Self::response_err_handle(resp).await
+    }
+
+    async fn token(&self) -> &Option<String> {
+        &self.jwt_token
+    }
+    async fn set_token(&mut self, token: String) {
+        self.jwt_token = Some(token)
     }
 
     async fn response_err_handle<O>(resp: Response) -> ApiResult<O> 

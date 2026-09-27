@@ -20,7 +20,10 @@ impl From<sqlx::Error> for BackendSyncError {
 
 pub async fn init_backend_sync(pool: &SqlitePool, app_data: State<'_, Mutex<AppData>>) -> Result<(), BackendSyncError> {
     log::info!("Creating backend client");
-    let client = ApiClient::new("http://localhost:6000");
+    // let client = ApiClient::new("http://localhost:6000");
+    let mut client = ApiClient::new("http://192.168.1.14:6000");
+    // TODO: remove this when login added!
+    client.get_new_token().await.expect("Failure to get new token - in future make this an explicit error for login");
     
     let table_state = check_existing_tables(&pool).await?;
 

@@ -29,7 +29,7 @@ pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedSta
         // run_sync_cycle(&app_handle).await;
         if let Err(err) = run_sync_cycle(&app_handle).await {
             err.log();
-        }     
+        }
     }
 }
 
