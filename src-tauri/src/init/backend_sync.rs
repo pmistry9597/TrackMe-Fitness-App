@@ -1,15 +1,15 @@
-use std::{collections::HashMap, sync::Mutex};
+use std::{collections::HashMap, sync::Mutex, time::Duration};
 
 use ::futures::{StreamExt, TryStreamExt, stream};
 use serde::Serialize;
 use sqlx::SqlitePool;
 use tauri::State;
 
-use crate::{app_data::AppData, backend_sync::{ApiClient, model::lifting_types::LiftingTypesResponse}};
+use crate::{app_data::AppData, backend_sync::{ApiClient, error::ApiError, model::lifting_types::LiftingTypesResponse}};
 
 #[derive(Debug, Serialize)]
 pub enum BackendSyncError {
-    // ApiError(ApiError),
+    ApiError(ApiError, String),
     SQLxError(String),
 }
 impl From<sqlx::Error> for BackendSyncError {
@@ -20,10 +20,33 @@ impl From<sqlx::Error> for BackendSyncError {
 
 pub async fn init_backend_sync(pool: &SqlitePool, app_data: State<'_, Mutex<AppData>>) -> Result<(), BackendSyncError> {
     log::info!("Creating backend client");
-    // let client = ApiClient::new("http://localhost:6000");
-    let mut client = ApiClient::new("http://192.168.1.14:6000");
-    // TODO: remove this when login added!
-    client.get_new_token().await.expect("Failure to get new token - in future make this an explicit error for login");
+
+    let client = {
+        let mut client = ApiClient::new("http://192.168.1.14:6000");
+        // TODO: remove this when login added!
+        //      => tho you probably want to reuse this retry for logins!
+        let mut attempt_no = 1;
+        loop {
+            let token_result = client.get_new_token().await;
+            if let Err(ApiError::Network(ref err)) = token_result {
+                log::warn!("Failure on network for token retrieval on attempt {}: error {:?}", attempt_no, err);
+            } else {
+                break token_result.map_err(|err| {
+                    let msg = err.to_string();
+                    (err, msg)
+                });
+            }
+            if attempt_no >= 5 {
+                let err_msg = format!("Terminating attempts to connect to api - final result {:?}", token_result);
+                log::error!("{}", err_msg);
+                break token_result.map_err(|err| (err, err_msg));
+            }
+            attempt_no += 1;
+            tokio::time::sleep(Duration::from_secs(2)).await;
+        }.map_err(|(err, msg)| BackendSyncError::ApiError(err, msg)) ?;
+        
+        client
+    };
     
     let table_state = check_existing_tables(&pool).await?;
 
