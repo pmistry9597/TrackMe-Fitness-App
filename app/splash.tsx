@@ -4,6 +4,7 @@ import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import DirectionsRunIcon from '@mui/icons-material/DirectionsRun';
 import '@fontsource/zen-dots';
 import { keyframes } from "@emotion/react";
+import LoginForm from "./login-form";
 
 // Keyframe animation to move the orb back and forth
 const slide = keyframes`
@@ -38,6 +39,9 @@ export default function Splash() {
             </Box>
         </Box>
       <Box sx={{ width: '100%', padding: '20px 0' }}>
+
+    {/* Removve the follwing inline if statement to get the loader bar back */}
+        { false  ?
       <Box>
         {/* Horizontal Track Line */}
         <Box
@@ -69,12 +73,23 @@ export default function Splash() {
             }}
             />
         </Box>
-      </Box>
+      </Box> : <></> }
+
     </Box>
       <Box>
           <Typography fontFamily="Zen Dots" fontStyle="italic" variant="h5">
               TRACKME FITNESS
           </Typography>
+      </Box>
+      <Box
+        mt={7}
+        width="75%"
+      >
+        <LoginForm 
+            onSubmit={() => {
+                return new Promise((_, reject) => setTimeout(() => reject(new Error("AHHH")), 2000));
+            }}
+        />
       </Box>
     </Stack>
 }
