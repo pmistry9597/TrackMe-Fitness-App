@@ -31,7 +31,8 @@ impl ApiClient {
             .http
             .post(format!("{}/api/v1/token_issue", self.base_url))
             .json(&TokenIssueRequest {
-                user_id : Uuid::nil(),
+                // user_id : Uuid::nil(),
+                user_id: Uuid::parse_str("00000000-0000-0000-0000-000000000042").unwrap(),
             })
             .send()
             .await?
@@ -61,7 +62,7 @@ impl ApiClient {
         let resp = self.http
             .post(url)
             .json(push_request)
-            .bearer_auth(self.token().await.clone().ok_or(ApiError::NoToken) ?) // TODO ADD TOKEN!!
+            .bearer_auth(self.token().await.clone().ok_or(ApiError::NoToken) ?)
             .send()
             .await ?;
 
@@ -73,6 +74,7 @@ impl ApiClient {
         let resp = self.http
             .post(url)
             .json(pull_request)
+            .bearer_auth(self.token().await.clone().ok_or(ApiError::NoToken) ?)
             .send()
             .await ?;
         
