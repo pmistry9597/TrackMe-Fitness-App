@@ -47,6 +47,7 @@ impl ApiClient {
         let url = format!("{}/api/v1/lifting_types", self.base_url);
         let resp = self.http
             .get(url)
+            .bearer_auth(self.token().await.clone().ok_or(ApiError::NoToken) ?)
             .send()
             .await?;
 
