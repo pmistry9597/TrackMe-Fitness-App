@@ -1,8 +1,9 @@
 use std::{collections::{BTreeMap, HashMap}, ops::RangeBounds};
 
 use derive_builder::Builder;
+use sqlx::SqlitePool;
 
-use crate::{data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionId, SessionInfo, SessionType}, sync::{AddLiftInfoBuilder, AddRunInfoBuilder, AddSessionBuilder, DeleteSessionBuilder, RemoveLiftInfoBuilder, SyncOperation, Syncer}};
+use crate::{data::{AddIdOnSource, ExerciseId, IterateOverRangeOnSource, LiftCategory, LiftCategoryId, LiftInfo, LiftType, LiftTypeId, RemoveIdOnSource, ResolveIdOnSource, RunId, RunInfo, SessionDateTime, SessionId, SessionInfo, SessionType}, sync::{AddLiftInfoBuilder, AddRunInfoBuilder, AddSessionBuilder, DeleteSessionBuilder, RemoveLiftInfoBuilder, SyncOperation, Syncer, SyncerBuilder}};
 
 pub type LiftCategoryMap = HashMap<LiftCategoryId, LiftCategory>;
 pub type LiftTypeMap = HashMap<LiftTypeId, LiftType>;
@@ -34,6 +35,23 @@ impl DataStore {
     // pub fn print_contents(&self) {
     //     log::info!("===== Data Store Contents: \n\n {:?}", self);
     // }
+
+    pub fn new_empty(pool: SqlitePool) -> Self {
+        Self {
+            session_infos: HashMap::new(),
+            exercise_id_to_session: HashMap::new(),
+            time_to_session: BTreeMap::new(),
+            lift_infos: HashMap::new(),
+            run_infos: HashMap::new(),
+            lift_types: HashMap::new(),
+            lift_categories: HashMap::new(),
+
+            syncer: SyncerBuilder::default()
+                    .pool(pool)
+                    .build()
+                    .unwrap(),
+        }
+    }
 
     pub fn replace_user_data(&mut self, 
         user_data : (SessionInfoMap, ExerciseIdToSessionMap, TimeToSessionMap, LiftInfoMap, RunInfoMap)
