@@ -28,61 +28,62 @@ const geistMono = Geist_Mono({
 });
 
 export default function RootLayout({
-    children,
-}: Readonly<{
-    children: React.ReactNode;
-}>) {
+		children,
+	}: Readonly<{
+		children: React.ReactNode;
+	}>) 
+{
 
-    const [loadedState, setLoadedState] = useState<LoadedState|null>(null);
-    useEffect(() => {
-        invoke<LoadedState>("is_app_loaded", {})
-            .then((val) => setLoadedState(val))
-            .catch(err => console.log(`Error from rust core: ${err}`))
-    }, [])
-    useEffect(() => {
-    const unlisten = listen<LoadedState>("loaded_updated", event => {
-        setLoadedState(event.payload);
-    });
+	const [loadedState, setLoadedState] = useState<LoadedState|null>(null);
+	useEffect(() => {
+		invoke<LoadedState>("is_app_loaded", {})
+			.then((val) => setLoadedState(val))
+			.catch(err => console.log(`Error from rust core: ${err}`))
+	}, [])
+	useEffect(() => {
+	const unlisten = listen<LoadedState>("loaded_updated", event => {
+		setLoadedState(event.payload);
+	});
 
-    return () => {
-        unlisten.then(f => f());
-    };
-  }, [])
+	return () => {
+		unlisten.then(f => f());
+	};
+	}, [])
 
-  const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState("There's nothing to see here!");
-  useEffect(() => {
-    const unlisten = listen<any>("status_update", event => {
-        console.log("Status:", JSON.stringify(event.payload))
-        setMessage(JSON.stringify(event.payload));
-        setOpen(true);
-    });
+	const [open, setOpen] = useState(false);
+	const [message, setMessage] = useState("There's nothing to see here!");
+	useEffect(() => {
+	const unlisten = listen<any>("status_update", event => {
+		console.log("Status:", JSON.stringify(event.payload))
+		setMessage(JSON.stringify(event.payload));
+		setOpen(true);
+	});
 
-    return () => {
-        unlisten.then(f => f());
-    };
-  }, [])
+	return () => {
+		unlisten.then(f => f());
+	};
+	}, [])
 
-  return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body>
-        <FloatingBanner 
-          open={open}
-          setOpen={setOpen}
-          message={message}
-        />
-        <AppRouterCacheProvider>
-            {loadedState === "Ready" ? 
-                <ThemeWrap> { children } </ThemeWrap> : 
-                <ThemeWrap> <Splash loadedState={loadedState} /> </ThemeWrap>
-            }
-        </AppRouterCacheProvider>
-        {loadedState === "Ready" ? 
-            <ThemeWrap>
-            <BottomNav />
-            </ThemeWrap> : <></>
-        }
-      </body>
-    </html>
-  );
+	return (
+	<html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+		<body>
+		<FloatingBanner 
+			open={open}
+			setOpen={setOpen}
+			message={message}
+		/>
+		<AppRouterCacheProvider>
+			{loadedState === "Ready" ? 
+				<ThemeWrap> { children } </ThemeWrap> : 
+				<ThemeWrap> <Splash loadedState={loadedState} /> </ThemeWrap>
+			}
+		</AppRouterCacheProvider>
+		{loadedState === "Ready" ? 
+			<ThemeWrap>
+			<BottomNav />
+			</ThemeWrap> : <></>
+		}
+		</body>
+	</html>
+	);
 }
