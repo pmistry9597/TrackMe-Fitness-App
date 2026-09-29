@@ -5,6 +5,7 @@ import DirectionsRunIcon from '@mui/icons-material/DirectionsRun';
 import '@fontsource/zen-dots';
 import { keyframes } from "@emotion/react";
 import LoginForm from "./login-form";
+import { LoadedState } from "@/types/core_types";
 
 // Keyframe animation to move the orb back and forth
 const slide = keyframes`
@@ -12,8 +13,14 @@ const slide = keyframes`
   100% { left: 100%; transform: translateX(-100%); }
 `;
 
-export default function Splash() {
+export type SplashProps = {
+    loadedState: LoadedState|null,
+};
+
+export default function Splash({ loadedState } : SplashProps) {
     const primaryColor = '#00e5ff'; // Cyan glow color
+    const isLoginState = loadedState === "Login";
+    const isPassiveLoadingState = loadedState !== "Login";
 
     return <Stack 
         justifyContent="center" 
@@ -40,56 +47,61 @@ export default function Splash() {
         </Box>
       <Box sx={{ width: '100%', padding: '20px 0' }}>
 
-    {/* Removve the follwing inline if statement to get the loader bar back */}
-        { false  ?
-      <Box>
-        {/* Horizontal Track Line */}
-        <Box
-          sx={{
-            position: 'relative',
-            width: '100%',
-            height: 4,
-            backgroundColor: 'rgba(0, 229, 255, 0.2)', // Faint track color
-            borderRadius: 2,
-          }}
-        >
-            {/* Moving Glowing Orb */}
+    
+    { isPassiveLoadingState ?
+        <Box>
+            {/* Horizontal Track Line */}
             <Box
             sx={{
-                mt: -1,
-                position: 'absolute',
-                top: '50%',
-                width: 14,
-                height: 14,
-                borderRadius: '50%',
-                backgroundColor: primaryColor,
-                // Multiple shadow layers create the glowing neon effect
-                boxShadow: `0 0 8px ${primaryColor}, 0 0 16px ${primaryColor}, 0 0 24px ${primaryColor}`,
-                /* 
-                - Moves back and forth infinitely 
-                - ease-in-out creates natural deceleration at the edges
-                */
-                animation: `${slide} 2s ease-in-out infinite alternate`,
+                position: 'relative',
+                width: '100%',
+                height: 4,
+                backgroundColor: 'rgba(0, 229, 255, 0.2)', // Faint track color
+                borderRadius: 2,
             }}
-            />
-        </Box>
-      </Box> : <></> }
+            >
+                {/* Moving Glowing Orb */}
+                <Box
+                sx={{
+                    mt: -1,
+                    position: 'absolute',
+                    top: '50%',
+                    width: 14,
+                    height: 14,
+                    borderRadius: '50%',
+                    backgroundColor: primaryColor,
+                    // Multiple shadow layers create the glowing neon effect
+                    boxShadow: `0 0 8px ${primaryColor}, 0 0 16px ${primaryColor}, 0 0 24px ${primaryColor}`,
+                    /* 
+                    - Moves back and forth infinitely 
+                    - ease-in-out creates natural deceleration at the edges
+                    */
+                    animation: `${slide} 2s ease-in-out infinite alternate`,
+                }}
+                />
+            </Box>
+        </Box> : <></> 
+    }
 
     </Box>
-      <Box>
-          <Typography fontFamily="Zen Dots" fontStyle="italic" variant="h5">
-              TRACKME FITNESS
-          </Typography>
-      </Box>
-      <Box
-        mt={7}
-        width="75%"
-      >
-        <LoginForm 
-            onSubmit={() => {
-                return new Promise((_, reject) => setTimeout(() => reject(new Error("AHHH")), 2000));
-            }}
-        />
-      </Box>
+        <Box>
+            <Typography fontFamily="Zen Dots" fontStyle="italic" variant="h5">
+                TRACKME FITNESS
+            </Typography>
+        </Box>
+
+        { isLoginState ? 
+            <Box
+                mt={7}
+                width="75%"
+                >
+                <LoginForm 
+                    onSubmit={() => {
+                        return new Promise((_, reject) => setTimeout(() => reject(new Error("AHHH")), 2000));
+                    }}
+                />
+            </Box>
+            : <></>
+        }
     </Stack>
 }

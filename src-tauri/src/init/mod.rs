@@ -42,7 +42,7 @@ pub async fn initialize_app(app_handle: AppHandle, loaded_tx: watch::Sender<Load
     // Initialization should be complete by this point
     loaded_tx.send(LoadedState::Login).expect("Could not send loaded state update");
     // TODO: re-add this state update!
-    emit_load_updated(app_handle, loaded_tx);
+    emit_load_updated(app_handle);
 }
 
 fn emit_if_error<V, E>(result: Result<V, E>, app_handle: &AppHandle) -> Result<V, ()>
@@ -55,7 +55,7 @@ where
     }
     result.map_err(|_| ())
 }
-fn emit_load_updated(app_handle: AppHandle, loaded_tx: watch::Sender<LoadedState>) {
+fn emit_load_updated(app_handle: AppHandle) {
     let app_data: State<Mutex<AppData>> = app_handle.state();
     let data = app_data.lock().unwrap();
     // data.loaded = true;

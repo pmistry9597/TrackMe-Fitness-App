@@ -74,7 +74,7 @@ export default function RootLayout({
         <AppRouterCacheProvider>
             {loadedState === "Ready" ? 
                 <ThemeWrap> { children } </ThemeWrap> : 
-                <ThemeWrap> <Splash /> </ThemeWrap>
+                <ThemeWrap> <Splash loadedState={loadedState} /> </ThemeWrap>
             }
         </AppRouterCacheProvider>
         {loadedState === "Ready" ? 
