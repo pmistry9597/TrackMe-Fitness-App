@@ -35,5 +35,6 @@ pub fn generate_tauri_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bo
                 get_chart_data,
 
                 is_app_loaded,
+                try_login,
             ]
 }

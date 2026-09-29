@@ -6,6 +6,7 @@ import '@fontsource/zen-dots';
 import { keyframes } from "@emotion/react";
 import LoginForm from "./login-form";
 import { LoadedState } from "@/types/core_types";
+import { invoke } from '@tauri-apps/api/core';
 
 // Keyframe animation to move the orb back and forth
 const slide = keyframes`
@@ -96,9 +97,10 @@ export default function Splash({ loadedState } : SplashProps) {
                 width="75%"
                 >
                 <LoginForm 
-                    onSubmit={() => {
-                        return new Promise((_, reject) => setTimeout(() => reject(new Error("AHHH")), 2000));
-                    }}
+                    onSubmit={(username, password) => invoke<void>("try_login", {
+                        username, 
+                        password,
+                    })}
                 />
             </Box>
             : <></>
