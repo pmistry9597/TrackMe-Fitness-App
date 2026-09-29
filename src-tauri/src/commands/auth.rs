@@ -41,14 +41,25 @@ async fn attempt_token_retrieval(client: &mut ApiClient) -> Result<(), String> {
     let mut attempt_no = 1;
     loop {
         let token_result = client.get_new_token().await;
-        if let Err(ApiError::Network(ref err)) = token_result {
-            log::warn!("Failure on network for token retrieval on attempt {}: error {:?}", attempt_no, err);
-        } else {
-            break token_result.map_err(|err| {
-                let msg = err.to_string();
-                (err, msg)
-            });
+
+        match token_result {
+            Err(ApiError::Timeout(ref err) | ApiError::ConnectionFailed(ref err)) => {
+                log::warn!("Failure on network for token retrieval on attempt {}: error {:?}", attempt_no, err);
+            }
+            Err(ApiError::Unauthorized(ref err) | ApiError::Forbidden(ref err)) => {
+                log::info!("Failed login attempt, error {:?}", err);
+                break token_result.map_err(|err| 
+                    (err, "Incorrect credentials".to_string()
+                ));
+            }
+            _ => {
+                break token_result.map_err(|err| {
+                    let msg = err.to_string();
+                    (err, msg)
+                });
+            }
         }
+
         if attempt_no >= 5 {
             let err_msg = format!("Terminating attempts to connect to api - final result {:?}", token_result);
             log::error!("{}", err_msg);
