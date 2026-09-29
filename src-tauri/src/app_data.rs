@@ -1,4 +1,5 @@
 use std::{ sync::OnceLock};
+use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 use tokio::sync::watch;
 
@@ -15,9 +16,10 @@ pub struct AppData {
     pub loaded_rx: watch::Receiver<LoadedState>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Clone, PartialEq, Eq)]
 pub enum LoadedState {
     Starting,
+    Login,
     Ready,
 }
 

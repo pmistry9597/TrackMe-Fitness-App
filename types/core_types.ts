@@ -4,6 +4,8 @@ export const NIL_UUID: UUID = "00000000-0000-0000-0000-000000000000";
 
 // These types should closely match those found in ui_structs.rs
 
+export type LoadedState = "Starting"|"Login"|"Ready";
+
 export type DashUiInfo = {
     runCount: number,
     liftCount: number,

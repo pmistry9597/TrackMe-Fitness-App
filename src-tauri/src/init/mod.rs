@@ -38,6 +38,10 @@ pub async fn initialize_app(app_handle: AppHandle, loaded_tx: watch::Sender<Load
 
     let delayed = tokio::spawn(sleep(Duration::from_secs(1))); // NOTE: remove this later when we no longer need to debug, allow UI to load fully for error messages
     let _ = delayed.await;
+    
+    // Initialization should be complete by this point
+    loaded_tx.send(LoadedState::Login).expect("Could not send loaded state update");
+    // TODO: re-add this state update!
     emit_load_updated(app_handle, loaded_tx);
 }
 
@@ -55,6 +59,6 @@ fn emit_load_updated(app_handle: AppHandle, loaded_tx: watch::Sender<LoadedState
     let app_data: State<Mutex<AppData>> = app_handle.state();
     let data = app_data.lock().unwrap();
     // data.loaded = true;
-    loaded_tx.send(LoadedState::Ready).expect("Could not send loaded state update");
-    app_handle.emit("loaded_updated", *data.loaded_rx.borrow() == LoadedState::Ready).expect("Could not emit loaded event??");
+    // loaded_tx.send(LoadedState::Ready).expect("Could not send loaded state update");
+    app_handle.emit("loaded_updated", data.loaded_rx.borrow().clone()).expect("Could not emit loaded event??");
 }

@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import FloatingBanner from "./alert_banner";
+import { LoadedState } from "@/types/core_types";
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -32,15 +33,15 @@ export default function RootLayout({
     children: React.ReactNode;
 }>) {
 
-    const [isLoaded, setIsLoaded] = useState(false);
+    const [loadedState, setLoadedState] = useState<LoadedState|null>(null);
     useEffect(() => {
-        invoke<boolean>("is_app_loaded", {})
-            .then((val) => setIsLoaded(val))
+        invoke<LoadedState>("is_app_loaded", {})
+            .then((val) => setLoadedState(val))
             .catch(err => console.log(`Error from rust core: ${err}`))
     }, [])
     useEffect(() => {
-    const unlisten = listen<boolean>("loaded_updated", event => {
-        setIsLoaded(event.payload);
+    const unlisten = listen<LoadedState>("loaded_updated", event => {
+        setLoadedState(event.payload);
     });
 
     return () => {
@@ -71,12 +72,12 @@ export default function RootLayout({
           message={message}
         />
         <AppRouterCacheProvider>
-            {isLoaded ? 
+            {loadedState === "Ready" ? 
                 <ThemeWrap> { children } </ThemeWrap> : 
                 <ThemeWrap> <Splash /> </ThemeWrap>
             }
         </AppRouterCacheProvider>
-        {isLoaded ? 
+        {loadedState === "Ready" ? 
             <ThemeWrap>
             <BottomNav />
             </ThemeWrap> : <></>
