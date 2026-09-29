@@ -3,7 +3,7 @@ use std::{sync::Mutex, time::Duration};
 use sqlx::{Pool, Sqlite};
 use tauri::{AppHandle, State};
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::{ApiClient, error::ApiError}, init::{local_sql_load, sync_lifting_types}, util::emit_to_ui::emit_load_updated};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::{ApiClient, error::ApiError}, commands::util::LogAndGiveTauriCmdError, init::{local_sql_load, sync_lifting_types}, util::emit_to_ui::emit_load_updated};
 
 #[tauri::command]
 pub async fn try_login(_username: String, _password: String, data: State<'_, Mutex<AppData>>,  app_handle: AppHandle) -> Result<(), String> {
@@ -62,26 +62,6 @@ async fn sync_data_with_backend(pool: &Pool<Sqlite>, client: &ApiClient, app_dat
 
     Ok(())
 }
-
-// Perhaps we can recycle this for all other commands, instead of using .expect or .unwrap on everything!!
-trait LogAndGiveTauriCmdError<T> {
-    async fn map_log_and_err(self, tauri_err: &str) -> Result<T, String>;
-}
-impl<T> LogAndGiveTauriCmdError<T> for Result<T, String> { 
-    async fn map_log_and_err(self, tauri_err: &str) -> Result<T, String> {
-        match self {
-            Err(err_msg) => {
-                log::error!("{}", err_msg);
-                Err(tauri_err.to_string())
-            }
-            fine => fine,
-        }
-    }
-}
-// async fn log_err_and_give_cmd_err<T>(log_msg: String, msg: String) -> Result<T, String> {
-//     log::error!("{}", log_msg);
-//     Err(msg)
-// }
 
 async fn attempt_token_retrieval(client: &mut ApiClient) -> Result<(), String> {
     let mut attempt_no = 1;

@@ -6,6 +6,7 @@ mod lift_trend;
 mod calendar;
 mod ask_state;
 mod auth;
+mod util;
 
 mod generate_handler;
 pub use generate_handler::*;
