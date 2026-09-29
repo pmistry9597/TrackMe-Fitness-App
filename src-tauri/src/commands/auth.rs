@@ -1,12 +1,15 @@
 use std::{sync::Mutex, time::Duration};
 
-use tauri::State;
+use tauri::{AppHandle, State};
 
-use crate::{app_data::AppData, backend_sync::{ApiClient, error::ApiError}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::{ApiClient, error::ApiError}, util::emit_to_ui::emit_load_updated};
 
 #[tauri::command]
-pub async fn try_login(username: String, password: String, data: State<'_, Mutex<AppData>>) -> Result<(), String> {
+pub async fn try_login(_username: String, _password: String, data: State<'_, Mutex<AppData>>,  app_handle: AppHandle) -> Result<(), String> {
     let delay = tokio::time::sleep(Duration::from_secs(1));
+
+    // Remember, main reason for all these scopes is to allow the locks to die and awaits to succeed
+    //      WITHOUT losing Send status for this command (Tauri hates that!)
 
     let mut client = {
         let mut data = data.lock().unwrap();
@@ -20,37 +23,17 @@ pub async fn try_login(username: String, password: String, data: State<'_, Mutex
         let data = data.lock().unwrap();
         data.api_client.set(client)
             .map_err(|_err| "Failure in setting up api client".to_string()) ?;
-    }
-    // let client = {
-    //     let mut client = ApiClient::new("http://192.168.1.14:6000");
-    //     // TODO: remove this when login added!
-    //     //      => tho you probably want to reuse this retry for logins!
-    //     let mut attempt_no = 1;
-    //     loop {
-    //         let token_result = client.get_new_token().await;
-    //         if let Err(ApiError::Network(ref err)) = token_result {
-    //             log::warn!("Failure on network for token retrieval on attempt {}: error {:?}", attempt_no, err);
-    //         } else {
-    //             break token_result.map_err(|err| {
-    //                 let msg = err.to_string();
-    //                 (err, msg)
-    //             });
-    //         }
-    //         if attempt_no >= 5 {
-    //             let err_msg = format!("Terminating attempts to connect to api - final result {:?}", token_result);
-    //             log::error!("{}", err_msg);
-    //             break token_result.map_err(|err| (err, err_msg));
-    //         }
-    //         attempt_no += 1;
-    //         tokio::time::sleep(Duration::from_secs(2)).await;
-    //     }.map_err(|(err, msg)| BackendSyncError::ApiError(err, msg)) ?;
+        data.loaded_tx.send(LoadedState::Ready).expect("Could not send loaded state update");
         
-    //     client
-    // };
+    }
+
+    // TODO: move lift_types pulling to here
+
+    emit_load_updated(app_handle);
 
     delay.await; // Just let the splash appear again!
 
-    Err(format!("Bruh what happened to my login??? {username} {password}"))
+    Ok(())
 }
 
 async fn attempt_token_retrieval(client: &mut ApiClient) -> Result<(), String> {

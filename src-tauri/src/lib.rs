@@ -29,13 +29,13 @@ pub fn run() {
                 )?;
             }
 
-            let (load_tx, load_rx) = watch::channel(LoadedState::Starting);
-            app.manage(Mutex::new(AppData::uninitialized(load_rx.clone())));
+            let (loaded_tx, loaded_rx) = watch::channel(LoadedState::Starting);
+            app.manage(Mutex::new(AppData::uninitialized(loaded_tx.clone(), loaded_rx.clone())));
             
             // Initialization procedures
-            tauri::async_runtime::spawn(init::initialize_app(app.handle().clone(), load_tx));
+            tauri::async_runtime::spawn(init::initialize_app(app.handle().clone(), loaded_tx));
             // Intermittent worker - currently solely for syncing with backend
-            tauri::async_runtime::spawn(sync_worker::run(app.handle().clone(), load_rx));
+            tauri::async_runtime::spawn(sync_worker::run(app.handle().clone(), loaded_rx));
 
             Ok(())
         })

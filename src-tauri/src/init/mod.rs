@@ -7,10 +7,11 @@ pub use sql_load::SQLLoadError;
 
 use std::{sync::Mutex, time::Duration};
 
-use serde::Serialize;
 use tokio::{sync::watch};
-use tauri::{ State, AppHandle, Emitter, Manager };
+use tauri::{ State, AppHandle, Manager };
 
+use crate::util::emit_to_ui::emit_if_error;
+use crate::util::emit_to_ui::emit_load_updated;
 use crate::{app_data::{AppData, LoadedState}, init};
 
 pub async fn initialize_app(app_handle: AppHandle, loaded_tx: watch::Sender<LoadedState>) {
@@ -43,22 +44,4 @@ pub async fn initialize_app(app_handle: AppHandle, loaded_tx: watch::Sender<Load
     loaded_tx.send(LoadedState::Login).expect("Could not send loaded state update");
     // TODO: re-add this state update!
     emit_load_updated(app_handle);
-}
-
-fn emit_if_error<V, E>(result: Result<V, E>, app_handle: &AppHandle) -> Result<V, ()>
-where
-    E: std::fmt::Debug + Serialize,
-{
-    if let Err(ref err) = result {
-        log::error!("Error during initialization: {:?}", err);
-        app_handle.emit("status_update", err).expect("Could not emit loaded event??");
-    }
-    result.map_err(|_| ())
-}
-fn emit_load_updated(app_handle: AppHandle) {
-    let app_data: State<Mutex<AppData>> = app_handle.state();
-    let data = app_data.lock().unwrap();
-    // data.loaded = true;
-    // loaded_tx.send(LoadedState::Ready).expect("Could not send loaded state update");
-    app_handle.emit("loaded_updated", data.loaded_rx.borrow().clone()).expect("Could not emit loaded event??");
 }
