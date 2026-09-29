@@ -6,7 +6,7 @@ use crate::{app_data::{AppData, LoadedState}, backend_sync::{ApiClient, error::A
 
 #[tauri::command]
 pub async fn try_login(_username: String, _password: String, data: State<'_, Mutex<AppData>>,  app_handle: AppHandle) -> Result<(), String> {
-    let delay = tokio::time::sleep(Duration::from_secs(1));
+    let delay = tokio::time::sleep(Duration::from_secs(5));
 
     // Remember, main reason for all these scopes is to allow the locks to die and awaits to succeed
     //      WITHOUT losing Send status for this command (Tauri hates that!)
@@ -17,17 +17,19 @@ pub async fn try_login(_username: String, _password: String, data: State<'_, Mut
             .ok_or("Unanticipated initialization error".to_string()) ?
     };
 
-    attempt_token_retrieval(&mut client).await ?;
+    // Deal with token_result once we've put the client back
+    let token_result = attempt_token_retrieval(&mut client).await;
+    
+    // TODO: move lift_types pulling to here
 
     {
         let data = data.lock().unwrap();
         data.api_client.set(client)
             .map_err(|_err| "Failure in setting up api client".to_string()) ?;
-        data.loaded_tx.send(LoadedState::Ready).expect("Could not send loaded state update");
-        
-    }
+        token_result ?;
 
-    // TODO: move lift_types pulling to here
+        data.loaded_tx.send(LoadedState::Ready).expect("Could not send loaded state update");
+    }
 
     emit_load_updated(app_handle);
 
