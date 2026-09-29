@@ -30,6 +30,7 @@ export default function LoginForm({ onSubmit }: LoginFormProps) {
 		try {
 			await onSubmit(username.trim(), password);
 		} catch (err) {
+			console.log(`Error from rust core: ${err}`)
 			// Tauri invoke() rejects with a plain string
 			setError(err instanceof Error ? err.message : String(err));
 		} finally {

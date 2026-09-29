@@ -6,7 +6,7 @@ use crate::{app_data::{AppData, LoadedState}, backend_sync::{ApiClient, error::A
 
 #[tauri::command]
 pub async fn try_login(_username: String, _password: String, data: State<'_, Mutex<AppData>>,  app_handle: AppHandle) -> Result<(), String> {
-    let delay = tokio::time::sleep(Duration::from_secs(5));
+    let delay = tokio::time::sleep(Duration::from_secs(1));
 
     // Remember, main reason for all these scopes is to allow the locks to die and awaits to succeed
     //      WITHOUT losing Send status for this command (Tauri hates that!)
@@ -19,7 +19,7 @@ pub async fn try_login(_username: String, _password: String, data: State<'_, Mut
 
     // Deal with token_result once we've put the client back
     let token_result = attempt_token_retrieval(&mut client).await;
-    
+
     // TODO: move lift_types pulling to here
 
     {
@@ -31,9 +31,8 @@ pub async fn try_login(_username: String, _password: String, data: State<'_, Mut
         data.loaded_tx.send(LoadedState::Ready).expect("Could not send loaded state update");
     }
 
-    emit_load_updated(app_handle);
-
     delay.await; // Just let the splash appear again!
+    emit_load_updated(app_handle);
 
     Ok(())
 }
