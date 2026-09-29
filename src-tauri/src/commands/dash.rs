@@ -3,7 +3,7 @@ use chrono::{Datelike, Local};
 use serde::Serialize;
 use tauri::{State};
 
-use crate::{app_data::AppData, data::{IterateOverRangeOnSource, ResolveIdOnSource, SessionDateTime, SessionType}, util::week::{begin_week_datetime_from, end_week_datetime_from, week_day_iterator}};
+use crate::{app_data::AppData, data::{IterateOverRangeOnSource, ResolveIdOnSource, SessionDateTime, SessionType}, util::compute::week::{begin_week_datetime_from, end_week_datetime_from, week_day_iterator}};
 
 #[tauri::command]
 pub async fn get_dash_ui_info(data: State<'_, Mutex<AppData>>) -> Result<DashUIInfo, String> {
