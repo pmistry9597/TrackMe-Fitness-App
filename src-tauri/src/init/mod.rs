@@ -1,9 +1,10 @@
 mod resources;
 mod sql_load;
 mod backend_sync;
+mod sync_lifting_types;
 
-pub use sql_load::load_sessions;
-pub use sql_load::SQLLoadError;
+pub use sync_lifting_types::sync_lifting_types;
+pub use sql_load::{load_sessions, SQLLoadError, local_sql_load};
 
 use std::{sync::Mutex, time::Duration};
 
@@ -30,7 +31,7 @@ pub async fn initialize_app(app_handle: AppHandle, loaded_tx: watch::Sender<Load
 
     // Sync all lifting types to persistent as this only needs to update once
     let Ok(()) = emit_if_error(
-        init::backend_sync::init_backend_sync(&pool, app_data.clone()).await, &app_handle) 
+        init::backend_sync::init_backend_sync(app_data.clone()).await, &app_handle) 
         else { return };
 
     let Ok(()) = emit_if_error(

@@ -31,6 +31,10 @@ pub struct DataStore {
 }
 
 impl DataStore {
+    // pub fn print_contents(&self) {
+    //     log::info!("===== Data Store Contents: \n\n {:?}", self);
+    // }
+
     pub fn replace_user_data(&mut self, 
         user_data : (SessionInfoMap, ExerciseIdToSessionMap, TimeToSessionMap, LiftInfoMap, RunInfoMap)
     )
