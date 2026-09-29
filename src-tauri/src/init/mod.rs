@@ -8,13 +8,13 @@ pub use sql_load::SQLLoadError;
 use std::{sync::Mutex, time::Duration};
 
 use serde::Serialize;
-use tokio::{sync::watch, time::sleep};
+use tokio::{sync::watch};
 use tauri::{ State, AppHandle, Emitter, Manager };
 
 use crate::{app_data::{AppData, LoadedState}, init};
 
 pub async fn initialize_app(app_handle: AppHandle, loaded_tx: watch::Sender<LoadedState>) {
-    let delayed = tokio::spawn(sleep(Duration::from_secs(1))); // We keep the loading screen on for a minimum amount of time
+    let delayed = tokio::time::sleep(Duration::from_secs(1)); // We keep the loading screen on for a minimum amount of time
     let _ = delayed.await; // NOTE: remove this later when we no longer need to debug, allow UI to load fully for error messages
 
     let Ok(resources_values) = emit_if_error(
@@ -36,7 +36,7 @@ pub async fn initialize_app(app_handle: AppHandle, loaded_tx: watch::Sender<Load
         sql_load::local_sql_load(pool, app_data).await, &app_handle)
         else { return };
 
-    let delayed = tokio::spawn(sleep(Duration::from_secs(1))); // NOTE: remove this later when we no longer need to debug, allow UI to load fully for error messages
+    let delayed = tokio::time::sleep(Duration::from_secs(1)); // NOTE: remove this later when we no longer need to debug, allow UI to load fully for error messages
     let _ = delayed.await;
     
     // Initialization should be complete by this point
