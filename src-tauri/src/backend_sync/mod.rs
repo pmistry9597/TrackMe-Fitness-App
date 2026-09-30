@@ -3,9 +3,8 @@ pub mod error;
 
 use reqwest::{Client, Response};
 use serde::Deserialize;
-use uuid::Uuid;
 
-use crate::backend_sync::{error::{ApiError, ApiResult}, model::{auth::{TokenIssueRequest, TokenIssueResponse}, checksum::CheckSumResponse, lifting_types::LiftingTypesResponse, pull::{PullRequest, PullResponse}, push::{PushRequest, PushResponse}}};
+use crate::backend_sync::{error::{ApiError, ApiResult}, model::{auth::{LoginRequest, LoginResponse}, checksum::CheckSumResponse, lifting_types::LiftingTypesResponse, pull::{PullRequest, PullResponse}, push::{PushRequest, PushResponse}}};
 
 #[derive(Debug, Clone)]
 pub struct ApiClient {
@@ -24,22 +23,21 @@ impl ApiClient {
             jwt_token: None,
         }
     }
-
-    // TODO: remove this once user login is added!
-    pub async fn get_new_token(&mut self) -> ApiResult<()> {
+    
+    pub async fn new_token_with_login(&mut self, username: String, password: String) -> ApiResult<()> {
         let resp = self
             .http
-            .post(format!("{}/api/v1/token_issue", self.base_url))
-            .json(&TokenIssueRequest {
-                // user_id : Uuid::nil(),
-                user_id: Uuid::parse_str("00000000-0000-0000-0000-000000000042").unwrap(),
+            .post(format!("{}/api/v1/auth/login", self.base_url))
+            .json(&LoginRequest {
+                username,
+                password,
             })
             .send()
             .await?
             .error_for_status() ?;
 
-        let TokenIssueResponse { token } = resp.json().await ?;
-        self.set_token(token).await;
+        let LoginResponse { jwt_token } = resp.json().await ?;
+        self.set_token(jwt_token).await;
         Ok(())
     }
 

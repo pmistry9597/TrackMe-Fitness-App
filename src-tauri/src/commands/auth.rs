@@ -6,7 +6,7 @@ use tauri::{AppHandle, State};
 use crate::{app_data::{AppData, LoadedState}, backend_sync::{ApiClient, error::ApiError}, commands::util::LogAndGiveTauriCmdError, init::{local_sql_load, sync_lifting_types}, util::emit_to_ui::emit_load_updated};
 
 #[tauri::command]
-pub async fn try_login(_username: String, _password: String, data: State<'_, Mutex<AppData>>,  app_handle: AppHandle) -> Result<(), String> {
+pub async fn try_login(username: String, password: String, data: State<'_, Mutex<AppData>>,  app_handle: AppHandle) -> Result<(), String> {
     let delay = tokio::time::sleep(Duration::from_secs(1));
 
     // Remember, main reason for all these scopes is to allow the locks to die and awaits to succeed
@@ -23,22 +23,21 @@ pub async fn try_login(_username: String, _password: String, data: State<'_, Mut
     };
 
     // Deal with token_result once we've put the client back
-    let token_result = attempt_token_retrieval(&mut client).await;
+    let token_result = attempt_token_retrieval(&mut client, username, password).await;
     sync_data_with_backend(&pool, &client, data.clone()).await ?;
 
     {
         let data = data.lock().unwrap();
         data.api_client.set(client)
             .map_err(|_err| "Failure in setting up api client".to_string()) ?;
-        token_result ?;
-
-        // data.data_store.get().expect("BLAH")
-        //     .print_contents();
-
-        data.loaded_tx.send(LoadedState::Ready).expect("Could not send loaded state update");
+        
+        if let Ok(_) = token_result {
+            data.loaded_tx.send(LoadedState::Ready).expect("Could not send loaded state update");
+        }
     }
 
     delay.await; // Just let the splash appear again!
+    token_result ?; // Deal with result here so delay has effect
     emit_load_updated(app_handle);
 
     Ok(())
@@ -63,10 +62,10 @@ async fn sync_data_with_backend(pool: &Pool<Sqlite>, client: &ApiClient, app_dat
     Ok(())
 }
 
-async fn attempt_token_retrieval(client: &mut ApiClient) -> Result<(), String> {
+async fn attempt_token_retrieval(client: &mut ApiClient, username: String, password: String) -> Result<(), String> {
     let mut attempt_no = 1;
     loop {
-        let token_result = client.get_new_token().await;
+        let token_result = client.new_token_with_login(username.clone(), password.clone()).await;
 
         match token_result {
             Err(ApiError::Timeout(ref err) | ApiError::ConnectionFailed(ref err)) => {
