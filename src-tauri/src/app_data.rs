@@ -5,6 +5,10 @@ use tokio::sync::watch;
 
 use crate::{backend_sync::ApiClient, data::{DataStore, ExerciseId, LiftSets, LiftUIInfo, RemoveIdOnSource, ResolveIdOnSource, SessionId, SessionType}, sync::{AddSetsBuilder, DeleteSetsBuilder, SyncOperation}};
 
+// Prevent race between anything deleting appstate/data_store and sync worker
+//    notably the signout which clears data
+pub struct SyncGuard(pub tokio::sync::Mutex<()>);
+
 pub struct AppData {
     pub data_store: OnceLock<DataStore>,
 

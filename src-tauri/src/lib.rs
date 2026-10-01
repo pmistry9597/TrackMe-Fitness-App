@@ -14,7 +14,7 @@ use app_data::AppData;
 use tauri::{ Manager };
 use tokio::sync::watch;
 
-use crate::app_data::LoadedState;
+use crate::app_data::{LoadedState, SyncGuard};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -28,6 +28,8 @@ pub fn run() {
                         .build(),
                 )?;
             }
+
+            app.manage(SyncGuard(tokio::sync::Mutex::new(())));
 
             let (loaded_tx, loaded_rx) = watch::channel(LoadedState::Starting);
             app.manage(Mutex::new(AppData::uninitialized(loaded_tx.clone(), loaded_rx.clone())));

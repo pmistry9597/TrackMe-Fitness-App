@@ -4,7 +4,7 @@ use futures::FutureExt;
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::model::{checksum::CheckSumResponse, push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, sqlite::{mark_synced_items, remove_pending_deleted}, sync_from_backend::pull_if_checksum_mismatch, track::track_anomalies}};
+use crate::{app_data::{AppData, LoadedState, SyncGuard}, backend_sync::model::{checksum::CheckSumResponse, push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, sqlite::{mark_synced_items, remove_pending_deleted}, sync_from_backend::pull_if_checksum_mismatch, track::track_anomalies}};
 
 mod sqlite;
 mod aggregate;
@@ -48,6 +48,9 @@ pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedSta
 }
 
 async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
+    let sync_guard = app_handle.state::<SyncGuard>().clone();
+    let _guard = sync_guard.0.lock().await;
+
     // log::info!("New background sync cycle");
     let (pool, api_client) = {
         let app_data: State<Mutex<AppData>> = app_handle.state();

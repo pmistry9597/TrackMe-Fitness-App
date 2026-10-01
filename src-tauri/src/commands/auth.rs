@@ -3,7 +3,7 @@ use std::{sync::Mutex, time::Duration};
 use sqlx::{Pool, Sqlite};
 use tauri::{AppHandle, State};
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::{ApiClient, error::ApiError}, commands::util::LogAndGiveTauriCmdError, init::{local_sql_load, sync_lifting_types}, util::emit_to_ui::emit_load_updated};
+use crate::{app_data::{AppData, LoadedState, SyncGuard}, backend_sync::{ApiClient, error::ApiError}, commands::util::LogAndGiveTauriCmdError, init::{local_sql_load, sync_lifting_types}, util::emit_to_ui::emit_load_updated};
 
 #[tauri::command]
 pub async fn try_login(username: String, password: String, data: State<'_, Mutex<AppData>>, app_handle: AppHandle) -> Result<(), String> {
@@ -49,7 +49,11 @@ pub async fn try_login(username: String, password: String, data: State<'_, Mutex
 }
 
 #[tauri::command]
-pub async fn signout(app_data: State<'_, Mutex<AppData>>, app_handle: AppHandle) -> Result<(), String> {
+pub async fn signout(app_data: State<'_, Mutex<AppData>>, sync_guard: State<'_, SyncGuard>, app_handle: AppHandle) -> Result<(), String> {
+    let _guarded = sync_guard.0.lock().await;
+    // If we move the sign out routine elsewhere (i.e. to signout on expired token),
+    //   make sure above lock is left out
+
     let mut data = app_data.lock().unwrap();
     data.data_store.get_mut().expect("No data store??").reset_data();
     data.loaded_tx.send(LoadedState::Login).expect("Could not send loaded state update");
