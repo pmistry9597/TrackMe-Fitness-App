@@ -77,7 +77,7 @@ export default function Home() {
                                 <ExerciseCircular 
                                     label="BJJ"
                                     color="bjj"
-                                    value={26}
+                                    value={0}
                                     labelValue={26}
                                     icon={<SportsKabaddiIcon sx={{scale: 1.5}} />}
                                     style={{transform: "rotate(0.5turn)"}}

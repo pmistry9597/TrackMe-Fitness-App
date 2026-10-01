@@ -5,6 +5,7 @@ import SpeedIcon from '@mui/icons-material/Speed';
 import EventIcon from '@mui/icons-material/Event';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import DirectionsRunIcon from '@mui/icons-material/DirectionsRun';
+import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import NavIcon from './nav-icon';
 import { Box, SpeedDial, SpeedDialAction, SpeedDialIcon, useTheme } from '@mui/material';
 import { useRouter } from 'next/navigation';
@@ -92,6 +93,9 @@ export default function BottomNav() {
     const titleToIconMap = useTitleToIconMap(1.0);
 
     const bottomDialDistance = (activeSessionId === null) ? 90 : 10;
+    const actionSx = {
+        borderRadius: "5px",
+    };
 
     return (
         <Box sx={{bgcolor: 'background.paper', width: '100%', zIndex: 10000, padding: "20px", position: 'fixed', bottom: 0, left: 0, right: 0 }}>
@@ -99,23 +103,28 @@ export default function BottomNav() {
                 <BottomNavigationAction
                     label="Dashboard"
                     value="dashboard"
+                    sx={actionSx}
                     icon={<NavIcon label="Dashboard" icon={<SpeedIcon sx={{scale: 1.0}} />} />}
                     onClick={() => router.push('/')}
                 />
                 <BottomNavigationAction
                     label="Calendar"
                     value="calendar"
+                    sx={actionSx}
                     icon={<NavIcon label="Calendar" icon={<EventIcon sx={{scale: 1.0}} />} />}
                     onClick={() => router.push('/calendar')}
                 />
-                {/* <BottomNavigationAction
+                <BottomNavigationAction
                     label="Settings"
                     value="settings"
-                    icon={<NavIcon label="Settings" icon={<TuneIcon sx={{scale: 1.0, mt: "-3px"}} />} />}
-                /> */}
+                    sx={actionSx}
+                    icon={<NavIcon label="Me" icon={<AccountCircleIcon sx={{scale: 1.3, mt: "-3px"}} />} />}
+                    onClick={() => router.push('/profile')}
+                />
                 <BottomNavigationAction 
                     component="div"
                     disableRipple={true}
+                    sx={actionSx}
                     icon={
                     <SpeedDial 
                         ariaLabel='Add a new session.'
