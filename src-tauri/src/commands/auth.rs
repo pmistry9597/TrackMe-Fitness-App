@@ -6,7 +6,7 @@ use tauri::{AppHandle, State};
 use crate::{app_data::{AppData, LoadedState}, backend_sync::{ApiClient, error::ApiError}, commands::util::LogAndGiveTauriCmdError, init::{local_sql_load, sync_lifting_types}, util::emit_to_ui::emit_load_updated};
 
 #[tauri::command]
-pub async fn try_login(username: String, password: String, data: State<'_, Mutex<AppData>>,  app_handle: AppHandle) -> Result<(), String> {
+pub async fn try_login(username: String, password: String, data: State<'_, Mutex<AppData>>, app_handle: AppHandle) -> Result<(), String> {
     let delay = tokio::time::sleep(Duration::from_secs(1));
 
     // Why all these scopes???
@@ -48,8 +48,19 @@ pub async fn try_login(username: String, password: String, data: State<'_, Mutex
     Ok(())
 }
 
+#[tauri::command]
+pub async fn signout(app_data: State<'_, Mutex<AppData>>, app_handle: AppHandle) -> Result<(), String> {
+    let mut data = app_data.lock().unwrap();
+    data.data_store.get_mut().expect("No data store??").reset_data();
+    data.loaded_tx.send(LoadedState::Login).expect("Could not send loaded state update");
+    drop(data); // I am sick of using scopes
+
+    emit_load_updated(app_handle);
+
+    Ok(())
+}
+
 async fn sync_data_with_backend(pool: &Pool<Sqlite>, client: &ApiClient, app_data: State<'_, Mutex<AppData>>) -> Result<(), String> {
-    // This may be part of signout process so may move this...
     {
         let mut data = app_data.lock().unwrap();
         let _discarded = data.data_store.take();

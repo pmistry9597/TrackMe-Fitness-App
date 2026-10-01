@@ -1,5 +1,6 @@
 use std::{sync::Mutex, time};
 
+use futures::FutureExt;
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
@@ -24,11 +25,24 @@ pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedSta
 
     let mut interval = tokio::time::interval(time::Duration::from_secs(10));
     loop {
-        interval.tick().await;
-
-        // run_sync_cycle(&app_handle).await;
-        if let Err(err) = run_sync_cycle(&app_handle).await {
-            err.log();
+        // interval.tick().await;
+        futures::select! {
+            _res = interval.tick().fuse() => {
+                if let Err(err) = run_sync_cycle(&app_handle).await {
+                    err.log();
+                }
+            }
+            _res = loaded_rx.changed().fuse() => {
+                while *loaded_rx.borrow() != LoadedState::Ready {
+                    log::info!("Pausing background sync");
+                    if loaded_rx.changed().await.is_err() {
+                        log::warn!("Terminated background sync due to failure to wait on loaded state");
+                        return;
+                    }
+                }
+                log::info!("Resuming background sync");
+                interval.reset_immediately();
+            }
         }
     }
 }

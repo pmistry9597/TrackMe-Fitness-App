@@ -41,13 +41,13 @@ export default function RootLayout({
 			.catch(err => console.log(`Error from rust core: ${err}`))
 	}, [])
 	useEffect(() => {
-	const unlisten = listen<LoadedState>("loaded_updated", event => {
-		setLoadedState(event.payload);
-	});
+		const unlisten = listen<LoadedState>("loaded_updated", event => {
+			setLoadedState(event.payload);
+		});
 
-	return () => {
-		unlisten.then(f => f());
-	};
+		return () => {
+			unlisten.then(f => f());
+		};
 	}, [])
 
 	const [open, setOpen] = useState(false);

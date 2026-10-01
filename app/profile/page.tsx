@@ -2,14 +2,23 @@
 import { Avatar, Box, Button, Paper, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
 import { invoke } from '@tauri-apps/api/core';
+import { useRouter } from 'next/navigation';
 
 export default function Profile() {
+    const router = useRouter();
+
 	const [username, setUsername] = useState("User");
     useEffect(() => {
 		invoke<string>("get_username", {})
 			.then((val) => setUsername(val))
 			.catch(err => console.log(`Error from rust core: ${err}`))
 	}, [])
+
+    const signoutHandle = () => {
+        invoke("signout", {})
+			.then((val) => router.push("/"))
+			.catch(err => console.log(`Error from rust core: ${err}`))
+    };
 
     return (
         <main>
@@ -42,7 +51,7 @@ export default function Profile() {
 					pt={4}
 				>
 					<Button 
-						// onClick={() => {}}
+						onClick={signoutHandle}
 						variant="contained" 
 						color="error" 
 						sx={{ 

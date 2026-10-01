@@ -66,6 +66,17 @@ impl DataStore {
         }
     }
 
+    pub fn reset_data(&mut self) {
+        self.session_infos = HashMap::new();
+        self.exercise_id_to_session = HashMap::new();
+        self.time_to_session = BTreeMap::new();
+        self.lift_infos = HashMap::new();
+        self.run_infos = HashMap::new();
+
+        self.lift_types = HashMap::new();
+        self.lift_categories = HashMap::new();
+    }
+
     pub fn replace_user_data(&mut self, 
         user_data : (SessionInfoMap, ExerciseIdToSessionMap, TimeToSessionMap, LiftInfoMap, RunInfoMap)
     )
