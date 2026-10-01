@@ -9,7 +9,9 @@ use crate::{app_data::{AppData, LoadedState}, backend_sync::{ApiClient, error::A
 pub async fn try_login(username: String, password: String, data: State<'_, Mutex<AppData>>,  app_handle: AppHandle) -> Result<(), String> {
     let delay = tokio::time::sleep(Duration::from_secs(1));
 
-    // Remember, main reason for all these scopes is to allow the locks to die and awaits to succeed
+
+    // Why all these scopes???
+    // => To allow the mutex locks to die and awaits to succeed
     //      WITHOUT losing Send status for this command (Tauri hates that!)
 
     let (mut client, pool) = {
@@ -17,14 +19,17 @@ pub async fn try_login(username: String, password: String, data: State<'_, Mutex
         let data_store = data.data_store.get().expect("No data store??");
         let pool = data_store.get_syncer().get_sqlx_pool().clone();
         let client = data.api_client.take()
-            .ok_or("Unanticipated initialization error".to_string()) ?;
+            .ok_or("Failed to retrieve api_client, did someone forget to put it back?".to_string())
+            .map_log_and_err("Unanticipated initialization error") ?;
 
         (client, pool)
     };
 
     // Deal with token_result once we've put the client back
     let token_result = attempt_token_retrieval(&mut client, username, password).await;
-    sync_data_with_backend(&pool, &client, data.clone()).await ?;
+    if let Ok(_) = &token_result {
+        sync_data_with_backend(&pool, &client, data.clone()).await ?;
+    }
 
     {
         let data = data.lock().unwrap();
@@ -52,12 +57,10 @@ async fn sync_data_with_backend(pool: &Pool<Sqlite>, client: &ApiClient, app_dat
 
     sync_lifting_types(pool, client).await
         .map_err(|err| format!("SQL sync of lift_types error: {:?}", err))
-        .map_log_and_err("Issue syncing lifting type data with backend_sync")
-        .await ?;
+        .map_log_and_err("Issue syncing lifting type data with backend_sync") ?;
     local_sql_load(pool.clone(), app_data).await
         .map_err(|err| format!("Loading data from sQL error: {:?}", err))
-        .map_log_and_err("Issue loading data from disk")
-        .await ?;
+        .map_log_and_err("Issue loading data from disk") ?;
 
     Ok(())
 }
