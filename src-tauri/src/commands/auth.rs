@@ -9,7 +9,6 @@ use crate::{app_data::{AppData, LoadedState}, backend_sync::{ApiClient, error::A
 pub async fn try_login(username: String, password: String, data: State<'_, Mutex<AppData>>,  app_handle: AppHandle) -> Result<(), String> {
     let delay = tokio::time::sleep(Duration::from_secs(1));
 
-
     // Why all these scopes???
     // => To allow the mutex locks to die and awaits to succeed
     //      WITHOUT losing Send status for this command (Tauri hates that!)
@@ -26,17 +25,18 @@ pub async fn try_login(username: String, password: String, data: State<'_, Mutex
     };
 
     // Deal with token_result once we've put the client back
-    let token_result = attempt_token_retrieval(&mut client, username, password).await;
+    let token_result = attempt_token_retrieval(&mut client, username.clone(), password).await;
     if let Ok(_) = &token_result {
         sync_data_with_backend(&pool, &client, data.clone()).await ?;
     }
 
     {
-        let data = data.lock().unwrap();
+        let mut data = data.lock().unwrap();
         data.api_client.set(client)
             .map_err(|_err| "Failure in setting up api client".to_string()) ?;
         
         if let Ok(_) = token_result {
+            data.data_store.get_mut().expect("No data store??").set_username(username);
             data.loaded_tx.send(LoadedState::Ready).expect("Could not send loaded state update");
         }
     }

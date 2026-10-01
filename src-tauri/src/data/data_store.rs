@@ -27,7 +27,11 @@ pub struct DataStore {
     lift_types: LiftTypeMap, // Woohoo took a long time to get to storing data in a sophisticated way.
 
     lift_categories: LiftCategoryMap,
+
+    username: Option<String>,
     
+    // Honestly, this was a strange choice to put this in this object rather than app_state
+    //      Didn't know it at the time, but this essentially is a neat user data object without below
     syncer: Syncer,
 }
 
@@ -35,6 +39,13 @@ impl DataStore {
     // pub fn print_contents(&self) {
     //     log::info!("===== Data Store Contents: \n\n {:?}", self);
     // }
+
+    pub fn set_username(&mut self, username: String) {
+        self.username = Some(username);
+    }
+    pub fn get_username(&self) -> &Option<String> {
+        &self.username
+    }
 
     pub fn new_empty(pool: SqlitePool) -> Self {
         Self {
@@ -45,6 +56,8 @@ impl DataStore {
             run_infos: HashMap::new(),
             lift_types: HashMap::new(),
             lift_categories: HashMap::new(),
+
+            username: None,
 
             syncer: SyncerBuilder::default()
                     .pool(pool)

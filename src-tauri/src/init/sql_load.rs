@@ -49,6 +49,7 @@ pub async fn local_sql_load(pool: SqlitePool, app_data: State<'_, Mutex<AppData>
                 .run_infos(run_infos)
                 .lift_types(lift_types)
                 .lift_categories(lift_categories)
+                .username(None)
                 .syncer(SyncerBuilder::default()
                     .pool(pool)
                     .build()

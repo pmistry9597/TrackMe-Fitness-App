@@ -1,7 +1,15 @@
+"use client"
 import { Avatar, Box, Button, Paper, Typography } from "@mui/material";
+import { useEffect, useState } from "react";
+import { invoke } from '@tauri-apps/api/core';
 
 export default function Profile() {
-	const username = "User";
+	const [username, setUsername] = useState("User");
+    useEffect(() => {
+		invoke<string>("get_username", {})
+			.then((val) => setUsername(val))
+			.catch(err => console.log(`Error from rust core: ${err}`))
+	}, [])
 
     return (
         <main>
