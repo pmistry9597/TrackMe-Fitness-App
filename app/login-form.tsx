@@ -5,8 +5,12 @@ import {
 	CircularProgress,
 	TextField,
 	Typography,
+	IconButton, 
+	InputAdornment
 } from "@mui/material";
 import DirectionsRunIcon from '@mui/icons-material/DirectionsRun';
+import Visibility from "@mui/icons-material/Visibility";
+import VisibilityOff from "@mui/icons-material/VisibilityOff";
 
 export interface LoginFormProps {
 	/** Reject/throw to show an error; resolve on success. */
@@ -16,6 +20,7 @@ export interface LoginFormProps {
 export default function LoginForm({ onSubmit }: LoginFormProps) {
 	const [username, setUsername] = useState("");
 	const [password, setPassword] = useState("");
+	const [showPassword, setShowPassword] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 
@@ -69,14 +74,37 @@ export default function LoginForm({ onSubmit }: LoginFormProps) {
 
 			<TextField
 				label="Password"
-				type="password"
+				type={showPassword ? "text" : "password"}
 				value={password}
 				onChange={(e) => setPassword(e.target.value)}
 				autoComplete="current-password"
 				fullWidth
 				size="small"
 				disabled={submitting}
-				slotProps={{htmlInput: {sx: (theme) => ({ ...theme.typography.body1, })}}} 
+				slotProps={{
+					htmlInput: {
+						sx: (theme) => ({ ...theme.typography.body1 }),
+						autoCapitalize: "off",
+						autoCorrect: "off",
+						spellCheck: false,
+					},
+					input: {
+						endAdornment: (
+							<InputAdornment position="end">
+								<IconButton
+									aria-label={showPassword ? "Hide password" : "Show password"}
+									onClick={() => setShowPassword((v) => !v)}
+									onMouseDown={(e) => e.preventDefault()}
+									edge="end"
+									size="small"
+									disabled={submitting}
+								>
+									{showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
+								</IconButton>
+							</InputAdornment>
+						),
+					},
+				}}
 			/>
 
 			{/* Reserves its line so the layout doesn't jump when an error appears */}
