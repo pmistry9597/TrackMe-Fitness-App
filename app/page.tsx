@@ -3,7 +3,6 @@ import { Box, Card, Paper, Stack, Typography } from "@mui/material";
 import DirectionsRunIcon from '@mui/icons-material/DirectionsRun';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import SportsKabaddiIcon from '@mui/icons-material/SportsKabaddi';
-import SegmentedDial from "./dash/segmented-dial";
 import WeekActivityChart from "./dash/week-activity-chart";
 import ExerciseCircular from "./dash/exercise-circular";
 import { DashUiInfo } from "@/types/core_types";
@@ -45,17 +44,6 @@ export default function Home() {
                 </Paper>
                 <Stack spacing={10} direction="row" style={{}}>
                     <Box sx={{pt: 7, pb: 0, display: "flex", flexDirection: "column", alignItems: "center"}}>
-                        {/* <Box sx={{bgcolor: "transparent",flexShrink: 0, p: 0, height: "350px", mt: "-100px", width: "100%", display: "flex", alignItems: "center", justifyContent: "center"}}>
-                        <SegmentedDial 
-                            runningValue={dashUiInfo.runCount}
-                            liftingValue={dashUiInfo.liftCount}
-                        />
-                        </Box> */}
-                        {/* <Box sx={{p: 2}}>
-                        <Typography variant="h6">
-                            Current Progress
-                        </Typography>
-                        </Box> */}
                         <Box sx={{p: 0}}>
                             <Stack spacing={2} justifyContent={"space-around"} direction="row" flexWrap="wrap" sx={{}}>
                                 <ExerciseCircular 
