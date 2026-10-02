@@ -23,10 +23,10 @@ pub async fn load_resources(app_handle: &AppHandle) -> Result<ResourcesValues, R
     let writable_db_path = app_data_dir.join("storage.db");
 
     // NOTE: remove this once we want true persisting data storage
-    if writable_db_path.exists() {
-        fs::remove_file(&writable_db_path)
-            .map_err(|_| ResourceLoadError::IOError("Failed to remove previous storage.db for debug reasons".into()))?;
-    }
+    // if writable_db_path.exists() {
+    //     fs::remove_file(&writable_db_path)
+    //         .map_err(|_| ResourceLoadError::IOError("Failed to remove previous storage.db for debug reasons".into()))?;
+    // }
 
     if !writable_db_path.exists() {
         let resource_db_path = app_handle.path()
