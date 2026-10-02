@@ -68,7 +68,8 @@ pub async fn signout(app_data: State<'_, Mutex<AppData>>, sync_guard: State<'_, 
     //   make sure above lock is left out
     {
         let mut data = app_data.lock().unwrap();
-        data.data_store.get_mut().expect("No data store??").reset_data();
+        // data.data_store.get_mut().expect("No data store??").reset_data();
+        data.reset_data();
     
         data.loaded_tx.send(LoadedState::Login).expect("Could not send loaded state update");
     }

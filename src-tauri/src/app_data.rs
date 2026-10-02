@@ -29,6 +29,12 @@ impl AppData {
         Self { data_store: OnceLock::new(), api_client: OnceLock::new(), active_session_id: None, calendar_session_id: None, loaded_rx, loaded_tx }
     }
 
+    pub fn reset_data(&mut self) {
+        self.active_session_id = None;
+        self.calendar_session_id = None;
+        self.data_store.get_mut().expect("No data store??").reset_data();
+    }
+
     // pub fn print_contents(&self) {
     //     println!("{:?}", self.lift_infos);
     // }

@@ -75,6 +75,7 @@ impl DataStore {
 
         self.lift_types = HashMap::new();
         self.lift_categories = HashMap::new();
+        self.username = None;
     }
 
     pub fn replace_user_data(&mut self, 
