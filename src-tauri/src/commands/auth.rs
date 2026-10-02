@@ -30,6 +30,9 @@ pub async fn try_login(username: String, password: String, data: State<'_, Mutex
         sync_data_with_backend(&pool, &client, data.clone()).await ?;
     }
 
+    let trigger_cycle_completed = app_handle.state::<SyncCycleCompleted>();
+    let await_cycle_completion = trigger_cycle_completed.0.notified();
+
     {
         let mut data = data.lock().unwrap();
         data.api_client.set(client)
@@ -45,8 +48,7 @@ pub async fn try_login(username: String, password: String, data: State<'_, Mutex
     token_result ?; // Deal with result here so delay has effect
     
     // Wait for the background sync to finish once to update all user data
-    let trigger_cycle_completed = app_handle.state::<SyncCycleCompleted>();
-    trigger_cycle_completed.0.notified().await;
+    await_cycle_completion.await;
 
     emit_load_updated(app_handle);
 
