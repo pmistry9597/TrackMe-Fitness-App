@@ -4,7 +4,7 @@ use futures::FutureExt;
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::model::{checksum::CheckSumResponse, push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, guarding::{SyncCycleCompleted, SyncGuard}, sqlite::{mark_synced_items, remove_pending_deleted}, sync_from_backend::pull_if_checksum_mismatch, track::track_anomalies}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::model::{checksum::CheckSumResponse, push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, guarding::{SyncCycleCompleted, SyncGuard, TriggerSyncCycle}, sqlite::{mark_synced_items, remove_pending_deleted}, sync_from_backend::pull_if_checksum_mismatch, track::track_anomalies}};
 
 mod sqlite;
 mod aggregate;
@@ -24,6 +24,7 @@ pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedSta
 
     log::info!("Initiating background syncing routine");
 
+    let trigger_cycle = app_handle.state::<TriggerSyncCycle>();
     let mut interval = tokio::time::interval(time::Duration::from_secs(10));
     loop {
         if let Err(err) = run_sync_cycle(&app_handle).await {
@@ -31,6 +32,9 @@ pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedSta
         }
 
         futures::select! {
+            _res = trigger_cycle.0.notified().fuse() => {
+                interval.reset_immediately();
+            }
             _res = interval.tick().fuse() => {}
             _res = loaded_rx.changed().fuse() => {
                 while *loaded_rx.borrow() != LoadedState::Ready {

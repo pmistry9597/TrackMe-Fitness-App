@@ -1,8 +1,11 @@
-use tokio::sync::Notify;
+use tokio::sync::{Mutex, Notify};
 
 // Prevent race between anything deleting appstate/data_store and sync worker
 //    notably the signout which clears data
-pub struct SyncGuard(pub tokio::sync::Mutex<()>);
+pub struct SyncGuard(pub Mutex<()>);
+
+// Trigger sync cycle to occur earlier
+pub struct TriggerSyncCycle(pub Notify);
 
 // If an action needs to wait for a sync cycle to complete
 pub struct SyncCycleCompleted(pub Notify);

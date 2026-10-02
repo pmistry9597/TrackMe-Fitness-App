@@ -3,7 +3,7 @@ use std::{sync::Mutex, time::Duration};
 use sqlx::{Pool, Sqlite};
 use tauri::{AppHandle, Manager, State};
 
-use crate::{app_data::{AppData, LoadedState}, backend_sync::{ApiClient, error::ApiError}, commands::util::LogAndGiveTauriCmdError, init::{local_sql_load, sync_lifting_types}, sync_worker::guarding::{SyncCycleCompleted, SyncGuard}, util::emit_to_ui::emit_load_updated};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::{ApiClient, error::ApiError}, commands::util::LogAndGiveTauriCmdError, init::{local_sql_load, sync_lifting_types}, sync_worker::guarding::{SyncCycleCompleted, SyncGuard, TriggerSyncCycle}, util::emit_to_ui::emit_load_updated};
 
 #[tauri::command]
 pub async fn try_login(username: String, password: String, data: State<'_, Mutex<AppData>>, app_handle: AppHandle) -> Result<(), String> {
@@ -57,14 +57,23 @@ pub async fn try_login(username: String, password: String, data: State<'_, Mutex
 
 #[tauri::command]
 pub async fn signout(app_data: State<'_, Mutex<AppData>>, sync_guard: State<'_, SyncGuard>, app_handle: AppHandle) -> Result<(), String> {
+    // Following code triggeres a sync cycle to occur and ensures its complete before completingt the signout
+    let trigger_cycle_completed = app_handle.state::<SyncCycleCompleted>();
+    let trigger_cycle = app_handle.state::<TriggerSyncCycle>();
+    trigger_cycle.0.notify_one();
+    trigger_cycle_completed.0.notified().await;
+
     let _guarded = sync_guard.0.lock().await;
     // If we move the sign out routine elsewhere (i.e. to signout on expired token),
     //   make sure above lock is left out
-
-    let mut data = app_data.lock().unwrap();
-    data.data_store.get_mut().expect("No data store??").reset_data();
-    data.loaded_tx.send(LoadedState::Login).expect("Could not send loaded state update");
-    drop(data); // I am sick of using scopes
+    {
+        let mut data = app_data.lock().unwrap();
+        data.data_store.get_mut().expect("No data store??").reset_data();
+    
+        data.loaded_tx.send(LoadedState::Login).expect("Could not send loaded state update");
+    }
+    
+    // drop(data); // I am sick of using scopes
 
     emit_load_updated(app_handle);
 
