@@ -66,7 +66,7 @@ export default function Home() {
                                     label="BJJ"
                                     color="bjj"
                                     value={0}
-                                    labelValue={26}
+                                    labelValue={0}
                                     icon={<SportsKabaddiIcon sx={{scale: 1.5}} />}
                                     style={{transform: "rotate(0.5turn)"}}
                                     />

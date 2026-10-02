@@ -4,13 +4,14 @@ use futures::FutureExt;
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
 
-use crate::{app_data::{AppData, LoadedState, SyncGuard}, backend_sync::model::{checksum::CheckSumResponse, push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, sqlite::{mark_synced_items, remove_pending_deleted}, sync_from_backend::pull_if_checksum_mismatch, track::track_anomalies}};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::model::{checksum::CheckSumResponse, push::PushResponse}, sync_worker::{aggregate::aggregate_pending_into_request, error::SyncCycleError, guarding::{SyncCycleCompleted, SyncGuard}, sqlite::{mark_synced_items, remove_pending_deleted}, sync_from_backend::pull_if_checksum_mismatch, track::track_anomalies}};
 
 mod sqlite;
 mod aggregate;
 mod track;
 mod error;
 mod sync_from_backend;
+pub mod guarding;
 pub mod hash;
 
 pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedState>) {
@@ -25,13 +26,12 @@ pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedSta
 
     let mut interval = tokio::time::interval(time::Duration::from_secs(10));
     loop {
-        // interval.tick().await;
+        if let Err(err) = run_sync_cycle(&app_handle).await {
+            err.log();
+        }
+
         futures::select! {
-            _res = interval.tick().fuse() => {
-                if let Err(err) = run_sync_cycle(&app_handle).await {
-                    err.log();
-                }
-            }
+            _res = interval.tick().fuse() => {}
             _res = loaded_rx.changed().fuse() => {
                 while *loaded_rx.borrow() != LoadedState::Ready {
                     log::info!("Pausing background sync");
@@ -48,6 +48,9 @@ pub async fn run(app_handle: AppHandle, mut loaded_rx: watch::Receiver<LoadedSta
 }
 
 async fn run_sync_cycle(app_handle: &AppHandle) -> Result<(), SyncCycleError> {
+    let trigger_cycle_completed = app_handle.state::<SyncCycleCompleted>();
+    let _notif_guard = trigger_cycle_completed.notify_guard();
+
     let sync_guard = app_handle.state::<SyncGuard>().clone();
     let _guard = sync_guard.0.lock().await;
 

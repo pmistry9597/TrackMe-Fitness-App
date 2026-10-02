@@ -1,9 +1,9 @@
 use std::{sync::Mutex, time::Duration};
 
 use sqlx::{Pool, Sqlite};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
-use crate::{app_data::{AppData, LoadedState, SyncGuard}, backend_sync::{ApiClient, error::ApiError}, commands::util::LogAndGiveTauriCmdError, init::{local_sql_load, sync_lifting_types}, util::emit_to_ui::emit_load_updated};
+use crate::{app_data::{AppData, LoadedState}, backend_sync::{ApiClient, error::ApiError}, commands::util::LogAndGiveTauriCmdError, init::{local_sql_load, sync_lifting_types}, sync_worker::guarding::{SyncCycleCompleted, SyncGuard}, util::emit_to_ui::emit_load_updated};
 
 #[tauri::command]
 pub async fn try_login(username: String, password: String, data: State<'_, Mutex<AppData>>, app_handle: AppHandle) -> Result<(), String> {
@@ -43,6 +43,11 @@ pub async fn try_login(username: String, password: String, data: State<'_, Mutex
 
     delay.await; // Just let the splash appear again!
     token_result ?; // Deal with result here so delay has effect
+    
+    // Wait for the background sync to finish once to update all user data
+    let trigger_cycle_completed = app_handle.state::<SyncCycleCompleted>();
+    trigger_cycle_completed.0.notified().await;
+
     emit_load_updated(app_handle);
 
     Ok(())
