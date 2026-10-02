@@ -19,7 +19,7 @@ impl From<sqlx::Error> for BackendSyncError {
 pub async fn init_backend_sync(app_data: State<'_, Mutex<AppData>>) -> Result<(), BackendSyncError> {
     log::info!("Creating backend client");
 
-    let client = ApiClient::new("http://192.168.1.14:6000");
+    let client = ApiClient::new("https://trackme-backend.preetmistry.ca");
 
     let data = app_data.lock().unwrap();
     data.api_client.set(client)
