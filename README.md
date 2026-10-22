@@ -1,10 +1,10 @@
 # TrackMe Fitness
 
-**A cross-platform, offline-first workout tracker with a Rust backend: Tauri + React on the client, Axum + Postgres on the server, and a custom background sync engine tying them together.**
+**An offline-first mobile workout tracker with a Rust backend: Tauri + React on the client, Axum + Postgres on the server, and a custom background sync engine tying them together.**
 
-> Built solo as a deliberate deep dive into async Rust, the Tauri ecosystem, and designing a real client/server system end to end. Desktop and phone builds share one codebase and stay in sync.
+> Built solo as a deliberate deep dive into async Rust, the Tauri ecosystem, and designing a real client/server system end to end. It runs as a native mobile app and keeps data in sync across devices.
 
-<!-- SCREENSHOT: Hero image. Main dashboard or workout log, ideally a desktop and phone view side by side -->
+<!-- SCREENSHOT: Hero image. Main dashboard or workout log, ideally a phone view -->
 ![TrackMe Fitness hero](./docs/screenshots/hero.png)
 
 ---
@@ -49,7 +49,7 @@ Specifically, I wanted to:
 - **Log lifting sessions and runs** in a single unified app
 - **Works offline.** All data lives in a local SQLite database, so the app is fully usable with no connection
 - **Syncs automatically in the background** to a central Postgres database via a REST API
-- **Multi-device.** Log in on a phone and see the same data as on the desktop; edits on one device propagate to the other
+- **Multi-device.** Log in on any device and see the same data; edits on one device propagate to the others
 - **Secure authentication** with hashed credentials and JWT-based sessions
 - **Clean sign-out** that wipes local user data and returns the app to a login state
 
@@ -71,7 +71,7 @@ The parts I'm proudest of, and the ones that best show how I think about systems
 | Area | What I built |
 |---|---|
 | **Offline-first sync engine** | A background worker pushes batched local changes and pulls server state, with per-row success/failure reporting so one bad row never fails a whole batch |
-| **Production deployment** | Axum backend deployed to Render on a custom subdomain, with phone and desktop builds both talking to it |
+| **Production deployment** | Axum backend deployed to Render on a custom subdomain, with the phone app talking to it |
 | **Deliberate sequencing** | Complexity added in stages (see the [decision log](#timeline-and-decision-log)): simple full-table sync first, auth layered on after sync was proven |
 | **Concurrency safety** | Sync cycles are guarded by an atomic flag with an RAII `Drop` guard, so overlapping syncs are impossible and a panic can never leave the guard stuck |
 | **Startup coordination** | App initialization is modeled as an explicit `InitStage` state machine broadcast over `tokio::sync::watch` channels |
@@ -85,7 +85,7 @@ The parts I'm proudest of, and the ones that best show how I think about systems
 
 ```mermaid
 flowchart LR
-    subgraph Client["Client (Tauri app: desktop + mobile)"]
+    subgraph Client["Client (Tauri mobile app)"]
         UI["React + MUI UI (webview)"]
         CMD["Rust Tauri commands (all HTTP logic lives here)"]
         DB[("SQLite (local, offline-first)")]
@@ -140,7 +140,7 @@ sequenceDiagram
 ## Tech Stack
 
 **Client**
-- Tauri (desktop and mobile builds), Rust backend layer
+- Tauri (mobile), Rust backend layer
 - React + TypeScript + MUI
 - SQLite via `sqlx`
 
@@ -192,11 +192,8 @@ Response structs live next to their handlers instead of in a central `models/` d
 <!-- SCREENSHOT: Workout history / list view -->
 ![History](./docs/screenshots/history.png)
 
-<!-- SCREENSHOT: Phone build showing the same data as desktop -->
+<!-- SCREENSHOT: Phone build showing the app with synced data -->
 ![Mobile build](./docs/screenshots/mobile.png)
-
-<!-- SCREENSHOT: Sync in action, e.g. an edit on phone appearing on desktop (side by side or short GIF) -->
-![Cross-device sync](./docs/screenshots/sync.gif)
 
 <!-- SCREENSHOT: Backend running or deployed, e.g. a request log or the deployed subdomain responding -->
 ![Backend](./docs/screenshots/backend.png)
