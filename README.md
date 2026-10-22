@@ -4,12 +4,10 @@
 
 > Built solo as a deliberate deep dive into async Rust, the Tauri ecosystem, and designing a real client/server system end to end. It runs as a native mobile app and keeps data in sync across devices.
 
-<table>
-  <tr>
-    <td><img src="assets/loading.png" width="150" alt="TrackMe Fitness Hero"></td>
-    <td><img src="assets/dash.png" width="150" alt="Dashboard"></td>
-  </tr>
-</table>
+<p align="left">
+    <img src="assets/loading.png" width="150" alt="TrackMe Fitness Hero" style="margin-right: 50px">
+    <img src="assets/dash.png" width="150" alt="Dashboard">
+</p>
 
 ---
 
