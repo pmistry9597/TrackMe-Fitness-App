@@ -55,10 +55,11 @@ Specifically, I wanted to:
 - **Secure authentication** with hashed credentials and JWT-based sessions
 - **Clean sign-out** that wipes local user data and returns the app to a login state
 
-<!-- SCREENSHOT: Login screen -->
-<img src="assets/login.png" width="180" alt="Login Screenshot" style="margin-right: 50px">
-<img src="assets/lifting.png" width="180" alt="Lifting Screenshot" style="margin-right: 50px">
-<img src="assets/running.png" width="180" alt="Running Screenshot">
+<p align="left">
+    <img src="assets/login.png" width="180" alt="Login Screenshot" style="margin-right: 50px">
+    <img src="assets/lifting.png" width="180" alt="Lifting Screenshot" style="margin-right: 50px">
+    <img src="assets/running.png" width="180" alt="Running Screenshot">
+</p>
 
 ---
 
@@ -183,10 +184,8 @@ Response structs live next to their handlers instead of in a central `models/` d
 
 ## Screenshots
 
-<!-- SCREENSHOT: Workout history / list view -->
-<img src="assets/month.png" width="150px" alt="Month view">
-
-<img src="assets/backend_status.png" width="500px" alt="Backend">
+<img src="assets/month.png" width="150" alt="Month view">
+<img src="assets/backend_status.png" width="500" alt="Backend">
 
 ---
 
