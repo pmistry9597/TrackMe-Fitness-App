@@ -184,7 +184,7 @@ Response structs live next to their handlers instead of in a central `models/` d
 
 ## Screenshots
 
-<img src="assets/month.png" width="150" alt="Month view">
+<img src="assets/month.png" width="200" alt="Month view">
 <img src="assets/backend_status.png" width="500" alt="Backend">
 
 ---
