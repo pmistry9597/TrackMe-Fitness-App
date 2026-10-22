@@ -4,8 +4,8 @@
 
 > Built solo as a deliberate deep dive into async Rust, the Tauri ecosystem, and designing a real client/server system end to end. It runs as a native mobile app and keeps data in sync across devices.
 
-<!-- SCREENSHOT: Hero image. Main dashboard or workout log, ideally a phone view -->
-![TrackMe Fitness hero](./docs/screenshots/hero.png)
+<img src="assets/loading.png" width="150" alt="TrackMe Fitness Hero" style="margin-right: 50px">
+<img src="assets/dash.png" width="150" alt="Dashboard Screenshot">
 
 ---
 
@@ -54,13 +54,9 @@ Specifically, I wanted to:
 - **Clean sign-out** that wipes local user data and returns the app to a login state
 
 <!-- SCREENSHOT: Login screen -->
-![Login](./docs/screenshots/login.png)
-
-<!-- SCREENSHOT: Adding a lifting session -->
-![Adding a lift](./docs/screenshots/add-lift.png)
-
-<!-- SCREENSHOT: Adding a run -->
-![Adding a run](./docs/screenshots/add-run.png)
+<img src="assets/login.png" width="180" alt="Login Screenshot" style="margin-right: 50px">
+<img src="assets/lifting.png" width="180" alt="Lifting Screenshot" style="margin-right: 50px">
+<img src="assets/running.png" width="180" alt="Running Screenshot">
 
 ---
 
@@ -106,10 +102,6 @@ flowchart LR
 
     CMD <-->|"HTTPS: /auth/login, /sync/push, pull"| AX
 ```
-
-<!-- IMAGE: If the Mermaid diagram above doesn't render on your site, export it as a PNG/SVG, then uncomment the line below
-![Architecture diagram](./docs/diagrams/architecture.png)
--->
 
 **Key idea:** the webview never talks to the network. The UI only invokes Rust commands, and Rust owns all HTTP, token handling, and sync. That keeps the security-sensitive logic in typed, testable Rust rather than scattered through frontend code.
 
@@ -190,13 +182,9 @@ Response structs live next to their handlers instead of in a central `models/` d
 ## Screenshots
 
 <!-- SCREENSHOT: Workout history / list view -->
-![History](./docs/screenshots/history.png)
+<img src="assets/month.png" width="150px" alt="Month view">
 
-<!-- SCREENSHOT: Phone build showing the app with synced data -->
-![Mobile build](./docs/screenshots/mobile.png)
-
-<!-- SCREENSHOT: Backend running or deployed, e.g. a request log or the deployed subdomain responding -->
-![Backend](./docs/screenshots/backend.png)
+<img src="assets/backend_status.png" width="500px" alt="Backend">
 
 ---
 
@@ -205,8 +193,6 @@ Response structs live next to their handlers instead of in a central `models/` d
 **Started:** March 24, 2026  **Completed:** October 2, 2026
 
 The project followed one principle throughout: **isolate variables.** Get the simple version working, prove it, then layer on the next piece of complexity. Each stage below was deliberately scoped so that a failure could only have one cause.
-
-<!-- Optionally add month labels to each phase for your site, e.g. "Phase 1 (March to April)" -->
 
 | Phase | What I did | Why |
 |---|---|---|
@@ -285,9 +271,7 @@ The client's shared app state sits behind a single `std` mutex, so any worker th
 
 ### 3. Design for async from the start
 
-I didn't plan up front around the rule that a `std` mutex guard shouldn't be held across an `.await`. Retrofitting that meant working through the compiler's constraints after the fact, which was far more painful than designing for it from day one. If I started again, I'd structure shared state with async in mind from the first line, instead of adapting synchronous-style code later.
-
-<!-- CONFIRM before publishing: your notes say "i think i used tokio::block_on if the refactor would have taken too long". If that's accurate, consider adding: "In places where a full refactor would have cost too much time, I fell back on `tokio::block_on`, which worked but is a trade-off I'd rather have designed away." -->
+I didn't plan up front around the rule that a `std` mutex guard shouldn't be held across an `.await`. Retrofitting that meant working through the compiler's constraints after the fact, which was far more painful than designing for it from day one. If I started again, I'd structure shared state with async in mind from the first line, instead of adapting synchronous-style code later. In places where a full refactor would have cost too much time, I fell back on `tokio::block_on`, which worked but is a trade-off I'd rather have designed away.
 
 ---
 
