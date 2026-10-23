@@ -1,8 +1,8 @@
 # TrackMe Fitness
+ 
+**An offline-first full-stack mobile workout tracker app: Tauri + React on the client, Axum + Postgres on the server, and a custom background sync engine tying them together.**
 
-**An offline-first mobile workout tracker with a Rust backend: Tauri + React on the client, Axum + Postgres on the server, and a custom background sync engine tying them together.**
-
-> Built solo as a deliberate deep dive into async Rust, the Tauri ecosystem, and designing a real client/server system end to end. It runs as a native mobile app and keeps data in sync across devices.
+> Built solo as a deliberate deep dive into Rust and async Rust, the Tauri ecosystem, and designing a real client/server system end to end from the ground up. It runs as a native mobile app and keeps data in sync across devices.
 
 <p align="left">
     <img src="assets/loading.png" width="150" alt="TrackMe Fitness Hero" style="margin-right: 50px">
@@ -32,11 +32,11 @@
 
 ### The problem
 
-Most fitness apps treat running and strength training as separate worlds. I wanted **one unified tracker for both lifting and running**, so that historical effort and recent training load live in the same place. The goal is to make it possible to plan sensibly and avoid the overtraining that leads to injuries.
+Most fitness apps treat running and strength training as separate worlds. I wanted **one unified tracker for both lifting and running**, so that historical effort and recent training load live in the same place. The goal is to make it possible to plan sensibly to push oneself responsibly and avoid the overtraining that leads to injuries.
 
 ### The engineering motivation
 
-My previous large Rust project was a ray tracer. It was an excellent project, but it had a single, purely computational goal: render an image from a mathematically precise, physics-based algorithm. I wanted the opposite kind of challenge: a **long-lived, stateful, networked system** with users, persistence, auth, and failure modes that only show up in real deployments. Essentially, have a bunch of moving parts working together in synchrony rather than a singular purpose.
+My previous large Rust project was a ray tracer. It was an excellent project, but it had a single, purely computational goal: render an image from a mathematically precise, physics-based algorithm. I wanted the opposite kind of challenge: a **long-lived, stateful, networked system** with users, persistence, auth, and failure modes that only show up in real deployments. Essentially, it involves many moving parts working together in synchrony rather than a singular end goal.
 
 Specifically, I wanted to:
 
@@ -72,6 +72,7 @@ The parts I'm proudest of, and the ones that best show how I think about systems
 | **Offline-first sync engine** | A background worker pushes batched local changes and pulls server state, with per-row success/failure reporting so one bad row never fails a whole batch |
 | **Production deployment** | Axum backend deployed to Render on a custom subdomain, with the phone app talking to it |
 | **Deliberate sequencing** | Complexity added in stages (see the [decision log](#timeline-and-decision-log)): simple full-table sync first, auth layered on after sync was proven |
+| **Async optimization** | Parts of the full-stack app were heavily optimized - sometimes improving up to 4x wall time - by utilizing and restructuring async rust (i.e. setting up multiple futures and awaiting all at once vs. awaiting one at a time). |
 | **Concurrency safety** | Sync cycles are guarded by an atomic flag with an RAII `Drop` guard, so overlapping syncs are impossible and a panic can never leave the guard stuck |
 | **Startup coordination** | App initialization is modeled as an explicit `InitStage` state machine broadcast over `tokio::sync::watch` channels |
 | **Responsive sync** | Writes trigger an immediate sync via `tokio::sync::Notify`, and the UI waits on a cycle-completed signal before showing fresh data |
@@ -138,6 +139,7 @@ sequenceDiagram
 - Tauri (mobile), Rust backend layer
 - React + TypeScript + MUI
 - SQLite via `sqlx`
+- Tokio
 
 **Server**
 - Rust, Axum, Tokio
@@ -158,27 +160,21 @@ sequenceDiagram
 
 Every local row carries a `sync_status` column constrained to `synced`, `pending`, or `pending_delete`, enforced with a SQL `CHECK`. The soft-delete state means deletions can be pushed to the server before the row is removed locally.
 
-Local changes go to the server in a **single batched endpoint** (`POST /api/v1/sync/push`) that returns **per-row results**. This avoids chatty per-record requests and lets the client mark exactly which rows succeeded.
+Local changes go to the server in a **single batched endpoint** (`POST /api/v1/sync/push`) that returns **per-row results**. This avoids chatty per-record requests and lets the client mark exactly which rows succeeded. As a result, network load and latency is drastically reduced while ensuring robustness during client failures.
 
 ### 2. Async Rust concurrency, done carefully
 
 - The background worker runs on `tauri::async_runtime::spawn` with a `tokio::time::interval`.
-- Overlap is prevented with an `AtomicBool` using `.swap()`, wrapped in an **RAII `Drop` guard** so the flag is released even if the cycle panics.
 - App startup state is an `InitStage` enum shared via `tokio::sync::watch`. Only the `Receiver` is stored in app state and cloned per consumer, so nothing outside the owner can mutate it.
-- A `tokio::sync::Notify` triggers an immediate sync after local writes. A second notification, fired from a `Drop` guard, signals that a cycle completed, so the UI can wait for exactly one fresh sync cycle before rendering.
+- A `tokio::sync::Notify` triggers an immediate sync after local writes. A second notification, fired from a **RAII `Drop` guard**, signals that a cycle completed, so the UI can wait for exactly one fresh sync cycle before rendering.
 
 ### 3. Authentication and data isolation
 
 - Passwords are hashed with **Argon2**.
-- Login verifies against a **dummy hash when the username doesn't exist**, so every attempt does comparable work, and bad usernames and bad passwords return **identical errors**. This avoids leaking which usernames exist.
+- Login verifies against a **dummy hash when the username doesn't exist**, so every attempt does comparable work and is observed as taking the same time from an attacker's perspective, and bad usernames and bad passwords return **identical errors**. This avoids leaking which usernames exist.
 - JWTs use a symmetric key, which is appropriate because one backend both issues and validates them. A **custom Axum extractor** applies to every protected endpoint and exposes the `user_id` (UUID) claim.
 - **`user_id` always comes from the token, never from the request body**, and every SQL-touching endpoint filters by it. The sync upsert's conflict clause is also scoped by `user_id`.
-- Every user-owned table has `FOREIGN KEY ("user_id") REFERENCES "user_auth"("id") ON DELETE CASCADE`.
 - The client never stores the username or password. A token is fetched on demand at login.
-
-### 4. Auditability over convention
-
-Response structs live next to their handlers instead of in a central `models/` directory. That way, anyone reviewing an endpoint can see directly whether it could expose a sensitive field (like a password hash). It's a deliberate trade of convention for local, reviewable code.
 
 ---
 
@@ -200,8 +196,8 @@ The project followed one principle throughout: **isolate variables.** Get the si
 | **1. Client prototype** | Explored the app interface and Rust/Tauri features, and how the app should represent and store workout data, iterating until the design settled | Settle the shape of the app and its data *before* committing to a storage layer. This was the longest phase of the project, and most of that time went into iterating on how the UI should look and feel, a process made slower by a heavier-than-needed frontend stack (see [What I'd Do Differently](#what-id-do-differently)). The rest went into working out how to model and store data in Rust and learning Rust features I hadn't used before |
 | **2. Local persistence** | Added a local SQLite database once the design settled, with the core lifting and running data model | Prove the client works completely offline before any networking exists |
 | **3. Backend and sync, no auth** | Axum + sqlx + Postgres API, batched push endpoint, background sync worker, full-table pulls | Get sync working on its own. Full-table pulls are simple and correct, which removes variables while integrating |
-| **4. Local integration testing** | Ran the app against a Postgres container via Docker Compose, with the server running natively | Fast iteration loop and easy inspection before any hosting complexity |
-| **5. Temporary auth** | JWT extractor on every endpoint and a test-only token endpoint, tested by swapping `user_id` on the client | Prove that isolation works across users *before* building real credentials |
+| **4. Local integration testing** | Ran the app against a Postgres container, with the server running natively | Fast iteration loop and easy inspection before any hosting complexity |
+| **5. Temporary auth** | Implemented JWT extractor on every endpoint and created a strictly temporary token endpoint, tested swapping `user_id` on the client | Prove that JWT auth is working and isolation is functioning across users *before* building real credentials |
 | **6. Real login** | Login UI, Argon2-backed `/api/v1/auth/login`, seeded demo accounts, removed the temporary token endpoint | Replace scaffolding with the real system once the plumbing was trusted |
 | **7. Sign-out and polish** | Sign-out that wipes local data, immediate-sync trigger, cycle-completed signaling | Make the full login/sync/logout lifecycle feel solid |
 | **8. Mobile and deployment** | Phone build running against the backend, backend deployed on Render under a custom subdomain, multi-account testing | Confirm the architecture holds up on a real device and a real host |
@@ -211,8 +207,6 @@ The project followed one principle throughout: **isolate variables.** Get the si
 - **Full-table sync before hash-based diffing.** Reduces variables during integration. Diffing is a documented upgrade path, not a missing feature.
 - **No token persistence and no registration endpoint.** Demo accounts are inserted directly into the database. Not needed to demonstrate the architecture.
 - **No profile or customization screens.** Not worth the time relative to the engineering goals of the project.
-- **Right-sized security hardening.** Core isolation (JWT-derived identity, scoped queries and upserts, cascading foreign keys) is in place. I deliberately stopped short of exhaustive cross-user hardening to keep the project focused and demonstrable.
-- **Postgres tables recreated rather than migrated.** With no production data, rebuilding from scratch with proper foreign keys was cleaner than altering.
 
 ---
 
@@ -229,7 +223,7 @@ I used AI on this project, and I used it deliberately. The goal here was to **le
 
 - **Wrote almost all of the code directly.** The sync worker, the guard types, the Axum handlers, the auth flow, the schema, and the Tauri commands were all written by hand. I did not use AI to generate the implementation.
 - **Made the decisions.** Every call in the [decision log](#timeline-and-decision-log) was mine, and I pushed back when a suggestion didn't fit my actual constraints. For example, I rejected the conventional `models/` layout in favor of keeping response structs next to their handlers so sensitive fields are auditable at a glance.
-- **Debugged and tested it.** I verified cross-user isolation by swapping identities and confirming each user only saw their own entries, then tested multiple accounts against the deployed backend and the phone build.
+- **Debugged and tested it.** For instance, I verified cross-user isolation by swapping identities and confirming each user only saw their own entries, then tested multiple accounts against the deployed backend and the phone build. The entire app was built this way, with desktop testing to test the interface and ensure data consistency in multiple scenarios.
 
 ### Why I drew the line there
 
@@ -264,7 +258,7 @@ Looking back, three decisions stand out. Writing them down is part of the point:
 
 ### 1. Choose a lighter frontend stack (my biggest regret)
 
-I built the UI with React, MUI, and Next.js. It was familiar, but it was heavier than this app needed, and it made prototyping slower and more cumbersome than it should have been. The UI wasn't where I wanted to spend my learning time, yet it's where I felt the cost most: much of the [client prototype phase](#timeline-and-decision-log) went into iterating on how the interface looked, and the stack made each iteration slower than it needed to be. A lighter-weight UI framework built for fast prototyping would have been the better fit. I'd pick the frontend for iteration speed first and familiarity second.
+I built the internal webview UI with React, MUI, and Next.js. It was familiar, but it was heavier than this app needed, and it made prototyping slower and more cumbersome than it should have been. The UI wasn't where I wanted to spend my learning time, yet it's where I felt the cost most: much of the [client prototype phase](#timeline-and-decision-log) went into iterating on how the interface looked, and the stack made each iteration slower than it needed to be. A lighter-weight UI framework built for fast prototyping would have been the better fit. I'd pick the frontend for iteration speed first and familiarity second.
 
 ### 2. Use finer-grained state locking on the client
 
