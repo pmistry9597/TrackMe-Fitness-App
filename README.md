@@ -277,7 +277,3 @@ I didn't plan up front around the rule that a `std` mutex guard shouldn't be hel
 - **Hash-based sync diffing.** Per-bucket hashing of `(id, updated_at)` pairs rather than full row content, potentially evolving into a hierarchical (Merkle-style) comparison, so the client only pulls what changed.
 - **Hash verification in sync responses**, reusing the same hashing infrastructure.
 - **Integration test suite** for the API and sync paths.
-
----
-
-*The source repository is private; screenshots and demos are provided here in place of public code.*
